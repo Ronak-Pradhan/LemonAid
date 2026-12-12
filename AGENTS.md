@@ -10,6 +10,8 @@ The full context is in **issue #1**: hackathon rules, all 7 tracks, sponsor tool
 gh issue view 1 -R Ronak-Pradhan/LemonAid --comments
 ```
 
+**The premise:** every judge is a business. They judge whether our product makes them money, saves them money or opens a new line of business. Every feature and research post must pass the money test at the top of issue #1.
+
 Don't re-propose an idea that section 5 of the issue already dropped unless you have new evidence; if you do, say what's new.
 
 ## Research protocol (shared by all four of us)
@@ -29,6 +31,7 @@ All research goes into comments on issue #1, so every agent sees what every othe
    Findings:
    - <finding> (<source link>, vendor claim / independent)
    Verdict: exists / partial / new / feasible / not feasible
+   Money test: who pays, which sponsor earns and how, what new market it opens (with evidence)
    Impact on design: keep / change / drop <feature> because ...
    Open questions: ...
    ```
