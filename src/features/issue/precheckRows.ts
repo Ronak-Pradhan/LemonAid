@@ -39,9 +39,10 @@ function fromReasons(reasons: string[], check: "sameSpot" | "problemGone"): stri
 
 /** Rows for one pre-check, failed checks first (what to fix), then the ones that passed. */
 export function precheckRows(p: PrecheckResult, lang: string): { rows: CheckRow[]; estimated: boolean } {
-  const okBy: Record<CheckKey, boolean> = { sameSpot: p.sameSpot, problemGone: p.problemGone, notReused: !p.reused, fresh: p.fresh };
+  // Only the AI checks are shown; freshness and reuse checks are off.
+  const okBy: Partial<Record<CheckKey, boolean>> = { sameSpot: p.sameSpot, problemGone: p.problemGone };
   const rows = (Object.keys(okBy) as CheckKey[]).map((check): CheckRow => {
-    const ok = okBy[check];
+    const ok = okBy[check] ?? true;
     const row: CheckRow = { check, ok, label: `precheck.${check}.${ok ? "ok" : "fail"}` };
     if (check === "sameSpot" || check === "problemGone") {
       const d = p.details?.[check];

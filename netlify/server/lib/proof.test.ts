@@ -118,7 +118,7 @@ describe("proof package", () => {
     expect(a1.rejected).toHaveLength(1);
     expect(a1.rejected[0].text).toContain("did not pass");
     expect(a1.outcome!.label).toBe("Disputed by the resident");
-    expect(a1.precheck!.checks.map((c) => c.ok)).toEqual([true, true, true, true]);
+    expect(a1.precheck!.checks.map((c) => c.ok)).toEqual([true, true]);
     expect(a2.photoBy).toBe("Landlord");
     expect(a2.rejected).toHaveLength(0);
     expect(a2.outcome!.at!.iso).toBe("2026-12-13T15:30:00.000Z");

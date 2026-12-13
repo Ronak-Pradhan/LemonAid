@@ -66,8 +66,6 @@ function precheckOf(a: Attempt): ProofAttempt["precheck"] {
     checks: [
       { label: "Same spot as the before photo", ok: p.sameSpot },
       { label: "Problem no longer visible", ok: p.problemGone },
-      { label: "Not a reused photo", ok: !p.reused },
-      { label: "Taken in the last 10 minutes", ok: p.fresh },
     ],
     reasons: p.reasons.filter((r) => r !== AI_UNAVAILABLE),
   };
