@@ -24,8 +24,11 @@ describe("eventText", () => {
       "El residente abrió un registro de reparación para el apto. 4B: Fuga en la válvula.",
     );
     expect(
-      eventText(ev({ kind: "attempt.after_photo", actor: "pro", params: { n: 2, pass: false, estimated: false, failed: "problemGone,fresh" } }), issue, "es", t),
-    ).toBe("El técnico subió una foto de después para el intento 2. No pasó la revisión de la foto: el problema sigue visible; no se tomó en los últimos 10 minutos.");
+      eventText(ev({ kind: "attempt.after_photo", actor: "landlord", params: { n: 2, pass: false, estimated: false, failed: "problemGone,sameSpot" } }), issue, "es", t),
+    ).toBe("El dueño envió la foto de después para el intento 2. No pasó la revisión de la foto: el problema sigue visible; no muestra el mismo lugar que la foto de antes.");
+    expect(eventText(ev({ kind: "pay.held", actor: "landlord" }), issue, "es", t)).toBe(
+      "El dueño retiene con Bilt el pago a su técnico hasta que el residente confirme el arreglo (prototipo, no se mueve dinero).",
+    );
     expect(eventText(ev({ kind: "attempt.still_leaking", actor: "tenant", params: { n: 1, next: 2 } }), issue, "es", t)).toBe(
       "El residente dice que el problema sigue después del intento 1. Empezó el intento 2.",
     );
@@ -43,11 +46,29 @@ describe("eventText", () => {
     }
     const step = ev({ kind: "string.step", params: { step: "review" } });
     expect(eventText(step, issue, "zh", t)).not.toBe("English text.");
+    // Pay on proof lines used to come out in Spanish for every language.
+    for (const lang of ["zh", "hi", "bn"]) {
+      const line = eventText(ev({ kind: "pay.released", params: { how: "confirmed" } }), issue, lang, t);
+      expect(line).not.toMatch(/Bilt liberó|English text/);
+    }
+  });
+
+  it("names an old record's after-photo by the landlord's pro as such, in English too", () => {
+    const old = ev({
+      kind: "attempt.after_photo",
+      actor: "pro",
+      text: "Pro added an after-photo for attempt 1. It did not pass the photo check: this photo was used before; it was not taken in the last 10 minutes.",
+      params: { n: 1, pass: false, estimated: false, failed: "notReused,fresh" },
+    });
+    expect(eventText(old, issue, "en", t)).toBe(
+      "Landlord's pro sent the after-photo for attempt 1. It did not pass the photo check: this photo was used before; it was not taken in the last 10 minutes.",
+    );
+    expect(eventText(old, issue, "es", t)).toMatch(/^El técnico del dueño envió la foto de después para el intento 1\./);
   });
 
   it("reads old records without params from their English text", () => {
     const old = ev({ kind: "attempt.after_photo", actor: "landlord", text: "Landlord added an after-photo for attempt 3. The AI pre-check passed." });
-    expect(eventText(old, issue, "es", t)).toMatch(/^El dueño subió una foto de después para el intento 3\. Pasó la revisión de la foto\./);
+    expect(eventText(old, issue, "es", t)).toMatch(/^El dueño envió la foto de después para el intento 3\. Pasó la revisión de la foto\./);
     const step = ev({ kind: "string.step", text: "Filled in the problem." });
     expect(eventText(step, issue, "es", t)).toBe("Llenó el problema.");
   });
@@ -59,7 +80,7 @@ describe("eventText", () => {
 });
 
 describe("precheckRows", () => {
-  const base: PrecheckResult = { sameSpot: true, problemGone: false, reused: false, fresh: true, pass: false, reasons: [] };
+  const base: PrecheckResult = { sameSpot: true, problemGone: false, pass: false, reasons: [] };
 
   it("puts failed checks first with their labels", () => {
     const { rows, estimated } = precheckRows(base, "en");

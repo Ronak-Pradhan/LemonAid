@@ -1,10 +1,10 @@
 // Landlord-only actions on the repair record (T13). Every route needs the
-// landlord link token (?t=); the resident and the pro get a 403.
+// landlord link token (?t=); the resident gets a 403.
 import { Router, type Request, type RequestHandler, type Response } from "express";
-import type { BookProRequest, IssueEvent, ProLinkResponse, RepairIssue, Role } from "../../../shared/contract.ts";
+import type { BookProRequest, IssueEvent, RepairIssue, Role } from "../../../shared/contract.ts";
 import { BOOK_PRO_EVENT, BOOKING_CANCELLED_EVENT } from "../../../shared/contract.ts";
 import { holdPayment, parseHoldAmount, voidPayment } from "../lib/bilt/payOnProof.ts";
-import { ActionError, CLOSED_STATUSES, appendEvent, currentAttempt, issueLinks, requireRole } from "../lib/issues.ts";
+import { ActionError, CLOSED_STATUSES, appendEvent, currentAttempt, requireRole } from "../lib/issues.ts";
 import type { IssueService } from "../lib/issuesService.ts";
 import { issueService } from "./issues.ts";
 
@@ -38,7 +38,8 @@ export function activeBookings(issue: Pick<RepairIssue, "events">): IssueEvent[]
 }
 
 /**
- * Book a pro through Bilt (prototype): logs the booking on the record. It never
+ * Book a pro through Bilt (prototype): logs the booking on the record. The pro
+ * gets no link or account: the landlord still sends the after-photo. It never
  * changes the repair status; only the after-photo and the resident do that.
  * Booking the same pro again in the same attempt is a no-op. With `payOnProof`,
  * the landlord's payment to the pro is held until the resident confirms (P4).
@@ -89,15 +90,6 @@ export function createLandlordRouter(service: IssueService): Router {
   r.post(
     "/issues/:id/cancel-booking",
     handle((req) => service.update(String(req.params.id), token(req), (issue, role, now) => cancelBooking(issue, role, now))),
-  );
-
-  r.get(
-    "/issues/:id/pro-link",
-    handle(async (req): Promise<ProLinkResponse> => {
-      const { issue, role } = await service.loadWithRole(String(req.params.id), token(req));
-      requireRole(role, ["landlord"], LANDLORD_ONLY);
-      return { proUrl: issueLinks(issue).proUrl };
-    }),
   );
 
   return r;

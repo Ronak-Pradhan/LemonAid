@@ -1,0 +1,28 @@
+{
+  "_note": "Heat story for scripts/seed-demo.mjs --story heat. Photos: a real apartment thermostat, taken by the team (EXIF removed): 65F in the daytime, below NYC's 68F daytime minimum when it is under 55F outside, then 69F after the repair. Invented resident, no real names or personal data. Rent is demo data.",
+  "address": "260 Ocean Parkway, Brooklyn, NY 11218",
+  "unit": "4B",
+  "lang": "es",
+  "monthlyRentUsd": 2100,
+  "problem": "thermostat reads 65F in the daytime, apartment too cold",
+  "fix": "the thermostat reads 69F",
+  "detected": [
+    {
+      "category": "heat_hot_water",
+      "label": "El apartamento está demasiado frío: el termostato marca 65°F de día",
+      "severity": "high",
+      "evidence": "El termostato de la pared muestra 65°F a las 8:54 AM, por debajo del mínimo de 68°F que exige la ciudad durante el día.",
+      "confidence": 0.9,
+      "label_en": "Apartment too cold: the thermostat reads 65°F in the daytime",
+      "evidence_en": "The wall thermostat shows 65°F at 8:54 AM, below the city's 68°F daytime minimum."
+    }
+  ],
+  "photos": {
+    "before": "photos/heat-before-65f.jpg",
+    "attempt1Pass": "photos/heat-after-69f.jpg",
+    "attempt2Pass": "photos/heat-after-69f.jpg"
+  },
+  "addressChecks": [
+    "260 Ocean Parkway, Brooklyn, NY 11218"
+  ]
+}

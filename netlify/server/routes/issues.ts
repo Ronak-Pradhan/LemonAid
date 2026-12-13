@@ -1,5 +1,5 @@
 // Repair record routes (F1, F3). Role comes from ?t=<token>: none = tenant,
-// landlord link token = landlord, pro link token = pro. Responses never carry tokens.
+// landlord link token = landlord. Responses never carry tokens.
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import multer from "multer";
 import { verifyResident } from "../lib/bilt/lease.ts";
@@ -60,15 +60,8 @@ export function createIssuesRouter(service: IssueService): Router {
   r.post(
     "/issues/:id/after-photo",
     parseImage,
-    handle((req) => {
-      const capturedAt = typeof req.body?.capturedAt === "string" ? req.body.capturedAt : "";
-      if (!capturedAt) throw new ActionError(400, "Take the photo with the camera in the app so we know when it was taken.");
-      return service.afterPhoto(id(req), token(req), {
-        bytes: new Uint8Array(req.file!.buffer),
-        contentType: req.file!.mimetype,
-        capturedAt,
-      });
-    }),
+    // The landlord's link only (attempts.ts checks the role before the pre-check runs).
+    handle((req) => service.afterPhoto(id(req), token(req), { bytes: new Uint8Array(req.file!.buffer), contentType: req.file!.mimetype })),
   );
   r.post("/issues/:id/landlord-link", handle((req) => service.landlordLinkOnce(id(req), token(req))));
   r.post(

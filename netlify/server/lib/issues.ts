@@ -83,7 +83,6 @@ export function createIssue(req: CreateIssueRequest, now: Date): RepairIssue {
     detected: req.detected,
     beforePhotoUrl: req.beforePhotoUrl,
     landlordToken: randomId(24),
-    proToken: randomId(24),
     attempts: [],
     events: [],
     stopgaps: [],
@@ -105,7 +104,6 @@ export function issueLinks(issue: RepairIssue): Omit<CreateIssueResponse, "issue
   return {
     tenantUrl: `/issue/${issue.id}`,
     landlordUrl: `/l/${issue.id}?t=${issue.landlordToken}`,
-    proUrl: `/p/${issue.id}?t=${issue.proToken}`,
   };
 }
 
@@ -115,11 +113,13 @@ function sameSecret(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** No token = tenant. A token must match the landlord or pro link exactly, or it is refused. */
+/**
+ * No token = tenant. A token must match the landlord link exactly, or it is
+ * refused (so is an old record's pro link: that role no longer exists).
+ */
 export function roleFor(issue: RepairIssue, token?: string): Role {
   if (!token) return "tenant";
   if (sameSecret(token, issue.landlordToken)) return "landlord";
-  if (sameSecret(token, issue.proToken)) return "pro";
   throw new ActionError(403, "This link is not valid for this repair. Ask for a new link.");
 }
 

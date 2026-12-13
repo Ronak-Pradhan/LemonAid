@@ -20,8 +20,6 @@ function pendingIssue(overrides: Partial<RepairIssue> = {}): RepairIssue {
 const passed: PrecheckResult = {
   sameSpot: true,
   problemGone: true,
-  reused: false,
-  fresh: true,
   pass: true,
   reasons: ["Same spot as the before photo."],
 };
@@ -94,7 +92,7 @@ describe("attempt actions", () => {
 
   it("only the tenant can dispute or confirm, and only while a fix is pending", () => {
     expect(() => confirmFix(pendingIssue(), "landlord", at(1))).toThrow(expect.objectContaining({ status: 403 }));
-    expect(() => markStillLeaking(pendingIssue(), "pro", at(1))).toThrow(expect.objectContaining({ status: 403 }));
+    expect(() => markStillLeaking(pendingIssue(), "landlord", at(1))).toThrow(expect.objectContaining({ status: 403 }));
     const claimed = sampleIssue({ status: "claimed", attempts: [{ n: 1, startedAt: FIXED_AT }] });
     expect(() => confirmFix(claimed, "tenant", at(1))).toThrow(expect.objectContaining({ status: 409 }));
     expect(() => markStillLeaking(claimed, "tenant", at(1))).toThrow(expect.objectContaining({ status: 409 }));
@@ -105,16 +103,16 @@ describe("attempt actions", () => {
 
     const failed = recordAfterPhoto(
       claimed,
-      "pro",
-      { photoUrl: "/api/photos/x", precheck: { ...passed, problemGone: false, pass: false, reasons: ["Too old."] } },
+      "landlord",
+      { photoUrl: "/api/photos/x", precheck: { ...passed, sameSpot: false, pass: false, reasons: ["Different room."] } },
       at(1),
     );
     expect(failed.status).toBe("claimed");
     expect(failed.attempts[0].fixedAt).toBeUndefined();
-    expect(failed.attempts[0].precheck?.reasons).toEqual(["Too old."]);
+    expect(failed.attempts[0].precheck?.reasons).toEqual(["Different room."]);
     expect(failed.events).toHaveLength(1);
     expect(failed.events[0].text).toBe(
-      "Pro added an after-photo for attempt 1. It did not pass the photo check: the problem still looks visible.",
+      "Landlord sent the after-photo for attempt 1. It did not pass the photo check: it does not show the same spot as the before photo.",
     );
 
     const ok = recordAfterPhoto(failed, "landlord", { photoUrl: "/api/photos/y", precheck: passed }, at(2));
@@ -126,7 +124,7 @@ describe("attempt actions", () => {
     expect(() => recordAfterPhoto(claimed, "tenant", { photoUrl: "/x", precheck: passed }, at(1))).toThrow(
       expect.objectContaining({ status: 403 }),
     );
-    expect(() => recordAfterPhoto(ok, "pro", { photoUrl: "/x", precheck: passed }, at(3))).toThrow(
+    expect(() => recordAfterPhoto(ok, "landlord", { photoUrl: "/x", precheck: passed }, at(3))).toThrow(
       expect.objectContaining({ status: 409 }),
     );
   });

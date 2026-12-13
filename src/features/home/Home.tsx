@@ -20,7 +20,7 @@ const EXAMPLE_RECORD = ((import.meta.env.VITE_EXAMPLE_RECORD as string | undefin
   Home (iteration 3): warm paper, lemon as the lead colour, and one brick
   walk-up fixed behind everything; it turns as you scroll. The hero holds the two actions; the "1 in 3" band
   says why; "How it works" explains both flows without repeating the buttons;
-  then the other side of the repair (landlords and pros) and a quiet line of
+  then the other side of the repair (landlords) and a quiet line of
   sources and tools.
 */
 export function Home() {
@@ -80,7 +80,7 @@ const SIDE = [
   { key: "proof", Icon: Printer },
 ] as const;
 
-/** The two-sided story: what the landlord and the pro get from the tenant's link. */
+/** The two-sided story: what the landlord gets from the tenant's link. */
 function OtherSide() {
   const { t } = useLang();
   return (

@@ -5,7 +5,7 @@ import type { PrecheckResult } from "../../../shared/contract.ts";
 import { createIssueService } from "./issuesService.ts";
 import { createStore, memoryBackend } from "./store.ts";
 
-const PASS: PrecheckResult = { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: [] };
+const PASS: PrecheckResult = { sameSpot: true, problemGone: true, pass: true, reasons: [] };
 
 async function setup() {
   const store = createStore(memoryBackend());
@@ -19,9 +19,9 @@ async function setup() {
 }
 
 describe("agent-filed records", () => {
-  it("hands the landlord link to the resident's page once, never to the landlord or pro link", async () => {
+  it("hands the landlord link to the resident's page once, never to the landlord link", async () => {
     const { service, id, raw } = await setup();
-    await expect(service.landlordLinkOnce(id, raw.proToken)).rejects.toMatchObject({ status: 403 });
+    await expect(service.landlordLinkOnce(id, raw.landlordToken)).rejects.toMatchObject({ status: 403 });
     const { landlordUrl } = await service.landlordLinkOnce(id);
     expect(landlordUrl).toBe(`/l/${id}?t=${raw.landlordToken}`);
     await expect(service.landlordLinkOnce(id)).rejects.toMatchObject({ status: 409 });
@@ -37,7 +37,7 @@ describe("agent-filed records", () => {
   it("refuses the after-photo until the resident adds the photo of the problem, then accepts it", async () => {
     const { service, id, raw } = await setup();
     await service.claim(id, raw.landlordToken);
-    const upload = () => service.afterPhoto(id, raw.landlordToken, { bytes: new Uint8Array([9]), contentType: "image/jpeg", capturedAt: new Date().toISOString() });
+    const upload = () => service.afterPhoto(id, raw.landlordToken, { bytes: new Uint8Array([9]), contentType: "image/jpeg" });
     await expect(upload()).rejects.toMatchObject({ status: 409 });
 
     await expect(service.beforePhoto(id, raw.landlordToken, { bytes: new Uint8Array([1]), contentType: "image/jpeg" })).rejects.toMatchObject({ status: 403 });

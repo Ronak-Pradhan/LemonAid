@@ -33,13 +33,15 @@ function activeBookings(issue: PublicIssue) {
 }
 
 /** Names already booked in the current attempt (from the record's events). */
-function bookedThisAttempt(issue: PublicIssue): string[] {
+export function bookedThisAttempt(issue: PublicIssue): string[] {
   const since = issue.attempts.at(-1)?.startedAt ?? issue.createdAt;
   return activeBookings(issue).filter((e) => e.at >= since).map((e) => e.text);
 }
 
 type Props = {
   issue: PublicIssue;
+  /** True when booking is the landlord's main action (claimed, nothing booked yet): the Book buttons are primary. */
+  primary?: boolean;
   /** POST through useIssue's act(); the socket tells every screen. */
   act: (action: string, body?: unknown) => Promise<unknown>;
 };
@@ -77,9 +79,11 @@ function useLicensedPros(trade: string, zip: string | undefined) {
   Book a pro through Bilt (prototype). The licensed-pro list is real city data
   from /api/pros. If the city does not answer, the card says so and offers a
   retry; booking any pro still works. Booking only logs an event on the record;
-  it never changes the status.
+  it never changes the status, and the pro gets no link or account: the landlord
+  sends the after-photo. One disclaimer for the whole card: the prototype badge
+  plus the no-money line.
 */
-export function BookPro({ issue, act }: Props) {
+export function BookPro({ issue, act, primary = false }: Props) {
   const { t } = useLandlordT();
   const zip = zipFrom(issue.address);
   const { list, retry } = useLicensedPros(tradeFor(issue.category), zip);
@@ -93,6 +97,7 @@ export function BookPro({ issue, act }: Props) {
   const booked = bookedThisAttempt(issue);
   const isBooked = (p?: LicensedPro) => booked.some((text) => (p ? text.includes(p.name) : true));
   const pros = list.state === "ready" ? list.pros : [];
+  const cta = primary && booked.length === 0 ? "primary" : "secondary";
 
   function book(p?: LicensedPro) {
     setError("");
@@ -118,7 +123,9 @@ export function BookPro({ issue, act }: Props) {
         <h3 id="book-pro-title" className="text-lg font-bold">
           {t("ll.book.title")}
         </h3>
-        <p className="text-ink-2">{t("ll.book.sub")}</p>
+        <p className="text-ink-2">
+          {t("ll.book.sub")} {t("ck.noMoney")}
+        </p>
       </header>
 
       {issue.payOnProof && <PayHold hold={issue.payOnProof} />}
@@ -190,7 +197,7 @@ export function BookPro({ issue, act }: Props) {
                           <CalendarCheck aria-hidden className="size-5" /> {t("ll.book.booked")}
                         </span>
                       ) : (
-                        <Button variant="secondary" loading={busy === p.license} disabled={busy !== null} onClick={() => book(p)}>
+                        <Button variant={cta} loading={busy === p.license} disabled={busy !== null} onClick={() => book(p)}>
                           {t("ll.book.cta")}
                         </Button>
                       )}
@@ -206,7 +213,7 @@ export function BookPro({ issue, act }: Props) {
       {list.state === "ready" && pros.length === 0 && zip && <p className="text-ink-2">{t("ll.book.empty", { zip })}</p>}
 
       {list.state !== "loading" && pros.length === 0 && !isBooked() && (
-        <Button block variant="secondary" icon={<CalendarCheck aria-hidden className="size-5" />} loading={busy === "any"} disabled={busy !== null} onClick={() => book()}>
+        <Button block variant={cta} icon={<CalendarCheck aria-hidden className="size-5" />} loading={busy === "any"} disabled={busy !== null} onClick={() => book()}>
           {t("ll.book.ctaAny")}
         </Button>
       )}

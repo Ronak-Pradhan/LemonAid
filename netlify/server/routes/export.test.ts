@@ -24,7 +24,7 @@ async function start(overrides: Parameters<typeof sampleIssue>[0] = {}) {
         n: 1,
         startedAt: "2026-12-12T16:00:00.000Z",
         afterPhotoUrl: "/api/photos/after",
-        precheck: { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: ["Same spot.", "Fixed."] },
+        precheck: { sameSpot: true, problemGone: true, pass: true, reasons: ["Same spot.", "Fixed."] },
         fixedAt: "2026-12-12T17:00:00.000Z",
       },
     ],
@@ -44,15 +44,14 @@ async function start(overrides: Parameters<typeof sampleIssue>[0] = {}) {
 describe("GET /api/issues/:id/proof", () => {
   it("proof route returns no tokens", async () => {
     const { base, issue } = await start();
-    // The resident (no token), the landlord and the pro all get the same package.
+    // The resident (no token) and the landlord get the same package.
     const bodies: string[] = [];
-    for (const q of ["", `?t=${issue.landlordToken}`, `?t=${issue.proToken}`]) {
+    for (const q of ["", `?t=${issue.landlordToken}`]) {
       const res = await fetch(`${base}/${issue.id}/proof${q}`);
       expect(res.status).toBe(200);
       expect(res.headers.get("cache-control")).toContain("no-store");
       const text = await res.text();
       expect(text).not.toContain(issue.landlordToken);
-      expect(text).not.toContain(issue.proToken);
       expect(text).not.toMatch(/landlordToken|proToken|\?t=/);
       bodies.push(text);
     }

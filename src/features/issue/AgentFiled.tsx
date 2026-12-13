@@ -12,7 +12,7 @@ import { resizeImage } from "../../lib/resizeImage.ts";
   is handed over here, once; and a repair filed from words gets its photo here.
 */
 
-/** The resident adds the photo of the problem; the pro's after-photo is checked against it. */
+/** The resident adds the photo of the problem; the landlord's after-photo is checked against it. */
 export function AddPhotoCard({ issueId }: { issueId: string }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);

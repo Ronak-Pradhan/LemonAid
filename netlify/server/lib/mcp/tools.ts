@@ -3,8 +3,8 @@
 // like, running for real on LemonAid's repair record.
 //
 // Auth: the issue id is the resident's capability, exactly like the tenant link
-// (/issue/<id>). Every tool acts as the resident. Landlord and pro link tokens never
-// leave through here: tool results are built from the resident's public view.
+// (/issue/<id>). Every tool acts as the resident. The landlord link token never
+// leaves through here: tool results are built from the resident's public view.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
@@ -145,7 +145,7 @@ export function statusOf(issue: PublicIssue, origin: string, now: Date) {
     })),
     latest_precheck: pc ? { attempt: last?.n, pass: pc.pass, reasons: pc.reasons } : null,
     has_photo_of_problem: Boolean(issue.beforePhotoUrl),
-    ...(issue.payOnProof ? { payment_to_pro: `${issue.payOnProof.state} by Bilt (prototype; repair status never depends on it)` } : {}),
+    ...(issue.payOnProof ? { pay_on_proof: `landlord payment ${issue.payOnProof.state} by Bilt (prototype; repair status never depends on it)` } : {}),
     ...(lastFiled?.params?.via === "mcp" ? { filed_by: "an AI agent (MCP)" } : {}),
     resident_can: residentCan(issue),
     next_step: nextStep(issue, now),
@@ -170,8 +170,8 @@ export function createMcpServer(deps: McpDeps): McpServer {
     { name: "lemonaid", title: "LemonAid repair record", version: "1.0.0" },
     {
       instructions:
-        "LemonAid keeps a shared, dated repair record for New York City renters: the resident, the landlord and the pro see the same record, " +
-        "the clock starts when the resident sends the notice, and a repair only counts as fixed after a fresh after-photo passes a photo check and the resident confirms it (or 72 hours pass undisputed). " +
+        "LemonAid keeps a shared, dated repair record for New York City renters: the resident and the landlord see the same record, " +
+        "the clock starts when the resident sends the notice, and a repair only counts as fixed after the landlord's after-photo passes a photo check (same spot, problem gone) and the resident confirms it (or 72 hours pass undisputed). " +
         "Every tool acts for the resident. Ask the resident before filing, sending the notice or answering confirm_fix. Share the tenantUrl with them: it opens the live record.",
     },
   );

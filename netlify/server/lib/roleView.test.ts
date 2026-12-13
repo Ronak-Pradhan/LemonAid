@@ -31,17 +31,8 @@ describe("forRole: the 311 practice run is the resident's private prep (issue #7
     expect(view.status).toBe("escalated");
   });
 
-  it("shows the pro neither the steps nor that a complaint exists", () => {
-    const view = forRole(prepped, "pro");
-    expect(view.events.map((e) => e.kind)).toEqual(["notice.sent"]);
-    expect(view.escalation).toBeUndefined();
-    expect(view.status).toBe("claimed");
-    expect(forRole({ ...prepped, claimedAt: undefined }, "pro").status).toBe("open");
-  });
-
   it("leaves records without a practice run untouched in content", () => {
     const plain = sampleIssue({ status: "claimed", events: [ev("claimed", "Landlord claimed the repair.")] });
     expect(forRole(plain, "landlord")).toEqual(plain);
-    expect(forRole(plain, "pro")).toEqual(plain);
   });
 });

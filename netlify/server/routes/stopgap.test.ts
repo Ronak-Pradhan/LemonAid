@@ -100,10 +100,10 @@ describe("stopgap routes", () => {
     expect((await store.getIssue(issue.id))!.stopgaps).toHaveLength(1);
   });
 
-  it("refuses the resident and the pro, unknown items and closed repairs", async () => {
+  it("refuses the resident, a wrong token, unknown items and closed repairs", async () => {
     const { base, issue, checkout } = await start();
     expect((await post(`${base}/stopgap`)).status).toBe(403);
-    expect((await post(`${base}/stopgap?t=${issue.proToken}`)).status).toBe(403);
+    expect((await post(`${base}/stopgap?t=nope`)).status).toBe(403);
     expect((await post(`${base}/stopgap?t=${issue.landlordToken}`, { item: "flowers" })).status).toBe(400);
     expect(checkout.createStopgapSession).not.toHaveBeenCalled();
 
@@ -115,7 +115,6 @@ describe("stopgap routes", () => {
     const { base, store, issue } = await start();
     const text = await (await post(`${base}/stopgap?t=${issue.landlordToken}`)).text();
     expect(text).not.toContain(issue.landlordToken);
-    expect(text).not.toContain(issue.proToken);
     expect(JSON.stringify(await store.getIssue(issue.id))).not.toContain("launchCode");
   });
 });

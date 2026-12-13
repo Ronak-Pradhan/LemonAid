@@ -1,22 +1,19 @@
-// AI pre-check for proof of repair (F3). Two checks are local and exact
-// (fresh: taken in the last 10 minutes; reused: same bytes as a stored photo).
-// Two come from a vision model comparing before and after (same spot, problem
-// gone), judged against the problem the resident reported (the issue's detected
-// list), so the model checks "is that problem still visible", not "is anything off". If the model is off or fails, the model half comes from a fixture and
-// the reasons say "AI check unavailable, estimated".
-import { createHash } from "node:crypto";
+// AI pre-check for proof of repair (F3): a vision model compares the landlord's
+// after-photo with the resident's before photo and answers two questions, judged
+// against the problem the resident reported (the issue's detected list): same
+// spot, and is that problem gone (not "is anything off"). If the model is off or
+// fails, the verdict comes from a fixture and the reasons say "AI check
+// unavailable, estimated". (Dec 13: the photo freshness and reuse checks were
+// removed, so a photo taken earlier, for example a prepared demo photo, is judged
+// on what it shows.)
 import type { Category, DetectedIssue, PrecheckDetail, PrecheckResult } from "../../../../shared/contract.ts";
 import { CATEGORY_LABELS } from "../../../../shared/contract.ts";
 import { fixture } from "../mock.ts";
 import { VISION_TIMEOUT_MS, VisionUnavailableError, visionJson, type VisionImage } from "./vision.ts";
 
-export const FRESH_MINUTES = 10;
 export const AI_UNAVAILABLE = "AI check unavailable, estimated";
 
 export type PrecheckDeps = {
-  now?: () => Date;
-  /** True if a photo with this SHA-256 (hex) was stored before. See hasPhotoHash. */
-  isKnownPhoto?: (sha256: string) => Promise<boolean>;
   vision?: (prompt: string, schema: object, images: VisionImage[]) => Promise<unknown>;
   timeoutMs?: number;
 };
@@ -55,26 +52,6 @@ export function precheckSchema(lang?: string): object {
   };
 }
 
-export function sha256Hex(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
-/** Store key that remembers a photo by its hash (written by the after-photo route). */
-export const photoHashKey = (sha256: string) => `photohash/${sha256}`;
-
-type JsonBackend = {
-  getJSON<T>(key: string): Promise<T | null>;
-  setJSON(key: string, value: unknown): Promise<void>;
-};
-
-export async function hasPhotoHash(backend: JsonBackend, sha256: string): Promise<boolean> {
-  return (await backend.getJSON(photoHashKey(sha256))) !== null;
-}
-
-export async function rememberPhotoHash(backend: JsonBackend, sha256: string, url: string, now = new Date()) {
-  await backend.setJSON(photoHashKey(sha256), { url, at: now.toISOString() });
-}
-
 /** Image type from the first bytes; JPEG if unsure. */
 export function sniffMime(bytes: Uint8Array): string {
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
@@ -111,7 +88,7 @@ export function precheckPrompt(problem: ReportedProblem, lang?: string): string 
     ...(problems.length
       ? ["The problem the resident reported in the before photo:", ...problems]
       : ["The problem is whatever is visibly wrong in image 1 for that type."]),
-    "Image 2 is the AFTER photo the landlord or repair pro says shows the repair.",
+    "Image 2 is the AFTER photo the landlord says shows the repair.",
     "",
     "sameSpot: true only if image 2 clearly shows the same place as image 1 (same wall, ceiling, pipe, fixture or appliance).",
     "A different angle, zoom, crop or light is fine, and so is a part that was cleaned, repaired or replaced in that same place.",
@@ -120,6 +97,7 @@ export function precheckPrompt(problem: ReportedProblem, lang?: string): string 
     "problemGone answers one question: is the reported problem gone, so that it is no longer visible in image 2?",
     "Look for the signs that showed it in image 1 (for example corrosion, buildup, rust, water, drips, stains, mold, cracks, holes, pests or damage).",
     "true if those signs are gone from that spot in image 2, for example because the part was cleaned, repaired or replaced.",
+    "If the problem is a reading on a display or gauge (for example a thermostat showing a temperature below the legal minimum), judge the reading in image 2: true if it no longer shows the problem.",
     "false if any of those signs are still visible, if image 2 does not show the spot where the problem was, or if image 2 is too dark or blurry to tell.",
     "Judge only the reported problem. Do not fail it for unrelated details, and do not guess about things the photo cannot show.",
     "",
@@ -154,15 +132,9 @@ export async function precheck(
   before: Uint8Array,
   after: Uint8Array,
   problem: ReportedProblem,
-  afterMeta: { capturedAt: string; lang?: string },
+  afterMeta: { lang?: string } = {},
   deps: PrecheckDeps = {},
 ): Promise<PrecheckResult> {
-  // Freshness and reuse checks are off: prepared photos must work in demos.
-  // The AI checks (same spot, problem gone) decide the result.
-  void afterMeta.capturedAt;
-  const fresh = true;
-  const reused = false;
-
   let sameSpot: boolean;
   let problemGone: boolean;
   let estimated = false;
@@ -221,5 +193,5 @@ export async function precheck(
     ...checks.filter(([ok, t]) => !ok && t).map(([, t]) => t),
     ...checks.filter(([ok, t]) => ok && t).map(([, t]) => t),
   ];
-  return { sameSpot, problemGone, reused, fresh, pass, reasons, ...(details ? { details } : {}) };
+  return { sameSpot, problemGone, pass, reasons, ...(details ? { details } : {}) };
 }

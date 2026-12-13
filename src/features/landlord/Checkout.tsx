@@ -10,9 +10,11 @@ import { useLandlordT } from "./strings.ts";
   Book through Bilt (prototype). Bilt partners with Thumbtack for home repairs but
   has no public booking API, so this sheet shows what the checkout could look like:
   pick a time, see an estimated price, hold the payment until the resident confirms,
-  and get a demo receipt. The booking itself is real on the LemonAid record (the
-  same "book-pro" action as before, with the pay-on-proof hold); the time slot,
-  the card and the receipt code are demo only. No money moves, no pro is contacted.
+  and get a receipt. The booking itself is real on the LemonAid record (the same
+  "book-pro" action as before, with the pay-on-proof hold); the time slot, the
+  card and the receipt code are made up. No money moves, no pro is contacted, and
+  the pro gets no link: the landlord still sends the after-photo. One disclaimer
+  per view: the "Prototype of a Bilt capability" badge plus the no-money line.
 */
 
 export type CheckoutPro = { name: string; license?: string };
@@ -99,7 +101,7 @@ export function Checkout({ open, onClose, issue, trade, pro, act }: Props) {
         ...(holdNow ? { payOnProof: { amountUsd: amount } } : {}),
       };
       await act("book-pro", body);
-      const code = `DEMO-${issue.id.slice(0, 4).toUpperCase()}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
+      const code = `LA-${issue.id.slice(0, 4).toUpperCase()}-${Date.now().toString(36).slice(-4).toUpperCase()}`;
       setReceipt({ code, pro: proName, when, amount, held: holdNow || alreadyHeld });
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
@@ -132,11 +134,11 @@ export function Checkout({ open, onClose, issue, trade, pro, act }: Props) {
             <span>{t("ck.done.body")}</span>
           </p>
           <section aria-labelledby="ck-receipt" className="rounded-[var(--radius-control)] border border-dashed border-rule-strong bg-paper p-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="ck-receipt" className="font-bold">
                 {t("ck.receipt")}
               </h3>
-              <Badge kind="demo" />
+              <Badge kind="prototype" />
             </div>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-ink-2">{t("ck.code")}</dt>
@@ -157,7 +159,9 @@ export function Checkout({ open, onClose, issue, trade, pro, act }: Props) {
         <div className="space-y-5">
           <div className="space-y-2">
             <Badge kind="prototype" />
-            <p className="text-sm text-ink-2">{t("ck.note")}</p>
+            <p className="text-sm text-ink-2">
+              {t("ck.note")} {t("ck.noMoney")}
+            </p>
           </div>
 
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">

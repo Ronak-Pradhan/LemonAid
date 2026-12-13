@@ -1,5 +1,5 @@
 // Bilt P4: pay on proof (prototype of Bilt Checkout's planned authorize-and-capture).
-// The landlord's payment to the pro is held when they book, and released when the
+// The landlord's payment to their pro is held when they book, and released when the
 // resident confirms or 72 hours pass undisputed. A dispute keeps it held for the
 // next attempt; cancelling the booking voids it. No money moves.
 //
@@ -38,7 +38,7 @@ export function holdPayment(issue: RepairIssue, amountUsd: number, pro: string |
     {
       actor: "landlord",
       kind: PAY_HELD_EVENT,
-      text: "Landlord is holding the pro's payment with Bilt until the resident confirms the fix (prototype, no money moves).",
+      text: "Landlord is holding their pro's payment with Bilt until the resident confirms the fix (prototype, no money moves).",
     },
     now,
   );
@@ -71,7 +71,7 @@ export function settlePayOnProof(before: RepairIssue, after: RepairIssue, now: D
       {
         actor: "system",
         kind: PAY_RELEASED_EVENT,
-        text: `${lead} Bilt released the held payment to the pro (prototype, no money moved).`,
+        text: `${lead} Bilt released the held payment to the landlord's pro (prototype, no money moved).`,
         params: { how: after.status },
       },
       now,

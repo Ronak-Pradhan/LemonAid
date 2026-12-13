@@ -2,16 +2,19 @@
 // Seeds the LemonAid 2 demo story through the public API, so it works the same
 // locally and on the deployed site. Story and photos: fixtures/demo/.
 //
-//   node scripts/seed-demo.mjs <baseUrl> [--until <stage>] [--backdate-hours <n>] [--api <apiUrl>]
+//   node scripts/seed-demo.mjs <baseUrl> [--story plumbing|heat] [--until <stage>] [--backdate-hours <n>] [--api <apiUrl>]
 //
 //   baseUrl  where the app is served, e.g. https://lemonaid-nyc.netlify.app or
 //            http://localhost:5173 (Vite proxies /api). Printed links use it.
 //   --api    only if the API is on another origin than the app (default: baseUrl).
+//   --story  plumbing (default, fixtures/demo/story.json: a leak under the sink) or
+//            heat (fixtures/demo/story-heat.json: the thermostat reads 65F in the
+//            daytime, below NYC's 68F minimum; the after-photo reads 69F).
 //   --until  stop after this stage (default: waiting):
 //              created   record opened in Spanish, letter not sent yet
 //              noticed   letter sent: clock and meter running
 //              claimed   landlord claimed (attempt 1) and booked a pro (Bilt prototype)
-//              rejected  pro sent a reused, old after-photo: the pre-check rejects it
+//              rejected  landlord sent a photo with the problem still visible: the pre-check rejects it
 //              passed    a real after-photo passed: attempt 1 fixed, pending the resident
 //              disputed  the resident said "Still leaking": attempt 2 open
 //              waiting   attempt 2 after-photo passed: fixed, waiting for the resident (72 hours)
@@ -36,10 +39,9 @@
 /* global fetch, FormData, AbortSignal, setTimeout */
 import console from "node:console";
 import process from "node:process";
-import { Blob, Buffer } from "node:buffer";
+import { Blob } from "node:buffer";
 import { URL } from "node:url";
 import { readFile } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
 
 const STAGES = ["created", "noticed", "claimed", "rejected", "passed", "disputed", "waiting"];
 /**
@@ -54,28 +56,31 @@ const MAX_RUNS = 3;
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const AI_UNAVAILABLE = "AI check unavailable";
 const FIXTURES = new URL("../fixtures/demo/", import.meta.url);
+const STORIES = { plumbing: "story.json", heat: "story-heat.json" };
 
 function usage(message) {
   if (message) console.error(`Error: ${message}\n`);
   console.error(
-    "Usage: node scripts/seed-demo.mjs <baseUrl> [--until " + STAGES.join("|") + "] [--backdate-hours <n>] [--api <apiUrl>]",
+    "Usage: node scripts/seed-demo.mjs <baseUrl> [--story " + Object.keys(STORIES).join("|") + "] [--until " + STAGES.join("|") + "] [--backdate-hours <n>] [--api <apiUrl>]",
   );
   process.exit(2);
 }
 
 function parseArgs(argv) {
-  const args = { base: "", api: "", until: "waiting", backdateHours: 72 };
+  const args = { base: "", api: "", until: "waiting", backdateHours: 72, story: "plumbing" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--until") args.until = argv[++i] ?? "";
     else if (a === "--backdate-hours") args.backdateHours = Number(argv[++i] ?? "x");
     else if (a === "--api") args.api = argv[++i] ?? "";
+    else if (a === "--story") args.story = argv[++i] ?? "";
     else if (a === "-h" || a === "--help") usage();
     else if (!args.base) args.base = a;
     else usage(`unexpected argument "${a}"`);
   }
   if (!args.base) usage("give the app's base URL");
   if (!STAGES.includes(args.until)) usage(`--until must be one of ${STAGES.join(", ")}`);
+  if (!STORIES[args.story]) usage(`--story must be one of ${Object.keys(STORIES).join(", ")}`);
   if (!Number.isFinite(args.backdateHours) || args.backdateHours < 0) usage("--backdate-hours must be 0 or more");
   const trim = (u) => u.replace(/\/+$/, "");
   args.base = trim(args.base);
@@ -86,7 +91,7 @@ function parseArgs(argv) {
   return args;
 }
 
-const { base, api, until, backdateHours } = parseArgs(process.argv.slice(2));
+const { base, api, until, backdateHours, story: storyName } = parseArgs(process.argv.slice(2));
 const stopAfter = (stage) => STAGES.indexOf(stage) >= STAGES.indexOf(until);
 const demoSecret = process.env.DEMO_SECRET ?? "";
 if (backdateHours > 0 && !demoSecret) {
@@ -110,17 +115,8 @@ const plan = backdatePlan();
 /** A busy model or app: worth starting the story over. Any other error stops. */
 class TransientError extends Error {}
 
-const story = JSON.parse(await readFile(new URL("story.json", FIXTURES), "utf8"));
+const story = JSON.parse(await readFile(new URL(STORIES[storyName], FIXTURES), "utf8"));
 const photo = (name) => readFile(new URL(story.photos[name], FIXTURES));
-
-/**
- * A JPEG with a few random bytes after its end marker. Viewers ignore them, but
- * the bytes differ, so a rerun is not flagged as "this exact photo was used
- * before" (the server remembers every after-photo by its hash).
- */
-function unique(jpeg) {
-  return Buffer.concat([jpeg, randomBytes(16)]);
-}
 
 async function call(method, path, { json, form, token, headers } = {}) {
   const url = `${api}/api${path}${token ? `?t=${encodeURIComponent(token)}` : ""}`;
@@ -184,11 +180,9 @@ function imageForm(bytes, filename, fields = {}) {
   return form;
 }
 
-function afterPhoto(id, token, bytes, capturedAt) {
-  return call("POST", `/issues/${id}/after-photo`, {
-    token,
-    form: imageForm(bytes, "after.jpg", { capturedAt }),
-  });
+/** The landlord sends the after-photo from their link (the only role that can). */
+function afterPhoto(id, landlordToken, bytes) {
+  return call("POST", `/issues/${id}/after-photo`, { token: landlordToken, form: imageForm(bytes, "after.jpg") });
 }
 
 const tokenOf = (link) => new URL(link, base).searchParams.get("t");
@@ -218,12 +212,11 @@ async function seedOnce() {
       beforePhotoUrl: before.url,
     },
   });
-  links = { tenantUrl: created.tenantUrl, landlordUrl: created.landlordUrl, proUrl: created.proUrl };
+  links = { tenantUrl: created.tenantUrl, landlordUrl: created.landlordUrl };
   const id = created.issue.id;
   const landlord = tokenOf(links.landlordUrl);
-  const pro = tokenOf(links.proUrl);
   state = created.issue;
-  step(`Record opened in Spanish for Apt ${story.unit}, ${story.address}: leak under the kitchen sink.`);
+  step(`Record opened in Spanish for Apt ${story.unit}, ${story.address}: ${story.problem}.`);
 
   if (!stopAfter("created")) {
     await backdate(id, plan.noticed);
@@ -241,20 +234,20 @@ async function seedOnce() {
 
   if (!stopAfter("claimed")) {
     await backdate(id, plan.rejected);
-    // The resident's own before photo, re-sent two days later: reused and not fresh.
-    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000).toISOString();
-    state = (await afterPhoto(id, pro, await photo("before"), twoDaysAgo)).issue;
-    assertModelRan(state, "the reused photo");
+    // The same spot with the problem still in it (the resident's before photo, sent
+    // as "after"): the AI check rejects it because the problem is still visible.
+    state = (await afterPhoto(id, landlord, await photo("before"))).issue;
+    assertModelRan(state, "the photo with the problem still visible");
     const pc = state.attempts.at(-1)?.precheck;
-    if (pc?.pass !== false) throw new Error("expected the pre-check to reject the reused photo, but it did not");
-    step(`Pro sent a reused, two-day-old photo as "after". Pre-check rejected it (reused: ${pc.reused}, fresh: ${pc.fresh}).`);
+    if (pc?.pass !== false) throw new Error("expected the pre-check to reject the photo with the problem still visible, but it did not");
+    step(`Landlord sent a photo with the problem still visible. Pre-check rejected it (same spot: ${pc.sameSpot}, problem gone: ${pc.problemGone}).`);
   }
 
   if (!stopAfter("rejected")) {
     await backdate(id, plan.passed);
-    state = (await afterPhoto(id, pro, unique(await photo("attempt1Pass")), new Date().toISOString())).issue;
+    state = (await afterPhoto(id, landlord, await photo("attempt1Pass"))).issue;
     assertPassed(state, 1);
-    step("Pro sent a real after-photo of the new valve. Pre-check passed: fixed, pending the resident.");
+    step(`Landlord sent the after-photo: ${story.fix}. Pre-check passed: fixed, pending the resident.`);
   }
 
   if (!stopAfter("passed")) {
@@ -265,9 +258,9 @@ async function seedOnce() {
 
   if (!stopAfter("disputed")) {
     await backdate(id, plan.waiting);
-    state = (await afterPhoto(id, pro, unique(await photo("attempt2Pass")), new Date().toISOString())).issue;
+    state = (await afterPhoto(id, landlord, await photo("attempt2Pass"))).issue;
     assertPassed(state, 2);
-    step("Pro sent the attempt 2 after-photo. Pre-check passed: fixed, waiting for the resident (72 hours).");
+    step("Landlord sent the attempt 2 after-photo. Pre-check passed: fixed, waiting for the resident (72 hours).");
   }
 }
 
@@ -306,8 +299,7 @@ function printLinks() {
   console.log(`\nStatus: ${state?.status ?? "unknown"}, attempt ${state?.attempts?.length ?? 0}${clock}.`);
   console.log(`Tenant (Spanish):  ${full(links.tenantUrl)}`);
   console.log(`Landlord:          ${full(links.landlordUrl)}`);
-  console.log(`Pro:               ${full(links.proUrl)}`);
   console.log("Address checks (open once before filming to warm the cache):");
   for (const q of story.addressChecks ?? []) console.log(`  ${full(`/address?q=${encodeURIComponent(q)}`)}`);
-  console.log("\nThe landlord and pro links are secrets for this record: share them only with the teammate filming that phone.");
+  console.log("\nThe landlord link is a secret for this record: share it only with the teammate filming that phone.");
 }

@@ -11,7 +11,7 @@ import { fetchPhoto, isPrivateAddress } from "../lib/mcp/fetchPhoto.ts";
 import { createStore, memoryBackend } from "../lib/store.ts";
 import { createMcpRouter } from "./mcp.ts";
 
-const PASS: PrecheckResult = { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: ["Same spot."] };
+const PASS: PrecheckResult = { sameSpot: true, problemGone: true, pass: true, reasons: ["Same spot."] };
 const PHOTO_ANALYSIS: AnalyzeResponse = {
   issues: [{ category: "mold_leak", label: "Leak under the sink", severity: "high", evidence: "Water pooling", confidence: 0.9, label_en: "Leak under the sink", evidence_en: "Water pooling" }],
   summary: "A leak.",
@@ -88,7 +88,7 @@ describe("MCP server (Bilt P6)", () => {
     expect(saved.beforePhotoUrl).toBe("");
     expect(saved.landlordLinkPending).toBe(true);
     expect(saved.events[0]).toMatchObject({ kind: "created", params: { via: "mcp" } });
-    const secrets = [saved.landlordToken, saved.proToken];
+    const secrets = [saved.landlordToken];
 
     const notice = await call(c, "send_repair_notice", { issueId: id });
     expect(notice.res.isError).toBeFalsy();

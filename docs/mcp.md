@@ -35,7 +35,7 @@ Every tool acts for the resident.
 ## Security
 
 - **The issue id is the resident's capability**, exactly like the tenant link `/issue/<id>`. Ids are 16 random URL-safe characters.
-- **Landlord and pro link tokens never leave through MCP.** Tool results are built from the resident's view. For a record an agent filed, the tenant page hands the landlord link to the resident once (`POST /api/issues/:id/landlord-link`), the same way the web flow shows it only to the browser that created the record.
+- **The landlord link token never leaves through MCP.** Tool results are built from the resident's view. For a record an agent filed, the tenant page hands the landlord link to the resident once (`POST /api/issues/:id/landlord-link`), the same way the web flow shows it only to the browser that created the record.
 - `photo_url` must be a public `https` link to an image: private, loopback and link-local addresses, redirects, other content types and files over 8 MB are refused.
 - A record filed from words has no photo of the problem. The tenant page asks the resident to add one (`POST /api/issues/:id/before-photo`), and the landlord's after-photo is refused until it exists, because the photo check compares the two.
 - Everything an agent does is labeled: "Filed by an AI agent (MCP)" on the tenant and landlord activity, "Resident, through an AI agent (MCP)" in the proof package timeline.
@@ -44,7 +44,7 @@ Every tool acts for the resident.
 
 - "My kitchen sink has been leaking under the cabinet since Monday. I'm at 260 Ocean Parkway, Brooklyn, NY 11218, apartment 4B. File a repair with LemonAid in Spanish and send the notice."
 - "How is my LemonAid repair going? The id is `<issueId>`."
-- "The plumber came and LemonAid says the fix passed the photo check. I checked and it's still dripping. Tell LemonAid it's still broken."
+- "The landlord says it's fixed and LemonAid says the fix passed the photo check. I checked and it's still dripping. Tell LemonAid it's still broken."
 - "I need proof for HPD. Get my LemonAid proof package and summarize the timeline."
 
 ## What Bilt would add

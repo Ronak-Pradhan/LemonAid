@@ -1,5 +1,5 @@
 import { Bot, Building, CircleCheck, CircleX, HardHat, Siren, User } from "lucide-react";
-import type { Attempt, IssueEvent, Party, PublicIssue } from "@shared/contract";
+import type { Attempt, IssueEvent, LegacyActor, Party, PublicIssue } from "@shared/contract";
 import { Badge, Card, cx } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { eventText } from "./eventText.ts";
@@ -8,7 +8,8 @@ import { PhotoPair } from "./Proof.tsx";
 import { formatWhen } from "./time.ts";
 import { ViaAgent } from "./ViaAgent.tsx";
 
-const ACTOR_ICON: Record<Party | "system", typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
+/** "pro": an old record's event by the landlord's pro. */
+const ACTOR_ICON: Record<Party | "system" | LegacyActor, typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
 
 /** Attempts (with the pre-check result) and the activity log, newest first. */
 export function Timeline({ issue }: { issue: PublicIssue }) {
@@ -87,7 +88,7 @@ function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: s
                 <li key={r.check} className="flex items-start gap-2">
                   <Mark aria-hidden className={cx("mt-0.5 size-5 shrink-0", r.ok ? "text-ok" : "text-alert")} />
                   <span className="min-w-0">
-                    <span className="sr-only">{r.ok ? t("pro.check.yes") : t("pro.check.no")}: </span>
+                    <span className="sr-only">{r.ok ? t("check.yes") : t("check.no")}: </span>
                     <span className="font-semibold">{t(r.label)}</span>
                     {detail && <span className="block text-ink-2">{detail}</span>}
                   </span>

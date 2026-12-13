@@ -8,7 +8,7 @@ import { createStore, memoryBackend } from "../store.ts";
 import { sampleIssue } from "../testing.ts";
 import { parseHoldAmount, settlePayOnProof } from "./payOnProof.ts";
 
-const PASS: PrecheckResult = { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: [] };
+const PASS: PrecheckResult = { sameSpot: true, problemGone: true, pass: true, reasons: [] };
 const T0 = Date.parse("2026-12-12T16:00:00.000Z");
 
 async function setup(overrides: Partial<RepairIssue> = {}) {
@@ -36,7 +36,7 @@ async function setup(overrides: Partial<RepairIssue> = {}) {
       bookPro(i, role, { pro: { name: "Ortiz Plumbing", license: "MP-1234" }, payOnProof: { amountUsd } }, at),
     );
   const fix = () =>
-    service.afterPhoto(issue.id, landlord, { bytes: new Uint8Array([1, 2, 3]), contentType: "image/jpeg", capturedAt: now.toISOString() });
+    service.afterPhoto(issue.id, landlord, { bytes: new Uint8Array([1, 2, 3]), contentType: "image/jpeg" });
   const saved = async () => (await store.getIssue(issue.id))!;
   return { store, issue, service, landlord, advance, book, fix, saved };
 }
@@ -124,7 +124,7 @@ describe("pay on proof (Bilt P4)", () => {
     await expect(service.update(issue.id, landlord, cancelBooking)).rejects.toMatchObject({ status: 409 });
     await book();
     await expect(service.update(issue.id, undefined, cancelBooking)).rejects.toMatchObject({ status: 403 });
-    await expect(service.update(issue.id, issue.proToken, cancelBooking)).rejects.toMatchObject({ status: 403 });
+    await expect(service.update(issue.id, "not-a-token", cancelBooking)).rejects.toMatchObject({ status: 403 });
   });
 
   it("never makes the status wait on payment", async () => {
@@ -155,7 +155,6 @@ describe("pay on proof (Bilt P4)", () => {
     expect(tenant.payOnProof?.amountUsd).toBeUndefined();
     expect(JSON.stringify(tenant)).not.toContain("240");
     expect(toPublic(s, new Date(), "landlord").payOnProof?.amountUsd).toBe(240);
-    expect(toPublic(s, new Date(), "pro").payOnProof?.amountUsd).toBe(240);
     const proof = buildProofPackage(toPublic(s, new Date(), "landlord"), new Date());
     expect(proof.payOnProof).toMatch(/^Pay on proof \(Prototype of a Bilt capability, no money moved\)/);
     expect(proof.payOnProof).not.toContain("240");
