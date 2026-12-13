@@ -170,13 +170,18 @@ export function AddressScreen() {
                 <MapPin aria-hidden className="size-5 shrink-0" /> <span className="truncate">{target.label}</span>
               </p>
               {report && report.nearbyViolations.length > 0 && (
-                <p className="flex items-center gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-1.5 text-sm shadow-sm">
+                <p className="hidden items-center gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-1.5 text-sm shadow-sm sm:flex">
                   <span aria-hidden className="size-3 shrink-0 rounded-full bg-alert" /> {t("addr.legend")}
                 </p>
               )}
             </div>
           )}
         </div>
+        {report && report.nearbyViolations.length > 0 && (
+          <p className="-mt-2 flex items-center gap-2 text-sm text-ink-2 sm:hidden">
+            <span aria-hidden className="size-3 shrink-0 rounded-full bg-alert" /> {t("addr.legend")}
+          </p>
+        )}
 
         <section aria-live="polite" aria-label={t("addr.results")} className="space-y-4">
           {demo && (
