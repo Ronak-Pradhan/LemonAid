@@ -96,7 +96,7 @@ export function precheckPrompt(problem: ReportedProblem): string {
     "A different angle, zoom, crop or light is fine, and so is a part that was cleaned, repaired or replaced in that same place.",
     "A different room, a different fixture, a stock photo, or a photo that does not show the area is false.",
     "",
-    "problemGone answers one question: is the reported problem still visible in image 2?",
+    "problemGone answers one question: is the reported problem gone, so that it is no longer visible in image 2?",
     "Look for the signs that showed it in image 1 (for example corrosion, buildup, rust, water, drips, stains, mold, cracks, holes, pests or damage).",
     "true if those signs are gone from that spot in image 2, for example because the part was cleaned, repaired or replaced.",
     "false if any of those signs are still visible, if image 2 does not show the spot where the problem was, or if image 2 is too dark or blurry to tell.",

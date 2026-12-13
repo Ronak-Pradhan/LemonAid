@@ -127,7 +127,7 @@ describe("precheck", () => {
     await precheck(before, after, { category: "plumbing", detected }, justNow, deps({ vision }));
     const prompt = vision.mock.calls[0][0];
     expect(prompt).toContain("- Leak at the valve under the kitchen sink. What showed it: The valve is corroded, with green buildup.");
-    expect(prompt).toContain("is the reported problem still visible in image 2?");
+    expect(prompt).toContain("is the reported problem gone, so that it is no longer visible in image 2?");
     expect(prompt).not.toContain("Fuga");
   });
 
