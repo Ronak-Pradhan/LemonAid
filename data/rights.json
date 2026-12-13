@@ -1,0 +1,160 @@
+{
+  "_about": "Curated NYC tenant rights. Every rule cites an official source. Edit here, never let the LLM invent law. Languages: en, es (others are translated at request time).",
+  "rights": {
+    "heat_hot_water": [
+      {
+        "rule": {
+          "en": "Heat season runs October 1 to May 31. From 6 AM to 10 PM, your apartment must be at least 68°F inside when it is below 55°F outside. From 10 PM to 6 AM, it must be at least 62°F no matter the weather.",
+          "es": "La temporada de calefacción va del 1 de octubre al 31 de mayo. De 6 AM a 10 PM, su apartamento debe estar a por lo menos 68°F cuando afuera hace menos de 55°F. De 10 PM a 6 AM, debe estar a por lo menos 62°F sin importar el clima."
+        },
+        "what_to_do": {
+          "en": "Tell your landlord in writing. Write down the indoor temperature with the date and time. If it is not fixed, call 311 or file online at portal.311.nyc.gov.",
+          "es": "Avísele al propietario por escrito. Anote la temperatura interior con la fecha y la hora. Si no lo arregla, llame al 311 o presente una queja en portal.311.nyc.gov."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page"
+      },
+      {
+        "rule": {
+          "en": "Hot water must be at least 120°F, every day of the year.",
+          "es": "El agua caliente debe estar a por lo menos 120°F, todos los días del año."
+        },
+        "what_to_do": {
+          "en": "Report missing or lukewarm hot water to your landlord in writing, then to 311 if it continues.",
+          "es": "Reporte la falta de agua caliente al propietario por escrito y luego al 311 si continúa."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/heat-and-hot-water-information.page"
+      }
+    ],
+    "mold_leak": [
+      {
+        "rule": {
+          "en": "In buildings with 3 or more apartments, your landlord must remove mold and fix what causes it, like leaks, using safe methods (NYC Local Law 55). Large mold jobs (over 10 square feet in buildings with 10 or more units) need licensed professionals.",
+          "es": "En edificios con 3 o más apartamentos, el propietario debe eliminar el moho y arreglar lo que lo causa, como las filtraciones, con métodos seguros (Ley Local 55 de NYC). Los trabajos grandes de moho (más de 10 pies cuadrados en edificios con 10 o más unidades) requieren profesionales con licencia."
+        },
+        "what_to_do": {
+          "en": "Send your landlord a letter with photos and dates. Keep the area as dry as you can. If it is not fixed, call 311.",
+          "es": "Envíele al propietario una carta con fotos y fechas. Mantenga el área lo más seca posible. Si no lo arregla, llame al 311."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page"
+      }
+    ],
+    "pests": [
+      {
+        "rule": {
+          "en": "In buildings with 3 or more apartments, your landlord must keep your home free of mice, rats and roaches, and must fix the conditions that let them in, using safe pest control (NYC Local Law 55).",
+          "es": "En edificios con 3 o más apartamentos, el propietario debe mantener su hogar libre de ratones, ratas y cucarachas, y debe arreglar lo que les permite entrar, usando control de plagas seguro (Ley Local 55 de NYC)."
+        },
+        "what_to_do": {
+          "en": "Report it to your landlord in writing with photos. Avoid spraying pesticides yourself. If it is not fixed, call 311.",
+          "es": "Repórtelo al propietario por escrito con fotos. Evite usar pesticidas por su cuenta. Si no lo arregla, llame al 311."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page"
+      }
+    ],
+    "plumbing": [
+      {
+        "rule": {
+          "en": "New York law guarantees a livable home (the warranty of habitability). Your landlord must keep water and plumbing working. If they do not, you can ask a court for a rent reduction.",
+          "es": "La ley de Nueva York garantiza una vivienda habitable (la garantía de habitabilidad). El propietario debe mantener el agua y la plomería funcionando. Si no lo hace, puede pedirle a un tribunal una reducción del alquiler."
+        },
+        "what_to_do": {
+          "en": "Report the problem in writing and keep a copy. If it is not fixed, call 311.",
+          "es": "Reporte el problema por escrito y guarde una copia. Si no lo arregla, llame al 311."
+        },
+        "source_url": "https://ag.ny.gov/publications/residential-tenants-rights-guide"
+      }
+    ],
+    "electrical": [
+      {
+        "rule": {
+          "en": "Your landlord must keep the building's electrical and gas systems safe and in good repair.",
+          "es": "El propietario debe mantener los sistemas eléctricos y de gas del edificio seguros y en buen estado."
+        },
+        "what_to_do": {
+          "en": "If you smell gas, leave the building first and call 911 from outside. For other electrical problems, tell your landlord in writing, then call 311 if it is not fixed.",
+          "es": "Si huele a gas, salga primero del edificio y llame al 911 desde afuera. Para otros problemas eléctricos, avísele al propietario por escrito y llame al 311 si no lo arregla."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/tenants-rights-and-responsibilities.page"
+      }
+    ],
+    "lead_paint": [
+      {
+        "rule": {
+          "en": "In buildings built before 1960, paint is presumed to contain lead. If a child under 6 lives in your home (10 or more hours a week), your landlord must inspect every year and safely fix peeling paint (NYC Local Law 1).",
+          "es": "En edificios construidos antes de 1960, se presume que la pintura contiene plomo. Si un niño menor de 6 años vive en su hogar (10 horas o más por semana), el propietario debe inspeccionar cada año y arreglar de forma segura la pintura que se está pelando (Ley Local 1 de NYC)."
+        },
+        "what_to_do": {
+          "en": "Return the annual notice your landlord sends in January. Report peeling paint in writing right away, and call 311 if it is not fixed.",
+          "es": "Devuelva el aviso anual que el propietario envía en enero. Reporte la pintura pelada por escrito de inmediato y llame al 311 si no la arregla."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/lead-based-paint.page"
+      }
+    ],
+    "safety_structural": [
+      {
+        "rule": {
+          "en": "Your landlord must install at least one working smoke detector and one carbon monoxide detector in each apartment. You keep them working, and you may be charged up to $25 per detector installed.",
+          "es": "El propietario debe instalar por lo menos un detector de humo y un detector de monóxido de carbono que funcionen en cada apartamento. Usted los mantiene funcionando y le pueden cobrar hasta $25 por cada detector instalado."
+        },
+        "what_to_do": {
+          "en": "If a detector is missing or broken, tell your landlord. If it is not fixed, call 311.",
+          "es": "Si falta un detector o no funciona, avísele al propietario. Si no lo arregla, llame al 311."
+        },
+        "source_url": "https://www.nyc.gov/site/hpd/services-and-information/detectors.page"
+      }
+    ],
+    "other": [
+      {
+        "rule": {
+          "en": "New York law guarantees a livable, safe and sanitary home (the warranty of habitability).",
+          "es": "La ley de Nueva York garantiza una vivienda habitable, segura y sanitaria (la garantía de habitabilidad)."
+        },
+        "what_to_do": {
+          "en": "Report problems in writing and keep copies. If they are not fixed, call 311.",
+          "es": "Reporte los problemas por escrito y guarde copias. Si no los arreglan, llame al 311."
+        },
+        "source_url": "https://ag.ny.gov/publications/residential-tenants-rights-guide"
+      }
+    ]
+  },
+  "always": [
+    {
+      "id": "retaliation",
+      "rule": {
+        "en": "Your landlord cannot punish you, for example by trying to evict you, for making a good-faith complaint about repairs or code violations (NY Real Property Law 223-b).",
+        "es": "El propietario no puede castigarlo, por ejemplo tratando de desalojarlo, por presentar de buena fe una queja sobre reparaciones o violaciones del código (Ley de Bienes Raíces de NY 223-b)."
+      },
+      "what_to_do": {
+        "en": "Keep copies of every letter and complaint. They are your proof.",
+        "es": "Guarde copias de cada carta y queja. Son su prueba."
+      },
+      "source_url": "https://www.nysenate.gov/legislation/laws/RPP/223-B"
+    }
+  ],
+  "newcomer": [
+    {
+      "id": "security_deposit",
+      "rule": {
+        "en": "A security deposit can be at most one month's rent. After you move out, the landlord must return it within 14 days, with an itemized list of any deductions. If they miss the 14 days, they must return all of it.",
+        "es": "El depósito de seguridad puede ser como máximo un mes de alquiler. Cuando se mude, el propietario debe devolverlo dentro de 14 días, con una lista detallada de cualquier descuento. Si no cumple los 14 días, debe devolverlo completo."
+      },
+      "source_url": "https://ag.ny.gov/publications/residential-tenants-rights-guide"
+    },
+    {
+      "id": "broker_fee",
+      "rule": {
+        "en": "Since June 11, 2025 (FARE Act), whoever hires the broker pays the broker. If the landlord's broker listed the apartment, you should not pay a broker fee.",
+        "es": "Desde el 11 de junio de 2025 (Ley FARE), quien contrata al corredor le paga al corredor. Si el corredor del propietario publicó el apartamento, usted no debe pagar una comisión de corredor."
+      },
+      "source_url": "https://www.nyc.gov/site/dca/about/FAQ-Broker-Fees.page"
+    },
+    {
+      "id": "move_in_clean",
+      "rule": {
+        "en": "In buildings with 3 or more apartments, your apartment must be cleaned and free of pests and mold before you move in, and you should get a notice about it with your lease (NYC Local Law 55).",
+        "es": "En edificios con 3 o más apartamentos, su apartamento debe estar limpio y libre de plagas y moho antes de mudarse, y debe recibir un aviso sobre esto con su contrato (Ley Local 55 de NYC)."
+      },
+      "source_url": "https://www.nyc.gov/site/hpd/services-and-information/indoor-allergen-hazards-mold-and-pests.page"
+    }
+  ]
+}
