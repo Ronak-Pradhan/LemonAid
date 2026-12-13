@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardId, Finding, RunTrace, TraceStep } from "./trace.ts";
 
+/** ?input=zillow opens the Zillow run (for sharing a link to one run). */
+export const initialTrace = (): RunTrace["id"] =>
+  typeof location !== "undefined" && new URLSearchParams(location.search).get("input") === "zillow" ? "zillow" : "address";
+
 /*
   One clock for every prototype: the whole run is a pure function of t (ms since start),
   so Replay, Skip and reduced motion are trivial and every direction plays the same trace.

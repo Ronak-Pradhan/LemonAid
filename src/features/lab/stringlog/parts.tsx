@@ -77,10 +77,10 @@ export function LabShell({ n, trace, onTrace, t, end, onReplay, onSkip, done, ch
                 </button>
               ))}
             </div>
-            <Button variant="secondary" onClick={onReplay} aria-label="Replay" icon={<RotateCcw aria-hidden className="size-5 sm:size-4" />} className="w-11 shrink-0 px-0 sm:w-auto sm:px-4 [&>span]:sr-only sm:[&>span]:not-sr-only">
+            <Button variant="secondary" onClick={onReplay} aria-label="Replay" icon={<RotateCcw aria-hidden className="size-5 shrink-0 sm:size-4" />} className="w-11 shrink-0 !px-0 sm:w-auto sm:!px-4 [&>span]:sr-only sm:[&>span]:not-sr-only">
               Replay
             </Button>
-            <Button variant="quiet" onClick={onSkip} disabled={done} aria-label="Skip to the end" icon={<FastForward aria-hidden className="size-5 sm:size-4" />} className="w-11 shrink-0 px-0 sm:w-auto sm:px-3 [&>span]:sr-only sm:[&>span]:not-sr-only">
+            <Button variant="quiet" onClick={onSkip} disabled={done} aria-label="Skip to the end" icon={<FastForward aria-hidden className="size-5 shrink-0 sm:size-4" />} className="w-11 shrink-0 !px-0 sm:w-auto sm:!px-3 [&>span]:sr-only sm:[&>span]:not-sr-only">
               Skip
             </Button>
           </div>
@@ -189,7 +189,7 @@ export function ResultCards({ trace, lands, t, done, className, dense }: CardsPr
             <div className="mt-1.5 space-y-1 text-[15px] leading-snug lg:text-[14px]">
               {id === "building" && got.length > 0 && !got.some((l) => l.text === trace.building.label) && <p className="font-semibold">{trace.building.label}</p>}
               {got.map((l) => (
-                <p key={l.step.id + l.idx} className={cx("motion-safe:animate-[card-in_380ms_var(--ease-out)]", l.quote && "italic")}>
+                <p key={l.step.id + l.idx} className={cx("motion-safe:animate-[card-in_380ms_var(--ease-out)] lg:line-clamp-2", l.quote && "line-clamp-3 italic")}>
                   {l.quote ? `“${l.text}”` : l.text}
                   {l.step.demo && <span className="mt-0.5 block text-[13px] font-medium not-italic text-ink-2">Recorded run</span>}
                 </p>

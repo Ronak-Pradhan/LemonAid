@@ -3,7 +3,7 @@ import { Check, CornerDownRight } from "lucide-react";
 import { cx } from "../../../components/ui/index.ts";
 import { MapPanel } from "./MapPanel.tsx";
 import { ByTag, LabShell, ResultCards, SiteChip, StatusPill, secs, useFlights } from "./parts.tsx";
-import { landings, phaseAt, schedule, typed, usePlayback, useReduced, type Landing, type Schedule, type Timed } from "./playback.ts";
+import { initialTrace, landings, phaseAt, schedule, typed, usePlayback, useReduced, type Landing, type Schedule, type Timed } from "./playback.ts";
 import { TRACES, type RunTrace } from "./trace.ts";
 
 /*
@@ -13,7 +13,7 @@ import { TRACES, type RunTrace } from "./trace.ts";
   and a quieter line says why String moves on.
 */
 export function Direction1() {
-  const [id, setId] = useState<RunTrace["id"]>("address");
+  const [id, setId] = useState<RunTrace["id"]>(initialTrace);
   const trace = TRACES[id];
   const sched = useMemo(() => schedule(trace), [trace]);
   const lands = useMemo(() => landings(sched), [sched]);
@@ -58,12 +58,16 @@ function Feed({ sched, t, reduced, trace, compact }: { sched: Schedule; t: numbe
   const finished = t >= sched.runEnd;
   const byString = trace.steps.filter((s) => s.by === "string").length;
 
-  // Keep the newest step in view as the feed grows (new step, its result, its why-next line).
-  const beat = shown.length * 3 + (t > (current?.tResult ?? 0) ? 1 : 0) + (t > (current?.tNext ?? 0) ? 1 : 0);
+  // Keep the newest step in view as it types in, unless the reader scrolled up to look back.
+  const pinned = useRef(true);
   useEffect(() => {
     const el = box.current;
-    if (el && !compact) el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
-  }, [beat, compact, reduced]);
+    if (el && !compact && pinned.current) el.scrollTop = el.scrollHeight;
+  });
+  const onScroll = () => {
+    const el = box.current;
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  };
 
   return (
     <section
@@ -85,7 +89,7 @@ function Feed({ sched, t, reduced, trace, compact }: { sched: Schedule; t: numbe
           {current ? `Step ${current.index + 1} of ${sched.steps.length}` : "Starting"}
         </p>
       </header>
-      <ol ref={box} aria-live="polite" className={cx("relative overflow-y-auto", compact ? "px-3 pt-2.5" : "min-h-0 flex-1 px-4 py-3")}>
+      <ol ref={box} onScroll={onScroll} aria-live="polite" className={cx("relative overflow-y-auto", compact ? "px-3 pt-2.5" : "min-h-0 flex-1 px-4 py-3")}>
         {list.map((s, i) => (
           <FeedItem key={s.id} s={s} t={t} reduced={reduced} compact={compact} last={i === list.length - 1} />
         ))}
