@@ -35,10 +35,10 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
   const flags = reusedPhotoUrls.length > 0 || listerMatchesDeedOwner === false;
   return (
-    <Card tone={flags ? "alert" : "ok"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
+    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
       {!flags && (
         <p className="flex items-start gap-2">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {listerMatchesDeedOwner === null
+          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" /> {listerMatchesDeedOwner === null
             ? "No flags detected. Ownership verification unavailable or not performed."
             : "No flags detected by the available checks."}
         </p>
@@ -201,8 +201,8 @@ export function RunLog({ r }: { r: AddressReport }) {
         {r.runLog.map((l) => (
           <li key={l.site} className="flex justify-between gap-3 py-1">
             <span>{l.site}</span>
-            <span className={l.ok ? "text-ok" : "text-alert"}>
-              {(l.ms / 1000).toFixed(1)} s, {l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
+            <span className={l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}>
+              {(l.ms / 1000).toFixed(1)} s, {l.empty ? "No results" : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
             </span>
           </li>
         ))}
