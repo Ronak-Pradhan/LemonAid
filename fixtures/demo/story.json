@@ -1,0 +1,27 @@
+{
+  "_note": "The LemonAid 2 demo story, created through the public API by scripts/seed-demo.mjs. Invented resident, no real names or personal data. The building is a real NYC address and only public city records are shown for it. Rent is demo data.",
+  "address": "260 Ocean Parkway, Brooklyn, NY 11218",
+  "unit": "4B",
+  "lang": "es",
+  "monthlyRentUsd": 2100,
+  "detected": [
+    {
+      "category": "plumbing",
+      "label": "Fuga en la válvula debajo del fregadero de la cocina",
+      "severity": "medium",
+      "evidence": "La válvula de agua caliente debajo del fregadero está corroída, con manchas verdes y restos de agua alrededor de la conexión.",
+      "confidence": 0.93,
+      "label_en": "Leak at the valve under the kitchen sink",
+      "evidence_en": "The hot water valve under the kitchen sink is corroded, with green buildup and water marks around the fitting."
+    }
+  ],
+  "photos": {
+    "before": "photos/before-leak-under-sink.jpg",
+    "attempt1Pass": "photos/after-attempt1-new-valve.jpg",
+    "attempt2Pass": "photos/after-attempt2-reconnected.jpg"
+  },
+  "addressChecks": [
+    "260 Ocean Parkway, Brooklyn, NY 11218",
+    "350 W 42nd St, New York, NY 10036"
+  ]
+}
