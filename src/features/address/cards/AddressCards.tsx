@@ -38,7 +38,9 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
     <Card tone={flags ? "alert" : "ok"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
       {!flags && (
         <p className="flex items-start gap-2">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {t("addr.scam.none")}
+          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {listerMatchesDeedOwner === null
+            ? "No flags detected. Ownership verification unavailable or not performed."
+            : "No flags detected by the available checks."}
         </p>
       )}
       <ul className="space-y-3">
@@ -110,6 +112,11 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { lang, t } = useLang();
   return (
     <Card title={t("addr.rent.title")} action={demo && <Badge kind="demo" />}>
+      {r.rent && r.rent.sampleSize < 5 && (
+        <p className="mb-2 text-sm text-ink-2">
+          Limited sample. This is not a reliable neighborhood rent estimate.
+        </p>
+      )}
       {r.rent ? (
         <>
           <p className="tabular text-3xl font-extrabold">
@@ -126,6 +133,18 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
         </>
       ) : (
         <p className="text-ink-2">{t("addr.rent.none")}</p>
+      )}
+      {!!r.additionalRentals?.length && (
+        <section className="mt-4 space-y-3 border-t border-rule pt-4">
+          <h3 className="font-semibold">Additional asking rents</h3>
+          {r.additionalRentals.slice(0, 6).map(item => (
+            <div key={item.source}>
+              <p className="font-semibold">{usd(item.monthlyUsd, lang)}/month</p>
+              <p className="text-sm">{item.address}</p>
+              <Source href={item.source}>{new URL(item.source).hostname}</Source>
+            </div>
+          ))}
+        </section>
       )}
     </Card>
   );
@@ -150,6 +169,21 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           ))}
         </ul>
       )}
+      {!!r.discussions?.length && (
+        <section className="mt-4 space-y-3 border-t border-rule pt-4">
+          <h3 className="font-semibold">Indexed public discussions</h3>
+          <p className="text-sm text-ink-2">
+            Search summaries, not independently verified tenant reviews.
+          </p>
+          {r.discussions.map(d => (
+            <div key={d.sourceUrl} className="space-y-1">
+              <p className="font-semibold">{d.title}</p>
+              <p>{d.summary}</p>
+              <Source href={d.sourceUrl}>{d.site}</Source>
+            </div>
+          ))}
+        </section>
+      )}
       <p className="mt-2 text-sm text-ink-2">{t("addr.quotes.note")}</p>
     </Card>
   );
@@ -159,7 +193,7 @@ export function RunLog({ r }: { r: AddressReport }) {
   const { t } = useLang();
   if (r.runLog.length === 0) return null;
   return (
-    <details className="rounded-[var(--radius-control)] border border-rule bg-sheet px-4 py-2">
+    <details open className="rounded-[var(--radius-control)] border border-rule bg-sheet px-4 py-2">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
         <Timer aria-hidden className="size-5" /> {t("addr.runlog")}
       </summary>

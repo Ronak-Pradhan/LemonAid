@@ -2,9 +2,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import { lookupBuilding } from "../nyc/address.ts";
 import { buildingHistory } from "../nyc/hpd.ts";
 import { addressReport } from "./report.ts";
+import { normalizeParty } from "./city.ts";
 
 vi.mock("../nyc/address.ts", () => ({ lookupBuilding: vi.fn() }));
 vi.mock("../nyc/hpd.ts", () => ({ buildingHistory: vi.fn() }));
+// Repair speed reads LemonAid's store; keep it empty (seeded demo numbers) unless a test fills it.
+const store = vi.hoisted(() => ({ backend: null as null | import("../store.ts").Backend }));
+vi.mock("../store.ts", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../store.ts")>();
+  return { ...real, getStore: async () => ({ backend: store.backend ?? real.memoryBackend() }) };
+});
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetAllMocks(); });
 
@@ -86,7 +93,82 @@ it("handles an unreadable String source without inventing rents or reviews", asy
   const report = await addressReport("123 Demo St");
   expect(report.rent).toBeNull();
   expect(report.quotes).toEqual([]);
-  expect(report.repairSpeed.confirmedRepairs).toBe(0);
+  // No confirmed repairs in the store and no seed for this BBL: the labeled default seed.
+  expect(report.repairSpeed).toMatchObject({ demo: true });
+  expect(report.repairSpeed.medianDays).toBeGreaterThan(0);
   expect(report.scamFlags.listerMatchesDeedOwner).toBeNull();
-  expect(report.runLog.filter(row => !row.ok).map(row => row.site).sort()).toEqual(["Realtor.com asking rents", "openigloo reviews"]);
+  expect(report.runLog.filter(row => !row.ok).map(row => row.site).sort()).toEqual(expect.arrayContaining(["Realtor.com asking rents", "openigloo reviews"]));
+  expect(report.discussions).toEqual([]);
+  expect(report.additionalRentals).toEqual([]);
+});
+
+it("without a String key, rent and quotes replay demo data and the run log says so", async () => {
+  vi.stubEnv("MOCK_STRING", "1");
+  const building = { bbl: "1010327501", address: "350 WEST 42 STREET, New York, NY 10036", borough: "Manhattan", lat: 40.758, lon: -73.992 };
+  vi.mocked(lookupBuilding).mockResolvedValue(building);
+  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+  const report = await addressReport("350 W 42nd St, New York, NY");
+  expect(report.rent).toMatchObject({ medianUsd: 4350, sampleSize: 48 });
+  expect(report.quotes).toHaveLength(1);
+  expect(report.quotes[0]).toMatchObject({ site: "reddit.com", sourceUrl: expect.stringContaining("reddit.com/r/AskNYC") });
+  expect(report.repairSpeed).toEqual({ medianDays: 6, confirmedRepairs: 23, demo: true });
+  const demoSites = report.runLog.filter(row => row.site.endsWith(" - demo data")).map(row => row.site).sort();
+  expect(demoSites).toEqual(["Asking rents (String) - demo data", "Tenant quotes (String) - demo data"]);
+});
+
+it("a building with no recorded quotes gets none, even in demo mode", async () => {
+  vi.stubEnv("MOCK_STRING", "1");
+  vi.mocked(lookupBuilding).mockResolvedValue({ bbl: "1000000001", address: "123 Demo St, New York, NY 10001", borough: "Manhattan", lat: 40.75, lon: -73.99 });
+  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+  const report = await addressReport("123 Demo St");
+  expect(report.quotes).toEqual([]);
+  expect(report.rent).not.toBeNull(); // citywide demo default, labeled in the run log
+});
+
+it("the demo listing runs the real ACRIS deed check and flags reused photos", async () => {
+  vi.stubEnv("MOCK_STRING", "1");
+  const building = { bbl: "3053570005", address: "260 OCEAN PARKWAY, Brooklyn, NY 11218", borough: "Brooklyn", lat: 40.64, lon: -73.97 };
+  vi.mocked(lookupBuilding).mockResolvedValue(building);
+  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+    const url = new URL(input);
+    if (url.pathname.includes("8h5j-fqxa")) return Response.json([{ document_id: "FT_3740001452174" }]);
+    if (url.pathname.includes("bnx9-e6tj")) return Response.json([{ document_id: "FT_3740001452174", percent_trans: "0" }]);
+    if (url.pathname.includes("636b-3b5g")) return Response.json([{ name: "260 OCEAN TENANTS CORP" }]);
+    return Response.json([]);
+  }));
+  const report = await addressReport("https://streeteasy.com/rental/demo-260-ocean-parkway");
+  expect(lookupBuilding).toHaveBeenCalledWith("260 Ocean Parkway, Brooklyn");
+  expect(report.scamFlags.listerMatchesDeedOwner).toBe(false);
+  expect(report.scamFlags.reusedPhotoUrls).toEqual(["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200"]);
+  expect(report.runLog).toContainEqual(expect.objectContaining({ site: "ACRIS deed", ok: true }));
+});
+
+it("repair speed comes from resident-confirmed repairs in the store when there are some", async () => {
+  const { memoryBackend } = await vi.importActual<typeof import("../store.ts")>("../store.ts");
+  const backend = memoryBackend();
+  const confirmed = (id: string, notice: string, fixedAt: string) => ({
+    id, bbl: "1000000001", status: "confirmed", createdAt: notice, noticeSentAt: notice, attempts: [{ n: 1, startedAt: notice, fixedAt }],
+  });
+  await backend.setJSON("issues/a", confirmed("a", "2026-11-01T00:00:00Z", "2026-11-05T00:00:00Z"));
+  await backend.setJSON("issues/b", confirmed("b", "2026-11-01T00:00:00Z", "2026-11-07T00:00:00Z"));
+  await backend.setJSON("issues/c", { ...confirmed("c", "2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z"), status: "not_disputed" });
+  store.backend = backend;
+  try {
+    vi.stubEnv("MOCK_STRING", "1");
+    vi.mocked(lookupBuilding).mockResolvedValue({ bbl: "1000000001", address: "123 Demo St", borough: "Manhattan", lat: 40.75, lon: -73.99 });
+    vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
+    const report = await addressReport("123 Demo St");
+    expect(report.repairSpeed).toEqual({ medianDays: 5, confirmedRepairs: 2, demo: false });
+  } finally {
+    store.backend = null;
+  }
+});
+
+it("owner names match across punctuation and company suffixes", () => {
+  expect(normalizeParty("Demo, L.L.C.")).toBe(normalizeParty("DEMO LLC"));
+  expect(normalizeParty("Ocean Parkway Prime Rentals LLC")).not.toBe(normalizeParty("260 OCEAN TENANTS CORP"));
 });

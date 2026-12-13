@@ -7,8 +7,10 @@ import { Placeholder } from "./features/home/Placeholder.tsx";
 import { ReportFlow } from "./features/report/ReportFlow.tsx";
 import { IssueScreen } from "./features/issue/IssueScreen.tsx";
 import { ProJob } from "./features/pro/ProJob.tsx";
+import { EscalateScreen } from "./features/escalate/EscalateScreen.tsx";
 import { AddressScreen } from "./features/address/AddressScreen.tsx";
 import { LandlordScreen } from "./features/landlord/LandlordScreen.tsx";
+import { ProofPackage } from "./features/issue/ProofPackage.tsx";
 
 /*
   Route table (plan T5). Keep in sync with the SPA redirects in netlify.toml.
@@ -21,9 +23,10 @@ export function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/report" element={<ReportFlow />} />
       <Route path="/issue/:id" element={<IssueScreen />} />
+      <Route path="/issue/:id/proof" element={<ProofPackage />} />
       <Route path="/l/:id" element={<LandlordScreen />} />
       <Route path="/p/:id" element={<ProJob />} />
-      <Route path="/escalate/:id" element={<Placeholder name="File with 311" task="T11" />} />
+      <Route path="/escalate/:id" element={<EscalateScreen />} />
       <Route path="/address" element={<AddressScreen />} />
       <Route path="/building" element={<BuildingFlow initialAddress="" />} />
       <Route path="/newcomer" element={<NewcomerTraps />} />

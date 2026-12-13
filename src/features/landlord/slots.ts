@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { PublicIssue } from "@shared/contract";
+import { StopgapPanel } from "./StopgapPanel.tsx";
 
 /** Props every landlord-screen panel gets. */
 export type LandlordPanelProps = {
@@ -20,6 +21,6 @@ export const LANDLORD_PANELS: {
   stopgap: ComponentType<LandlordPanelProps> | null;
   register: ComponentType<LandlordPanelProps> | null;
 } = {
-  stopgap: null,
+  stopgap: StopgapPanel,
   register: null,
 };

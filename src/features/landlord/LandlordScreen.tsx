@@ -22,6 +22,8 @@ import { api } from "../../lib/api.ts";
 import { resizeImage } from "../../lib/resizeImage.ts";
 import { useIssue } from "../../lib/useIssue.ts";
 import { elapsed, formatUsd, formatWhen, useNow } from "../issue/time.ts";
+import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
+import { ProofLink } from "../issue/ProofLink.tsx";
 import { BookPro } from "./BookPro.tsx";
 import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
@@ -126,6 +128,7 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
           {working && <BookPro issue={issue} act={act} />}
           {working && Stopgap && <Stopgap issue={issue} token={token} act={act} />}
           {Register && <Register issue={issue} token={token} act={act} />}
+          <ProofLink issueId={issue.id} />
         </aside>
 
         <section aria-labelledby="record" className="space-y-6 lg:col-start-1 lg:row-start-1">
@@ -284,9 +287,12 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
 
       {fixedBy && <p>{t("ll.fixed.body", { when: formatWhen(fixedBy, lang) })}</p>}
       {issue.status === "confirmed" && (
-        <p className="flex items-start gap-2">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {t("ll.confirmed.body")}
-        </p>
+        <>
+          <p className="flex items-start gap-2">
+            <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {t("ll.confirmed.body")}
+          </p>
+          <VerifiedBadge resident={issue.verifiedResident} className="mt-3" />
+        </>
       )}
       {issue.status === "not_disputed" && <p>{t("ll.not_disputed.body")}</p>}
       {err && (
