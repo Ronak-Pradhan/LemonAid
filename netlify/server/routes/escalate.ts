@@ -4,14 +4,34 @@ import { isMock } from "../lib/mock.ts";
 import { projectFile } from "../lib/paths.ts";
 import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
-import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
+import { openLive311, openPortal311, portalEnabled, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
+import type { Contact } from "../lib/string/portal311.ts";
 import { CATEGORIES, type RepairIssue } from "../../../shared/contract.ts";
 
-type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category">;
+type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category"> & { description?: string; contact?: Contact };
+
+const describe = (issue: RepairIssue) =>
+  issue.detected.map((d) => [d.label_en ?? d.label, d.evidence_en ?? d.evidence].filter(Boolean).join(": ")).join(". ").slice(0, 900) || undefined;
+
+/** Contact details go only to the portal form: trimmed, length-checked, never stored. */
+function contactOf(raw: unknown): Contact | undefined | null {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== "object") return null;
+  const c = raw as Record<string, unknown>;
+  const out: Contact = {};
+  for (const k of ["name", "phone", "email"] as const) {
+    if (c[k] === undefined || c[k] === "") continue;
+    if (typeof c[k] !== "string" || (c[k] as string).length > 120) return null;
+    out[k] = (c[k] as string).trim();
+  }
+  if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return null;
+  if (out.phone && !/^[\d\s()+.-]{7,20}$/.test(out.phone)) return null;
+  return out;
+}
 
 function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | null {
   if (raw === undefined) {
-    return { address: issue.address, unit: issue.unit, category: issue.category };
+    return { address: issue.address, unit: issue.unit, category: issue.category, description: describe(issue) };
   }
   if (!raw || typeof raw !== "object") return null;
 
@@ -26,10 +46,14 @@ function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | 
     !CATEGORIES.includes(d.category as RepairIssue["category"])
   ) return null;
 
+  const contact = contactOf(d.contact);
+  if (contact === null) return null;
   return {
     address: d.address.trim(),
     unit: d.unit.trim(),
     category: d.category as RepairIssue["category"],
+    description: describe(issue),
+    contact,
   };
 }
 
@@ -59,7 +83,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     const liveViewUrl = run && (replay ? replayUrl(issue.id, run.runId) : active.get(issue.id)?.liveViewUrl);
     const start = issue.events.findLastIndex(e => e.kind === "string.started");
     res.json({
-      lang: issue.lang, mode: isMock("string") ? "replay" : "live",
+      lang: issue.lang, mode: isMock("string") ? "replay" : "live", portal: !isMock("string") && portalEnabled(),
       session: run && { ...run, liveViewUrl, mode: replay ? "replay" : "live",
         interrupted: !run.stoppedAt && !active.has(issue.id) && !starting.has(issue.id) },
       events: issue.events.slice(Math.max(0, start)).filter(e => e.kind.startsWith("string.")),
@@ -79,7 +103,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
   async function start(issue: RepairIssue, replay: boolean, details: ComplaintDetails): Promise<Session> {
     const store = await storeFor();
     const runId = (replay ? "replay-" : "live-") + randomUUID();
-    const live = replay ? undefined : await openLive311(details, runId);
+    const live = replay ? undefined : portalEnabled() ? await openPortal311(details, runId) : await openLive311(details, runId);
     const session = { runId, liveViewUrl: live?.liveViewUrl ?? replayUrl(issue.id, runId) };
 
     // Reload before each write so a long-running handoff preserves intervening edits.
@@ -94,13 +118,15 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     }
 
     try {
-      await record("string.started", replay ? "Started the demo replay." : "Started the live practice session.", false, { replay });
+      await record("string.started", replay ? "Started the demo replay." : portalEnabled() ? "Started the official NYC311 session." : "Started the live practice session.", false, { replay });
     } catch (error) {
       await live?.close().catch(() => {});
       throw error;
     }
     active.set(issue.id, session);
-    const progress = (step: keyof typeof stepText) => record("string.step", stepText[step], step === "review", { step });
+    // "handoff" also counts as Review: the form is in the tenant's hands. Contact values never reach an event.
+    const progress = (step: keyof typeof stepText, params?: Record<string, string>) =>
+      record("string.step", stepText[step], step === "review" || step === "handoff", { step, ...params });
     async function finish() {
       try {
         if (live) await live.run(progress);
@@ -122,7 +148,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     if (!issue) return void res.status(404).json({ error: "Repair record not found." });
     const details = complaintDetails(req.body.details, issue);
     if (!details) {
-      return void res.status(400).json({ error: "Check the complaint address, apartment and problem." });
+      return void res.status(400).json({ error: "Check the complaint address, apartment, problem and contact details." });
     }
 
     if (issue.status === "confirmed" || issue.status === "not_disputed") {

@@ -14,6 +14,7 @@ import { useEscalateT } from "./strings.ts";
 type StartResponse = { runId: string; liveViewUrl: string };
 type Status = {
   mode: "replay" | "live";
+  portal?: boolean;
   session?: { runId: string; stoppedAt?: "review"; liveViewUrl?: string; mode: "replay" | "live"; interrupted: boolean };
 };
 
@@ -71,6 +72,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const [address, setAddress] = useState(issue.address);
   const [unit, setUnit] = useState(issue.unit);
   const [category, setCategory] = useState(issue.category);
+  const [contact, setContact] = useState({ name: "", phone: "", email: "" });
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
@@ -81,6 +83,10 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const phase = phaseOf(issue, rows, Boolean(session?.interrupted));
   const mode = session?.mode ?? (issue.escalation?.runId.startsWith("live-") ? "live" : status?.mode ?? "replay");
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
+  const portal = Boolean(status?.portal);
+  const portalRun = rows.some((r) => r.key === "portal");
+  const handoff = rows.findLast((r) => r.key === "handoff");
+  const filed = issue.events.findLast((e) => e.kind === "string.step" && e.params?.step === "filed");
   const liveViewUrl = session?.liveViewUrl ?? (started?.runId === issue.escalation?.runId ? started?.liveViewUrl : undefined);
 
   const start = async (replay = false) => {
@@ -95,7 +101,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       setStarted(
         await api<StartResponse>(`/api/issues/${issue.id}/escalate`, { method: "POST", json: {
           consent: true,
-          details: { address, unit, category },
+          details: { address, unit, category, ...(portal && !replay ? { contact } : {}) },
           ...(replay ? { replay: true } : {}),
         } }),
       );
@@ -177,17 +183,40 @@ function Escalate({ issue }: { issue: PublicIssue }) {
         </div>
       </Card>
 
+      {portal && (phase === "consent" || phase === "failed") && (
+        <Card title={t("contact.title")}>
+          <p className="mb-4 text-sm text-ink-2">{t("contact.lede")}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(["name", "phone", "email"] as const).map((k) => (
+              <label key={k} className="grid gap-1 font-semibold">
+                {t(`contact.${k}`)}
+                <input
+                  value={contact[k]}
+                  type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                  autoComplete={k === "name" ? "name" : k === "phone" ? "tel" : "email"}
+                  disabled={busy}
+                  onChange={(e) => setContact((c) => ({ ...c, [k]: e.target.value }))}
+                  className="min-h-12 rounded-md border border-rule bg-sheet px-3"
+                />
+              </label>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {closed && phase === "consent" ? (
         <Card tone="ok">
           <p>{t("closed")}</p>
         </Card>
       ) : phase === "consent" ? (
-        <Consent onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live"} />
+        <Consent portal={portal} onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live"} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-4">
             <Progress phase={phase} done={rows.filter((r) => r.key && r.key !== "started" && r.key !== "failed").length} />
-            {(phase === "yourTurn" || phase === "review") && <HandOff issue={{ ...issue, category }} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
+            {portalRun && (phase === "yourTurn" || phase === "review") ? (
+              <PortalTurn reason={String(handoff && issue.events.findLast((e) => e.params?.step === "handoff")?.params?.reason || "stuck")} liveViewUrl={liveViewUrl} confirmation={filed ? String(filed.params?.confirmation ?? "") : null} />
+            ) : (phase === "yourTurn" || phase === "review") && <HandOff issue={{ ...issue, category }} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
             {phase === "failed" && (
               <Card tone="alert" title={t("failed.title")}>
                 <p>{t("failed.body")}</p>
@@ -297,6 +326,7 @@ function Progress({ phase, done }: { phase: Phase; done: number }) {
 }
 
 function Consent({
+  portal,
   onStart,
   onReplay,
   busy,
@@ -308,18 +338,19 @@ function Consent({
   busy: boolean;
   error: string;
   offerReplay: boolean;
+  portal: boolean;
 }) {
   const t = useEscalateT();
   const [agreed, setAgreed] = useState(false);
   const [nudge, setNudge] = useState(false);
   return (
     <div className="max-w-3xl space-y-5">
-      <p className="text-lg">{t("consent.lede")}</p>
+      <p className="text-lg">{t(portal ? "portal.lede" : "consent.lede")}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title={t("consent.fills")}>
           <ul className="space-y-2">
-            {(["consent.fills.1", "consent.fills.2", "consent.fills.3", "consent.fills.4"] as const).map((k) => (
+            {(["consent.fills.1", "consent.fills.2", "consent.fills.3", "consent.fills.4", ...(portal ? (["portal.fills.5", "portal.fills.6"] as const) : [])] as const).map((k) => (
               <li key={k} className="flex items-start gap-2">
                 <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" />
                 {t(k)}
@@ -329,7 +360,7 @@ function Consent({
         </Card>
         <Card title={t("consent.you")}>
           <ul className="space-y-2">
-            {(["consent.you.1", "consent.you.2", "consent.you.3"] as const).map((k, i) => (
+            {(portal ? (["portal.you.1", "portal.you.2", "portal.you.3"] as const) : (["consent.you.1", "consent.you.2", "consent.you.3"] as const)).map((k, i) => (
               <li key={k} className="flex items-start gap-2">
                 {i === 2 ? <Hand aria-hidden className="mt-0.5 size-5 shrink-0" /> : <UserRound aria-hidden className="mt-0.5 size-5 shrink-0" />}
                 <span className={cx(i === 2 && "font-semibold")}>{t(k)}</span>
@@ -366,7 +397,7 @@ function Consent({
             aria-describedby={nudge ? "consent-nudge" : undefined}
             className="mt-0.5 size-6 shrink-0 accent-[var(--color-ink)]"
           />
-          <span className="font-semibold">{t("consent.check")}</span>
+          <span className="font-semibold">{t(portal ? "portal.check" : "consent.check")}</span>
         </label>
         {nudge && (
           <p id="consent-nudge" role="alert" className="text-alert">
@@ -374,11 +405,11 @@ function Consent({
           </p>
         )}
         <Button type="submit" size="lg" block className="sm:w-auto" loading={busy} icon={<Landmark aria-hidden className="size-5" />}>
-          {t("consent.start")}
+          {t(portal ? "portal.start" : "consent.start")}
         </Button>
         <p className="flex items-start gap-2 text-ink-2">
           <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" />
-          {t("consent.private")}
+          {t(portal ? "portal.private" : "consent.private")}
         </p>
         {error && (
           <div role="alert" className="space-y-3 text-alert">
@@ -434,6 +465,35 @@ function HandOff({ issue, phase, mode, liveViewUrl }: { issue: PublicIssue; phas
         </a>
         <p className="text-sm text-ink-2">{t("handoff.newTab")}</p>
       </div>
+    </Card>
+  );
+}
+
+/** Real portal: the form is in the tenant's hands. Big link to the live view, why String stopped, and the 311 number once filed. */
+function PortalTurn({ reason, liveViewUrl, confirmation }: { reason: string; liveViewUrl?: string; confirmation: string | null }) {
+  const t = useEscalateT();
+  const why = (["review", "unknown_field", "address", "verification", "validation", "stuck"] as const).find((r) => r === reason) ?? "stuck";
+  if (confirmation !== null)
+    return (
+      <Card tone="ok">
+        <p className="font-semibold">{t("turn.filed")}</p>
+        {confirmation && <p className="tabular mt-1 text-2xl font-bold">{confirmation}</p>}
+      </Card>
+    );
+  return (
+    <Card title={t("turn.title")}>
+      <p>{t(`turn.why.${why}`)}</p>
+      {liveViewUrl && (
+        <a
+          href={liveViewUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-info px-5 text-lg font-bold text-white"
+        >
+          {t("turn.open")} <ExternalLink aria-hidden className="size-5" />
+        </a>
+      )}
+      <p className="mt-3 text-sm text-ink-2">{t("turn.hint")}</p>
     </Card>
   );
 }

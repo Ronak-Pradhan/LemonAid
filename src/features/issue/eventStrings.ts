@@ -50,6 +50,10 @@ const en: Dict = {
   "ev.step.contact": "Handed contact entry to the tenant.",
   "ev.step.review": "Stopped at Review. Nothing was filed.",
   "ev.step.failed": "Session interrupted before Review.",
+  "ev.step.portal": "Opened the official NYC311 complaint form.",
+  "ev.step.page": "Filled in what LemonAid knows on this page.",
+  "ev.step.handoff": "Handed the form to you to check and submit.",
+  "ev.step.filed": "You submitted the complaint to NYC311.",
 };
 
 const es: Dict = {
@@ -93,6 +97,10 @@ const es: Dict = {
   "ev.step.contact": "Te pasó los datos de contacto a ti.",
   "ev.step.review": "Se detuvo en Revisar. No se presentó nada.",
   "ev.step.failed": "La sesión se interrumpió antes de Revisar.",
+  "ev.step.portal": "Abrió el formulario oficial de NYC311.",
+  "ev.step.page": "Llenó lo que LemonAid sabe en esta página.",
+  "ev.step.handoff": "Te pasó el formulario para revisarlo y enviarlo.",
+  "ev.step.filed": "Enviaste la queja a NYC311.",
 };
 
 const zh: Dict = {
@@ -136,6 +144,10 @@ const zh: Dict = {
   "ev.step.contact": "把联系方式交给你填写。",
   "ev.step.review": "已停在 Review 页面。没有提交任何内容。",
   "ev.step.failed": "会话在 Review 页面之前中断。",
+  "ev.step.portal": "打开了 NYC311 官方投诉表。",
+  "ev.step.page": "在这一页填好了 LemonAid 已知的信息。",
+  "ev.step.handoff": "把表格交给你检查并提交。",
+  "ev.step.filed": "你已向 NYC311 提交投诉。",
 };
 
 const hi: Dict = {
@@ -179,6 +191,10 @@ const hi: Dict = {
   "ev.step.contact": "संपर्क जानकारी भरने का काम किरायेदार को सौंपा।",
   "ev.step.review": "रिव्यू पर रुका। कुछ भी दर्ज नहीं हुआ।",
   "ev.step.failed": "सेशन रिव्यू से पहले ही बीच में रुक गया।",
+  "ev.step.portal": "NYC311 का आधिकारिक शिकायत फ़ॉर्म खोला।",
+  "ev.step.page": "इस पेज पर LemonAid को जो पता है वह भरा।",
+  "ev.step.handoff": "फ़ॉर्म आपको जाँचने और सबमिट करने के लिए दिया।",
+  "ev.step.filed": "आपने NYC311 में शिकायत सबमिट की।",
 };
 
 const bn: Dict = {
@@ -222,6 +238,10 @@ const bn: Dict = {
   "ev.step.contact": "যোগাযোগের তথ্য লেখার কাজ আপনার হাতে দিয়েছে।",
   "ev.step.review": "রিভিউ ধাপে থেমেছে। কিছুই জমা দেওয়া হয়নি।",
   "ev.step.failed": "রিভিউ ধাপের আগেই সেশন থেমে গেছে।",
+  "ev.step.portal": "NYC311-এর অফিসিয়াল অভিযোগ ফর্ম খুলেছে।",
+  "ev.step.page": "এই পাতায় LemonAid যা জানে তা পূরণ করেছে।",
+  "ev.step.handoff": "ফর্মটি আপনাকে দেখে সাবমিট করতে দিয়েছে।",
+  "ev.step.filed": "আপনি NYC311-এ অভিযোগ জমা দিয়েছেন।",
 };
 
 export const eventDicts: Record<Lang, Dict> = { en, es, zh, hi, bn };
