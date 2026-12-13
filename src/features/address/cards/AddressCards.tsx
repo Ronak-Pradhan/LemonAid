@@ -66,11 +66,11 @@ function Source({ href, children }: { href?: string; children: ReactNode }) {
   );
 }
 
-export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function RepairSpeedCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   const s = r.repairSpeed;
   return (
-    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <DemoBadge />}>
+    <Card tone="record" title={t("addr.speed.title")} action={(s.demo) && <DemoBadge />}>
       {s.confirmedRepairs > 0 ? (
         <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={plural(t, lang, "addr.speed.caption", s.confirmedRepairs)} />
       ) : (
@@ -80,7 +80,7 @@ export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }
   );
 }
 
-export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function ScamCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
   const listing = r.runLog.some((l) => stepCode(l) === "listing");
@@ -98,7 +98,7 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   }
 
   return (
-    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={(demo || demoFor(r, "listing") || demoFor(r, "photos")) && <DemoBadge />}>
+    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={(demoFor(r, "listing") || demoFor(r, "photos")) && <DemoBadge />}>
       {!flags && (
         <p className="flex items-start gap-2">
           <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
@@ -127,7 +127,7 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   );
 }
 
-export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function CityRecordsCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   const weight = (c: AddressReport["city"]["categories"][number]) => c.city.open_violations * 1000 + c.city.complaints_2y;
   const active = r.city.categories.filter((c) => c.city.complaints_2y + c.city.open_violations > 0).sort((a, b) => weight(b) - weight(a));
@@ -135,7 +135,7 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
   const complaints = r.city.categories.reduce((n, c) => n + c.city.complaints_2y, 0);
   const latest = r.city.timeline[0];
   return (
-    <Card tone="record" title={t("addr.city.title")} action={demo && <DemoBadge />}>
+    <Card tone="record" title={t("addr.city.title")}>
       {active.length === 0 ? (
         <p>{t("addr.city.none")}</p>
       ) : (
@@ -172,10 +172,10 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
   );
 }
 
-export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function RentCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   return (
-    <Card title={t("addr.rent.title")} action={(demo || demoFor(r, "rent")) && <DemoBadge />}>
+    <Card title={t("addr.rent.title")} action={(demoFor(r, "rent")) && <DemoBadge />}>
       {r.rent ? (
         <>
           <p className="tabular text-3xl font-extrabold">
@@ -214,7 +214,7 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   );
 }
 
-export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function QuotesCard({ r }: { r: AddressReport }) {
   const { t } = useLang();
   // A search summary that repeats a quote already shown adds nothing.
   const discussions = (r.discussions ?? []).filter((d) => {
@@ -222,7 +222,7 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
     return !r.quotes.some((q) => q.text.toLowerCase().includes(head));
   });
   return (
-    <Card title={t("addr.quotes.title")} action={(demo || demoFor(r, "quotes")) && <DemoBadge />}>
+    <Card title={t("addr.quotes.title")} action={(demoFor(r, "quotes")) && <DemoBadge />}>
       {r.quotes.length === 0 ? (
         discussions.length === 0 && <p className="text-ink-2">{t("addr.quotes.none")}</p>
       ) : (

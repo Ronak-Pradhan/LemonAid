@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Check, Copy, Landmark, Radio, Siren, ThumbsUp } from "lucide-react";
 import type { PublicIssue } from "@shared/contract";
 import { Badge, Button, CATEGORY_ICON, Card, Sheet, Skeleton, SkeletonLines } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { useIssue } from "../../lib/useIssue.ts";
-import { DEMO_ISSUE } from "../report/demo.ts";
 import { ClockCard } from "./ClockCard.tsx";
 import { MeterCard } from "./MeterCard.tsx";
 import { Progress } from "./Progress.tsx";
@@ -16,48 +15,9 @@ import { formatWhen } from "./time.ts";
 
 const WINDOW_MS = 72 * 3600_000;
 
-/** /issue/demo runs on a local copy until T2's issue routes are on main. */
-function useDemoIssue() {
-  const [issue, setIssue] = useState<PublicIssue>(DEMO_ISSUE);
-  const act = useCallback(async (action: string) => {
-    const at = new Date().toISOString();
-    setIssue((cur) => {
-      const attempts = [...cur.attempts];
-      const last = attempts[attempts.length - 1];
-      if (action === "confirm") {
-        attempts[attempts.length - 1] = { ...last, outcome: "confirmed" };
-        const confirmed = { at, actor: "tenant" as const, kind: "attempt.confirmed", text: `Confirmed by the resident. Attempt ${last.n} fixed.`, params: { n: last.n } };
-        return { ...cur, attempts, status: "confirmed", events: [...cur.events, confirmed] };
-      }
-      if (action === "still-leaking") {
-        attempts[attempts.length - 1] = { ...last, outcome: "still_leaking" };
-        attempts.push({ n: last.n + 1, startedAt: at });
-        return {
-          ...cur,
-          attempts,
-          status: "claimed",
-          events: [
-            ...cur.events,
-            {
-              at,
-              actor: "tenant",
-              kind: "attempt.still_leaking",
-              text: `Resident says the problem is still there after attempt ${last.n}. Attempt ${last.n + 1} started.`,
-              params: { n: last.n, next: last.n + 1 },
-            },
-          ],
-        };
-      }
-      return cur;
-    });
-    return issue;
-  }, [issue]);
-  return { issue, error: null as string | null, act };
-}
-
 export function IssueScreen() {
   const { id = "" } = useParams();
-  return id === "demo" ? <DemoIssue /> : <LiveIssue id={id} />;
+  return <LiveIssue id={id} />;
 }
 
 function LiveIssue({ id }: { id: string }) {
@@ -71,14 +31,9 @@ function LiveIssue({ id }: { id: string }) {
   return <IssueView issue={issue} error={error} act={act} />;
 }
 
-function DemoIssue() {
-  const { issue, error, act } = useDemoIssue();
-  return <IssueView issue={issue} error={error} act={act} demo />;
-}
+type Props = { issue: PublicIssue | null; error: string | null; act: (action: string, body?: unknown) => Promise<unknown> };
 
-type Props = { issue: PublicIssue | null; error: string | null; act: (action: string, body?: unknown) => Promise<unknown>; demo?: boolean };
-
-function IssueView({ issue, error, act, demo }: Props) {
+function IssueView({ issue, error, act }: Props) {
   const { lang, t } = useLang();
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState("");
@@ -133,12 +88,10 @@ function IssueView({ issue, error, act, demo }: Props) {
         <div className="flex flex-wrap items-center gap-2 text-ink-2">
           <Icon aria-hidden className="size-5" />
           <span>{t(`cat.${issue.category}`)}</span>
-          {(demo || issue.demo) && <Badge kind="demo" />}
-          {!demo && (
-            <span className="inline-flex items-center gap-1 text-sm">
-              <Radio aria-hidden className="size-4 text-ok" /> {t("issue.live")}
-            </span>
-          )}
+          {issue.demo && <Badge kind="demo" />}
+          <span className="inline-flex items-center gap-1 text-sm">
+            <Radio aria-hidden className="size-4 text-ok" /> {t("issue.live")}
+          </span>
         </div>
         <h1 className="text-3xl font-extrabold sm:text-4xl">
           {issue.address}, {t("issue.apt")} {issue.unit}
@@ -194,7 +147,7 @@ function IssueView({ issue, error, act, demo }: Props) {
           </Card>
 
           <MeterCard issue={issue} />
-          {!demo && <ProofLink issueId={issue.id} />}
+          <ProofLink issueId={issue.id} />
 
           {landlordUrl && !closed && <ShareCard url={landlordUrl} />}
         </aside>
