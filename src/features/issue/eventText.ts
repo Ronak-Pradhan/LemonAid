@@ -90,6 +90,23 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
       if (!name) return tx("ev.proBooked");
       return license ? tx("ev.proBooked.license", { name, license }) : tx("ev.proBooked.name", { name });
     }
+    // Bilt P4 (pay on proof) and P6 (agent-filed records).
+    case "pay.held":
+      return "El dueño retiene con Bilt el pago al técnico hasta que el residente confirme el arreglo (prototipo, no se mueve dinero).";
+    case "pay.kept": {
+      const n = num(p, "n", e.text);
+      return n === null ? null : `El residente dice que sigue mal, así que Bilt mantiene el pago retenido para el intento ${n}.`;
+    }
+    case "pay.released":
+      return p.how === "not_disputed"
+        ? "Pasaron 72 horas sin disputa. Bilt liberó el pago retenido al técnico (prototipo, no se movió dinero)."
+        : "El residente confirmó el arreglo. Bilt liberó el pago retenido al técnico (prototipo, no se movió dinero).";
+    case "pay.voided":
+      return "Bilt anuló el pago retenido. No se movió dinero.";
+    case "pro.booking_cancelled":
+      return "El dueño canceló la reserva del técnico.";
+    case "before_photo.added":
+      return "El residente agregó una foto del problema.";
     case "stopgap.sent":
     case "stopgap.paid": {
       const key = typeof p.item === "string" ? p.item : Object.entries(ITEM_BY_LABEL).find(([label]) => e.text.includes(label))?.[1];

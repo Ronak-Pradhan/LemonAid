@@ -197,6 +197,14 @@ export type RepairIssue = {
    * times into the past (seeded demo story). Screens show the "Demo data" badge.
    */
   demo?: boolean;
+  /** Bilt P4 (pay on proof, prototype): the landlord's payment to the pro, held at booking. Never gates the status. */
+  payOnProof?: PayOnProof;
+  /**
+   * Bilt P6: an AI agent filed this record through MCP, which never hands out the
+   * landlord link. The tenant page hands it to the resident once instead
+   * (POST /api/issues/:id/landlord-link), like the web flow does at creation.
+   */
+  landlordLinkPending?: boolean;
 };
 
 /**
@@ -251,7 +259,7 @@ export type ClockState = {
 // GET /api/issues/:id/pro-link?t=<landlordToken> -> the job link the landlord forwards to their pro.
 export type ProLinkResponse = { proUrl: string };
 // POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs an event; never changes status.
-export type BookProRequest = { pro?: { name: string; license?: string } };
+export type BookProRequest = { pro?: { name: string; license?: string }; payOnProof?: { amountUsd: number } };
 export const BOOK_PRO_EVENT = "pro.booked";
 
 // T14 (send a stopgap via Bilt Checkout, P2). Landlord-token routes in netlify/server/routes/stopgap.ts.
@@ -318,7 +326,42 @@ export type ProofPackage = {
   verifiedResident?: string; // T15 line, when the confirm step matched a lease
   attempts: ProofAttempt[];
   stopgaps: { item: string; amount: string; status: Stopgap["status"]; via: string; sentAt?: ProofTime; paidAt?: ProofTime }[];
+  /** Bilt P4: one line about the held payment (no amount; the price is between landlord and pro). */
+  payOnProof?: string;
   timeline: { at: ProofTime; actor: string; text: string }[];
   generatedAt: ProofTime;
   footer: string;
 };
+
+// Bilt P4 (pay on proof, prototype of Bilt Checkout's planned authorize-and-capture).
+// The landlord's payment to the pro is held at booking and released when the resident
+// confirms or 72 hours pass undisputed. A dispute keeps it held for the next attempt;
+// cancelling the booking voids it. Repair status never depends on payment (decision 8).
+// No money moves. Landlord-token routes in netlify/server/routes/landlord.ts.
+export type PayOnProofState = "held" | "released" | "voided";
+export type PayOnProof = {
+  /** The pro's quote. Stripped from the resident's view (the price is between landlord and pro). */
+  amountUsd?: number;
+  state: PayOnProofState;
+  heldAt: string;
+  releasedAt?: string;
+  voidedAt?: string;
+  pro?: string;
+};
+/** Largest quote the prototype accepts. */
+export const PAY_ON_PROOF_MAX_USD = 25_000;
+export const PAY_HELD_EVENT = "pay.held";
+export const PAY_KEPT_EVENT = "pay.kept";
+export const PAY_RELEASED_EVENT = "pay.released";
+export const PAY_VOIDED_EVENT = "pay.voided";
+// POST /api/issues/:id/cancel-booking?t=<landlordToken> -> IssueResponse. Voids a held payment.
+export const BOOKING_CANCELLED_EVENT = "pro.booking_cancelled";
+
+// Bilt P6 (repair tools for AI agents). Remote MCP server at /mcp (Streamable HTTP,
+// netlify/server/routes/mcp.ts). Events written through it carry params.via = "mcp",
+// so every screen can say "Filed by an AI agent (MCP)".
+export const VIA_MCP = "mcp";
+// POST /api/issues/:id/landlord-link (resident, once, only while landlordLinkPending) -> LandlordLinkResponse
+export type LandlordLinkResponse = { landlordUrl: string };
+// POST /api/issues/:id/before-photo (multipart image; resident only) -> IssueResponse.
+// For records filed without a photo (an agent filed it from text): the resident adds it later.

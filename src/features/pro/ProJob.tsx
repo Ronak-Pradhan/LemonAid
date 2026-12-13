@@ -32,6 +32,7 @@ import { useIssue } from "../../lib/useIssue.ts";
 import { PhotoPair } from "../issue/Proof.tsx";
 import { precheckRows } from "../issue/precheckRows.ts";
 import { resizeImage } from "./resizeImage.ts";
+import { PayHold } from "../landlord/PayOnProof.tsx";
 
 /** The pro's job page, opened from the landlord's link: /p/:id?t=<proToken>. Phone first: the pro is standing at the sink. */
 export function ProJob() {
@@ -129,6 +130,12 @@ export function ProJob() {
       )}
 
       <StatusLine issue={issue} />
+      {issue.payOnProof && (
+        <PayHold
+          hold={issue.payOnProof}
+          labels={{ held: t("pro.pay.held"), released: t("pro.pay.released"), voided: t("pro.pay.voided") }}
+        />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start">
         {attempt?.precheck ? (

@@ -70,6 +70,12 @@ export function createIssuesRouter(service: IssueService): Router {
       });
     }),
   );
+  r.post("/issues/:id/landlord-link", handle((req) => service.landlordLinkOnce(id(req), token(req))));
+  r.post(
+    "/issues/:id/before-photo",
+    parseImage,
+    handle((req) => service.beforePhoto(id(req), token(req), { bytes: new Uint8Array(req.file!.buffer), contentType: req.file!.mimetype })),
+  );
   r.post("/issues/:id/still-leaking", handle((req) => service.stillLeaking(id(req), token(req))));
   r.post("/issues/:id/confirm", handle((req) => service.confirm(id(req), token(req))));
 

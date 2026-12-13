@@ -13,7 +13,8 @@ const shiftOpt = (iso: string | undefined, ms: number) => (iso === undefined ? u
 
 /**
  * Every stored time on the record, `hours` earlier: createdAt, noticeSentAt,
- * claimedAt, each event, and each attempt's startedAt and fixedAt. Order is
+ * claimedAt, each event, each attempt's startedAt and fixedAt, and the
+ * pay-on-proof hold times (P4). Order is
  * kept because every time moves by the same amount. Photos keep no capture
  * time on the record (the after-photo's capturedAt is only used by the
  * pre-check), so there is nothing else to move. Marks the record demo: true.
@@ -31,6 +32,16 @@ export function backdateIssue(issue: RepairIssue, hours: number): RepairIssue {
       startedAt: shift(a.startedAt, ms),
       ...(a.fixedAt !== undefined ? { fixedAt: shift(a.fixedAt, ms) } : {}),
     })),
+    ...(issue.payOnProof
+      ? {
+          payOnProof: {
+            ...issue.payOnProof,
+            heldAt: shift(issue.payOnProof.heldAt, ms),
+            ...(issue.payOnProof.releasedAt !== undefined ? { releasedAt: shift(issue.payOnProof.releasedAt, ms) } : {}),
+            ...(issue.payOnProof.voidedAt !== undefined ? { voidedAt: shift(issue.payOnProof.voidedAt, ms) } : {}),
+          },
+        }
+      : {}),
     demo: true,
   };
 }

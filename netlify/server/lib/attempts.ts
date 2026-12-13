@@ -54,6 +54,11 @@ export function assertCanUploadAfterPhoto(issue: RepairIssue, role: Role): void 
   if (CLOSED_STATUSES.includes(issue.status)) throw new ActionError(409, "This repair is already closed.");
   const attempt = currentAttempt(issue);
   if (!attempt) throw new ActionError(409, "The landlord needs to claim this repair before adding an after-photo.");
+  // Records an AI agent filed from text have no photo of the problem until the
+  // resident adds one; the after-photo is checked against it, so it comes first.
+  if (!issue.beforePhotoUrl) {
+    throw new ActionError(409, "The resident has not added a photo of the problem yet. The after-photo is checked against it, so ask them to add it from their link.");
+  }
   if (attempt.fixedAt || attempt.outcome) {
     throw new ActionError(409, "This attempt is already marked fixed. The resident has 72 hours to respond.");
   }

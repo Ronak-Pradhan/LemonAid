@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { BadgeCheck, CalendarCheck, CloudOff, ExternalLink, HardHat, RotateCw } from "lucide-react";
-import { BOOK_PRO_EVENT, type BookProRequest, type Category, type PublicIssue } from "@shared/contract";
+import { BadgeCheck, CalendarCheck, CalendarX, CloudOff, ExternalLink, HardHat, RotateCw } from "lucide-react";
+import { BOOK_PRO_EVENT, BOOKING_CANCELLED_EVENT, type BookProRequest, type Category, type PublicIssue } from "@shared/contract";
 import { Badge, Button, Card, Skeleton } from "../../components/ui/index.ts";
+import { PayHold, PayOnProofOption, parseQuote } from "./PayOnProof.tsx";
 import { api } from "../../lib/api.ts";
 import { useLandlordT } from "./strings.ts";
 
@@ -24,10 +25,16 @@ export function zipFrom(address: string): string | undefined {
   return /\b(1[01]\d{3})\b/.exec(address)?.[1];
 }
 
+/** Bookings since the last cancellation (any attempt), like the server's activeBookings. */
+function activeBookings(issue: PublicIssue) {
+  const lastCancel = issue.events.findLastIndex((e) => e.kind === BOOKING_CANCELLED_EVENT);
+  return issue.events.slice(lastCancel + 1).filter((e) => e.kind === BOOK_PRO_EVENT);
+}
+
 /** Names already booked in the current attempt (from the record's events). */
 function bookedThisAttempt(issue: PublicIssue): string[] {
   const since = issue.attempts.at(-1)?.startedAt ?? issue.createdAt;
-  return issue.events.filter((e) => e.kind === BOOK_PRO_EVENT && e.at >= since).map((e) => e.text);
+  return activeBookings(issue).filter((e) => e.at >= since).map((e) => e.text);
 }
 
 type Props = {
@@ -77,17 +84,47 @@ export function BookPro({ issue, act }: Props) {
   const { list, retry } = useLicensedPros(tradeFor(issue.category), zip);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  // Pay on proof (P4): offered until a payment is held; the quote goes with the booking.
+  const [hold, setHold] = useState(false);
+  const [quote, setQuote] = useState("");
+  const [quoteError, setQuoteError] = useState("");
+  const held = issue.payOnProof?.state === "held";
+  const canCancel = activeBookings(issue).length > 0;
 
   const booked = bookedThisAttempt(issue);
   const isBooked = (p?: LicensedPro) => booked.some((text) => (p ? text.includes(p.name) : true));
   const pros = list.state === "ready" ? list.pros : [];
 
   async function book(p?: LicensedPro) {
+    const amountUsd = hold && !held ? parseQuote(quote) : undefined;
+    if (hold && !held && amountUsd === undefined) {
+      setQuoteError(t("pop.amountHelp"));
+      document.getElementById("pop-amount")?.focus();
+      return;
+    }
+    setQuoteError("");
     setBusy(p?.license ?? "any");
     setError("");
     try {
-      const body: BookProRequest = p ? { pro: { name: p.name, license: p.license } } : {};
+      const body: BookProRequest = {
+        ...(p ? { pro: { name: p.name, license: p.license } } : {}),
+        ...(amountUsd !== undefined ? { payOnProof: { amountUsd } } : {}),
+      };
       await act("book-pro", body);
+      setHold(false);
+      setQuote("");
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancel() {
+    setBusy("cancel");
+    setError("");
+    try {
+      await act("cancel-booking");
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
     } finally {
@@ -104,6 +141,22 @@ export function BookPro({ issue, act }: Props) {
         </h3>
         <p className="text-ink-2">{t("ll.book.sub")}</p>
       </header>
+
+      {issue.payOnProof && issue.payOnProof.state !== "voided" ? (
+        <PayHold hold={issue.payOnProof} />
+      ) : (
+        <PayOnProofOption
+          checked={hold}
+          onCheck={(v) => {
+            setHold(v);
+            setQuoteError("");
+          }}
+          quote={quote}
+          onQuote={setQuote}
+          error={quoteError}
+          voided={issue.payOnProof?.state === "voided"}
+        />
+      )}
 
       {list.state === "loading" && (
         <div className="space-y-2" role="status" aria-label={t("ll.book.loading")}>
@@ -198,6 +251,14 @@ export function BookPro({ issue, act }: Props) {
           <CalendarCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
           <span>{t("ll.book.done")}</span>
         </p>
+      )}
+      {canCancel && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button variant="secondary" icon={<CalendarX aria-hidden className="size-5" />} loading={busy === "cancel"} disabled={busy !== null} onClick={cancel}>
+            {t("pop.cancel")}
+          </Button>
+          {held && <span className="text-sm text-ink-2">{t("pop.cancelHint")}</span>}
+        </div>
       )}
       {error && (
         <p role="alert" className="text-alert">

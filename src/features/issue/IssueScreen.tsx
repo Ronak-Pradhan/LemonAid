@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { Check, Copy, Landmark, Radio, Siren, ThumbsUp } from "lucide-react";
+import { Check, Copy, Landmark, LockKeyhole, Radio, Siren, ThumbsUp } from "lucide-react";
 import type { PublicIssue } from "@shared/contract";
+import { AddPhotoCard, LandlordLinkCard } from "./AgentFiled.tsx";
 import { Badge, Button, CATEGORY_ICON, Card, Sheet, Skeleton, SkeletonLines } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { useIssue } from "../../lib/useIssue.ts";
@@ -38,6 +39,7 @@ function IssueView({ issue, error, act }: Props) {
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState("");
   const [actError, setActError] = useState("");
+  const [handedLink, setHandedLink] = useState<string | null>(null);
 
   if (error && !issue) {
     return (
@@ -75,7 +77,8 @@ function IssueView({ issue, error, act }: Props) {
   const current = issue.attempts[issue.attempts.length - 1];
   const disputeBy = issue.status === "fixed_pending" && current?.fixedAt ? new Date(Date.parse(current.fixedAt) + WINDOW_MS).toISOString() : null;
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
-  const landlordUrl = sessionStorage.getItem(`landlordUrl:${issue.id}`);
+  const landlordUrl = handedLink ?? sessionStorage.getItem(`landlordUrl:${issue.id}`);
+  const pay = issue.payOnProof?.state === "held" ? "pop.tenant.held" : issue.payOnProof?.state === "released" ? "pop.tenant.released" : null;
   const stillKey = issue.category === "mold_leak" || issue.category === "plumbing" ? "issue.still" : "issue.stillGeneric";
   const rejected = issue.status === "claimed" && current?.precheck && !current.precheck.pass;
   const nextKey = issue.status === "fixed_pending" ? "fixed" : rejected ? "rejected" : issue.status;
@@ -114,6 +117,12 @@ function IssueView({ issue, error, act }: Props) {
               </p>
             )}
             <VerifiedBadge resident={issue.verifiedResident} className="mt-3" />
+            {pay && (
+              <p className="mt-3 flex items-start gap-2 text-sm text-ink-2">
+                <LockKeyhole aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>{t(pay)}</span>
+              </p>
+            )}
             {issue.status === "fixed_pending" && (
               <div className="mt-4 grid gap-3">
                 <Button size="lg" block icon={<ThumbsUp aria-hidden className="size-5" />} loading={busy === "confirm"} onClick={() => run("confirm")}>
@@ -146,6 +155,8 @@ function IssueView({ issue, error, act }: Props) {
             {actError && <p role="alert" className="mt-3 text-alert">{actError}</p>}
           </Card>
 
+          {/* An agent-filed record: the landlord has no link until the resident sends it, so this comes first. */}
+          {!landlordUrl && issue.landlordLinkPending && !closed && <LandlordLinkCard issueId={issue.id} onLink={setHandedLink} />}
           <MeterCard issue={issue} />
           <ProofLink issueId={issue.id} />
 
@@ -154,6 +165,7 @@ function IssueView({ issue, error, act }: Props) {
 
         <section aria-labelledby="record" className="space-y-4 lg:col-start-1 lg:row-start-1">
           <h2 id="record" className="text-2xl font-bold">{t("issue.record")}</h2>
+          {!issue.beforePhotoUrl && !closed && <AddPhotoCard issueId={issue.id} />}
           {issue.beforePhotoUrl && issue.attempts.every((a) => !a.afterPhotoUrl && !a.precheck) && (
             <figure className="relative max-w-md">
               <img src={issue.beforePhotoUrl} alt={t("issue.before")} className="aspect-[4/3] w-full rounded-[var(--radius-surface)] border border-rule object-cover" />
