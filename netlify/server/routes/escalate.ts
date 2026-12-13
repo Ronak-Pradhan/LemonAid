@@ -75,7 +75,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 /** On a deploy, the presenter's browser proves itself with NYC311_DEMO_KEY (from a ?demo= link). */
 function demoKeyMatches(key: unknown): boolean {
   const expected = process.env.NYC311_DEMO_KEY ?? "";
-  if (expected.length < 16 || typeof key !== "string") return false;
+  // Any non-empty key works (the team uses a short one for the demo); a longer key keeps strangers out.
+  if (!expected || typeof key !== "string") return false;
   const a = Buffer.from(key);
   const b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);

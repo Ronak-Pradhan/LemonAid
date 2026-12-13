@@ -11,8 +11,9 @@ describe("311 demo prefill", () => {
     expect(demoPrefill("lemonaid-nyc.netlify.app", "k".repeat(24))).toEqual({ firstName: "Ana" });
     expect(demoPrefill("lemonaid-nyc.netlify.app", "k".repeat(23) + "x")).toBeUndefined();
     expect(demoPrefill("lemonaid-nyc.netlify.app")).toBeUndefined();
-    process.env.NYC311_DEMO_KEY = "short";
-    expect(demoPrefill("lemonaid-nyc.netlify.app", "short")).toBeUndefined();
+    process.env.NYC311_DEMO_KEY = "1";
+    expect(demoPrefill("lemonaid-nyc.netlify.app", "1")).toEqual({ firstName: "Ana" });
+    expect(demoPrefill("lemonaid-nyc.netlify.app", "2")).toBeUndefined();
   });
 
   it("serves only known fields, and only to this machine", () => {
