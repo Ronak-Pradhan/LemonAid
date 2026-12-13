@@ -10,6 +10,7 @@ import { EscalateScreen } from "./features/escalate/EscalateScreen.tsx";
 import { AddressScreen } from "./features/address/AddressScreen.tsx";
 import { LandlordScreen } from "./features/landlord/LandlordScreen.tsx";
 import { ProofPackage } from "./features/issue/ProofPackage.tsx";
+import { StringLogLab } from "./features/lab/StringLogLab.tsx";
 
 /*
   Route table (plan T5). Keep in sync with the SPA redirects in netlify.toml.
@@ -29,6 +30,7 @@ export function AppRoutes() {
       <Route path="/building" element={<BuildingFlow initialAddress="" />} />
       <Route path="/newcomer" element={<NewcomerTraps />} />
       <Route path="/kit" element={<KitPage />} />
+      <Route path="/lab/stringlog/*" element={<StringLogLab />} />
       <Route path="*" element={<Placeholder name="Page not found" />} />
     </Routes>
   );
