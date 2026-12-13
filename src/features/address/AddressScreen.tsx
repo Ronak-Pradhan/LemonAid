@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { MapPin, Search, TriangleAlert } from "lucide-react";
-import { Badge, Button, SkeletonLines } from "../../components/ui/index.ts";
+import { Button, SkeletonLines } from "../../components/ui/index.ts";
 import { ApiFailure, api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { CityRecordsCard, QuotesCard, RentCard, RepairSpeedCard, RunLog, ScamCard } from "./cards/AddressCards.tsx";
-import { demoReport } from "./demo.ts";
 import { Flyover3D, GOOGLE_KEY } from "./Flyover3D.tsx";
 import { FlyoverMapLibre, hasWebGL } from "./FlyoverMapLibre.tsx";
 import { geocode, looksLikeUrl } from "./geocode.ts";
@@ -34,7 +33,6 @@ export function AddressScreen() {
   const [q, setQ] = useState(params.get("q") ?? "");
   const [target, setTarget] = useState<Target | null>(null);
   const [report, setReport] = useState<AddressReport | null>(null);
-  const [demo, setDemo] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [landed, setLanded] = useState(false);
@@ -53,7 +51,6 @@ export function AddressScreen() {
     setError("");
     setReport(null);
     setTarget(null);
-    setDemo(false);
     setLanded(false);
     setShown(0);
 
@@ -69,10 +66,7 @@ export function AddressScreen() {
     } catch (err) {
       if (ctl.signal.aborted) return;
       const g = await geo;
-      if (err instanceof ApiFailure && err.status === 404 && g) {
-        setDemo(true);
-        setReport(demoReport(g));
-      } else if (!g) {
+      if ((err instanceof ApiFailure && err.status === 404) || !g) {
         setError(t("addr.notFound"));
       } else {
         setError(err instanceof Error ? err.message : t("addr.notFound"));
@@ -188,16 +182,11 @@ export function AddressScreen() {
         )}
 
         <section aria-live="polite" aria-label={t("addr.results")} className="space-y-4">
-          {demo && (
-            <p className="flex flex-wrap items-center gap-2 text-ink-2">
-              <Badge kind="demo" /> {t("addr.demo")}
-            </p>
-          )}
           {loading && !report && <SkeletonLines lines={5} label={t("addr.loading")} />}
           {report &&
             CARDS.slice(0, visible).map((C, i) => (
               <div key={i} className="motion-safe:animate-[card-in_420ms_var(--ease-out)]">
-                <C r={report} demo={demo} />
+                <C r={report} />
               </div>
             ))}
           {report && visible >= CARDS.length && <RunLog r={report} />}

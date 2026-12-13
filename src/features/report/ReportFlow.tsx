@@ -21,7 +21,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section aria-labelledby={`step-${n}`} className="space-y-4 rounded-[var(--radius-surface)] border border-rule bg-sheet p-4 sm:p-6">
       <h2 id={`step-${n}`} className="flex items-center gap-3 text-2xl font-bold">
-        <span aria-hidden className="tabular grid size-9 shrink-0 place-items-center rounded-full bg-ink text-lg text-white">{n}</span>
+        <span aria-hidden className="tabular grid size-9 font-sans font-semibold shrink-0 place-items-center rounded-full bg-ink text-lg text-white">{n}</span>
         {title}
       </h2>
       {children}
