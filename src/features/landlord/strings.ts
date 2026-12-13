@@ -137,6 +137,11 @@ const en: Dict = {
   "ll.stop.staging": "Real Bilt Checkout session in Bilt's staging environment. Staging does not move money.",
   "ll.stop.mock": "Demo checkout with recorded Bilt data. No connection to Bilt.",
   "ll.stop.popup": "Your browser blocked the new tab. Use the button below to open Bilt Checkout.",
+  "ll.stop.simulate": "Simulate payment",
+  "ll.stop.simulate.body": "Bilt's staging checkout doesn't complete test payments, so this step is simulated. A real checkout session was created on Bilt staging.",
+  "ll.stop.viewStaging": "View Bilt's staging checkout",
+  "ll.stop.received": "Payment received",
+  "ll.stop.paid.simulated": "Simulated: Bilt's staging checkout doesn't complete test payments. No money moved, nothing ships.",
 };
 
 const es: Dict = {
@@ -271,6 +276,11 @@ const es: Dict = {
   "ll.stop.staging": "Sesión real de Bilt Checkout en el entorno de pruebas de Bilt. El entorno de pruebas no mueve dinero.",
   "ll.stop.mock": "Checkout de demostración con datos grabados de Bilt. Sin conexión a Bilt.",
   "ll.stop.popup": "Su navegador bloqueó la pestaña nueva. Use el botón de abajo para abrir Bilt Checkout.",
+  "ll.stop.simulate": "Simular el pago",
+  "ll.stop.simulate.body": "El checkout de prueba de Bilt no completa pagos de prueba, así que este paso es simulado. Se creó una sesión real de checkout en el entorno de pruebas de Bilt.",
+  "ll.stop.viewStaging": "Ver el checkout de prueba de Bilt",
+  "ll.stop.received": "Pago recibido",
+  "ll.stop.paid.simulated": "Simulado: el checkout de prueba de Bilt no completa pagos de prueba. No se movió dinero y no se envía nada.",
 };
 
 const zh: Dict = {
@@ -402,6 +412,11 @@ const zh: Dict = {
   "ll.stop.staging": "这是 Bilt 测试环境中真实的 Bilt Checkout 会话。测试环境不会转移资金。",
   "ll.stop.mock": "使用录制的 Bilt 数据进行演示结账。未连接 Bilt。",
   "ll.stop.popup": "您的浏览器拦截了新标签页。请使用下方按钮打开 Bilt Checkout。",
+  "ll.stop.simulate": "模拟付款",
+  "ll.stop.simulate.body": "Bilt 的测试环境结账无法完成测试付款，因此这一步为模拟。我们已在 Bilt 测试环境中创建了真实的结账会话。",
+  "ll.stop.viewStaging": "查看 Bilt 测试结账页面",
+  "ll.stop.received": "已收到付款",
+  "ll.stop.paid.simulated": "模拟：Bilt 的测试环境结账无法完成测试付款。没有实际扣款，也不会发货。",
   "precheck.hint.notReused": "请您为维修重新拍一张照片。",
   "precheck.hint.fresh": "请您现在用相机重新拍一张。",
 };
@@ -535,6 +550,11 @@ const hi: Dict = {
   "ll.stop.staging": "Bilt के स्टेजिंग एनवायरनमेंट में असली Bilt Checkout सेशन। स्टेजिंग में पैसा नहीं जाता।",
   "ll.stop.mock": "Bilt के रिकॉर्ड किए गए डेटा के साथ डेमो चेकआउट। Bilt से कोई कनेक्शन नहीं।",
   "ll.stop.popup": "आपके ब्राउज़र ने नया टैब ब्लॉक कर दिया। Bilt Checkout खोलने के लिए नीचे दिए बटन का इस्तेमाल करें।",
+  "ll.stop.simulate": "भुगतान का सिम्युलेशन करें",
+  "ll.stop.simulate.body": "Bilt का स्टेजिंग चेकआउट टेस्ट भुगतान पूरा नहीं करता, इसलिए यह कदम सिम्युलेटेड है। Bilt स्टेजिंग पर एक असली चेकआउट सेशन बनाया गया।",
+  "ll.stop.viewStaging": "Bilt का स्टेजिंग चेकआउट देखें",
+  "ll.stop.received": "भुगतान मिल गया",
+  "ll.stop.paid.simulated": "सिम्युलेटेड: Bilt का स्टेजिंग चेकआउट टेस्ट भुगतान पूरा नहीं करता। कोई पैसा नहीं कटा, कुछ भेजा नहीं जाएगा।",
   "precheck.hint.notReused": "कृपया मरम्मत की नई फ़ोटो लें।",
   "precheck.hint.fresh": "कृपया कैमरे से अभी नई फ़ोटो लें।",
 };
@@ -668,6 +688,11 @@ const bn: Dict = {
   "ll.stop.staging": "Bilt-এর স্টেজিং (পরীক্ষামূলক) পরিবেশে আসল Bilt Checkout সেশন। স্টেজিংয়ে টাকা লেনদেন হয় না।",
   "ll.stop.mock": "Bilt-এর রেকর্ড করা ডেটা দিয়ে ডেমো চেকআউট। Bilt-এর সঙ্গে কোনো সংযোগ নেই।",
   "ll.stop.popup": "আপনার ব্রাউজার নতুন ট্যাবটি আটকে দিয়েছে। Bilt Checkout খুলতে নিচের বোতামটি ব্যবহার করুন।",
+  "ll.stop.simulate": "পেমেন্ট সিমুলেট করুন",
+  "ll.stop.simulate.body": "Bilt-এর স্টেজিং চেকআউট টেস্ট পেমেন্ট সম্পন্ন করে না, তাই এই ধাপটি সিমুলেটেড। Bilt স্টেজিং-এ একটি আসল চেকআউট সেশন তৈরি করা হয়েছে।",
+  "ll.stop.viewStaging": "Bilt-এর স্টেজিং চেকআউট দেখুন",
+  "ll.stop.received": "পেমেন্ট পাওয়া গেছে",
+  "ll.stop.paid.simulated": "সিমুলেটেড: Bilt-এর স্টেজিং চেকআউট টেস্ট পেমেন্ট সম্পন্ন করে না। কোনো টাকা কাটা হয়নি, কিছু পাঠানো হবে না।",
   "precheck.hint.notReused": "অনুগ্রহ করে মেরামতের একটি নতুন ছবি তুলুন।",
   "precheck.hint.fresh": "অনুগ্রহ করে এখনই ক্যামেরা দিয়ে নতুন একটি তুলুন।",
 };

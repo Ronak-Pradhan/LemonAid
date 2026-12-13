@@ -112,7 +112,7 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
       const key = typeof p.item === "string" ? p.item : Object.entries(ITEM_BY_LABEL).find(([label]) => e.text.includes(label))?.[1];
       if (!key || !ITEMS.has(key)) return null;
       const item = tx(`ev.item.${key}`);
-      return tx(e.kind === "stopgap.sent" ? "ev.stopgapSent" : "ev.stopgapPaid", { item });
+      return tx(e.kind === "stopgap.sent" ? "ev.stopgapSent" : p.simulated ? "ev.stopgapPaidSim" : "ev.stopgapPaid", { item });
     }
     case "string.started":
     case "string.step":

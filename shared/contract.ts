@@ -166,6 +166,8 @@ export type Stopgap = {
   amountCents: number;
   checkoutSessionId: string;
   status: "pending" | "paid";
+  /** Payment step simulated: Bilt's staging checkout does not complete test payments. */
+  simulated?: boolean;
 };
 
 export type VerifiedResident = { leaseId: string; unit: string; source: "bilt_prototype" };
