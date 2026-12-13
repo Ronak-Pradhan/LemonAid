@@ -9,6 +9,19 @@ import { useLang, type Lang } from "../../lib/i18n.tsx";
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "lh.title": "Your repairs",
+  "lh.back": "All your repairs",
+  "lh.s.new": "New",
+  "lh.s.progress": "In progress",
+  "lh.s.wait": "Waiting for the tenant",
+  "lh.s.done": "Fixed",
+  "lh.count.new": "{n} new",
+  "lh.count.progress": "{n} in progress",
+  "lh.count.wait": "{n} waiting",
+  "lh.count.done": "{n} fixed",
+  "lh.empty.title": "No repairs yet",
+  "lh.empty.body": "When a tenant sends you a repair link, open it once and it shows up here.",
+  "lh.device": "This list is saved on this phone or computer only. In a Bilt Alliance building, Bilt could fill it in for you.",
   "lt.more": "More details",
   "lt.more.sub": "Full timer, cost estimate, licensed pros, history",
   "lt.photoBy": "Tenant's photo",
@@ -167,6 +180,19 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "lh.title": "Sus reparaciones",
+  "lh.back": "Todas sus reparaciones",
+  "lh.s.new": "Nueva",
+  "lh.s.progress": "En curso",
+  "lh.s.wait": "Esperando al inquilino",
+  "lh.s.done": "Arreglada",
+  "lh.count.new": "{n} nuevas",
+  "lh.count.progress": "{n} en curso",
+  "lh.count.wait": "{n} esperando",
+  "lh.count.done": "{n} arregladas",
+  "lh.empty.title": "Aún no hay reparaciones",
+  "lh.empty.body": "Cuando un inquilino le envíe un enlace de reparación, ábralo una vez y aparecerá aquí.",
+  "lh.device": "Esta lista se guarda solo en este teléfono o computadora. En un edificio de Bilt Alliance, Bilt podría llenarla por usted.",
   "lt.more": "Más detalles",
   "lt.more.sub": "Temporizador completo, costo estimado, técnicos con licencia, historial",
   "lt.photoBy": "Foto del inquilino",
@@ -328,6 +354,19 @@ const es: Dict = {
 };
 
 const zh: Dict = {
+  "lh.title": "你的维修",
+  "lh.back": "所有维修",
+  "lh.s.new": "新",
+  "lh.s.progress": "进行中",
+  "lh.s.wait": "等待租户",
+  "lh.s.done": "已修好",
+  "lh.count.new": "{n} 个新",
+  "lh.count.progress": "{n} 个进行中",
+  "lh.count.wait": "{n} 个等待中",
+  "lh.count.done": "{n} 个已修好",
+  "lh.empty.title": "还没有维修",
+  "lh.empty.body": "租户发来维修链接后，打开一次，它就会出现在这里。",
+  "lh.device": "此列表只保存在这台手机或电脑上。在 Bilt Alliance 楼宇中，Bilt 可以替你自动填好。",
   "lt.more": "更多详情",
   "lt.more.sub": "完整计时、费用估算、持证师傅、历史记录",
   "lt.photoBy": "租户的照片",
@@ -488,6 +527,19 @@ const zh: Dict = {
 };
 
 const hi: Dict = {
+  "lh.title": "आपकी मरम्मतें",
+  "lh.back": "सभी मरम्मतें",
+  "lh.s.new": "नई",
+  "lh.s.progress": "काम चल रहा है",
+  "lh.s.wait": "किरायेदार का इंतज़ार",
+  "lh.s.done": "ठीक हुई",
+  "lh.count.new": "{n} नई",
+  "lh.count.progress": "{n} चल रही",
+  "lh.count.wait": "{n} इंतज़ार में",
+  "lh.count.done": "{n} ठीक",
+  "lh.empty.title": "अभी कोई मरम्मत नहीं",
+  "lh.empty.body": "जब किरायेदार मरम्मत का लिंक भेजे, उसे एक बार खोलें और वह यहाँ दिखेगा।",
+  "lh.device": "यह सूची सिर्फ़ इस फ़ोन या कंप्यूटर पर सेव है। Bilt Alliance की इमारत में Bilt इसे आपके लिए भर सकता है।",
   "lt.more": "और जानकारी",
   "lt.more.sub": "पूरा टाइमर, खर्च का अनुमान, लाइसेंस वाले मिस्त्री, इतिहास",
   "lt.photoBy": "किरायेदार की फ़ोटो",
@@ -648,6 +700,19 @@ const hi: Dict = {
 };
 
 const bn: Dict = {
+  "lh.title": "আপনার মেরামত",
+  "lh.back": "সব মেরামত",
+  "lh.s.new": "নতুন",
+  "lh.s.progress": "কাজ চলছে",
+  "lh.s.wait": "ভাড়াটের অপেক্ষায়",
+  "lh.s.done": "ঠিক হয়েছে",
+  "lh.count.new": "{n}টি নতুন",
+  "lh.count.progress": "{n}টি চলছে",
+  "lh.count.wait": "{n}টি অপেক্ষায়",
+  "lh.count.done": "{n}টি ঠিক",
+  "lh.empty.title": "এখনো কোনো মেরামত নেই",
+  "lh.empty.body": "ভাড়াটে মেরামতের লিংক পাঠালে একবার খুলুন, তাহলেই এটি এখানে দেখাবে।",
+  "lh.device": "এই তালিকা শুধু এই ফোন বা কম্পিউটারে সংরক্ষিত। Bilt Alliance ভবনে Bilt এটি আপনার জন্য পূরণ করে দিতে পারে।",
   "lt.more": "আরও বিস্তারিত",
   "lt.more.sub": "পুরো টাইমার, খরচের হিসাব, লাইসেন্সধারী মিস্ত্রি, ইতিহাস",
   "lt.photoBy": "ভাড়াটের ছবি",
@@ -808,6 +873,19 @@ const bn: Dict = {
 };
 
 const ur: Dict = {
+  "lh.title": "آپ کی مرمتیں",
+  "lh.back": "تمام مرمتیں",
+  "lh.s.new": "نئی",
+  "lh.s.progress": "کام جاری ہے",
+  "lh.s.wait": "کرایہ دار کا انتظار",
+  "lh.s.done": "ٹھیک ہو گئی",
+  "lh.count.new": "{n} نئی",
+  "lh.count.progress": "{n} جاری",
+  "lh.count.wait": "{n} انتظار میں",
+  "lh.count.done": "{n} ٹھیک",
+  "lh.empty.title": "ابھی کوئی مرمت نہیں",
+  "lh.empty.body": "جب کرایہ دار مرمت کا لنک بھیجے، اسے ایک بار کھولیں اور وہ یہاں نظر آئے گا۔",
+  "lh.device": "یہ فہرست صرف اس فون یا کمپیوٹر پر محفوظ ہے۔ Bilt Alliance کی عمارت میں Bilt اسے آپ کے لیے بھر سکتا ہے۔",
   "lt.more": "مزید تفصیل",
   "lt.more.sub": "پورا ٹائمر، خرچ کا اندازہ، لائسنس یافتہ مستری، تاریخ",
   "lt.photoBy": "کرایہ دار کی تصویر",
@@ -884,7 +962,7 @@ const ur: Dict = {
   "ll.clock.notSent": "رہائشی نے ابھی خط نہیں بھیجا۔ جب بھیجیں گے، ٹائمر شروع ہوگا۔",
   "ll.dueLine": "{when} تک ٹھیک کریں۔ یہ ہمارا ہدف ہے، قانونی آخری تاریخ نہیں۔",
   "ll.overdueLine": "ہمارا ہدف {when} گزر چکا ہے۔ قانونی آخری تاریخ نہیں۔",
-  "ll.status.claimed": "آپ نے قبول کر لیا",
+  "ll.status.claimed": "کام جاری ہے",
   "ll.next": "آپ کا اگلا قدم",
   "ll.open.body": "قبول کرنے سے رہائشی کو پتہ چلتا ہے کہ آپ کام پر ہیں اور کوشش 1 شروع ہوتی ہے۔ اکاؤنٹ کی ضرورت نہیں۔",
   "ll.claim": "یہ مرمت قبول کریں",
