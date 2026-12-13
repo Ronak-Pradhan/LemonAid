@@ -1,9 +1,10 @@
 import { useEffect, useState, type ChangeEvent } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   Bot,
   Building,
   ChevronDown,
+  ChevronLeft,
   LockKeyhole,
   Timer,
   Camera,
@@ -37,6 +38,7 @@ import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
 import { ProofLink } from "../issue/ProofLink.tsx";
 import { BookPro, bookedThisAttempt, tradeFor } from "./BookPro.tsx";
 import { Checkout } from "./Checkout.tsx";
+import { rememberRepair } from "./myRepairs.ts";
 import { PayHold } from "./PayOnProof.tsx";
 import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
@@ -57,6 +59,12 @@ export function LandlordScreen() {
   const token = params.get("t") ?? "";
   const { issue, role, error, act, refetch } = useIssue(id, token || undefined);
   const { t } = useLandlordT();
+  const isLandlord = role === "landlord";
+
+  // Remember every working landlord link on this device, for the "Your repairs" list.
+  useEffect(() => {
+    if (isLandlord && id && token) rememberRepair(id, token);
+  }, [isLandlord, id, token]);
 
   if (!token || (error && !issue) || (role && role !== "landlord")) return <BadLink onRetry={token ? refetch : undefined} />;
   if (!issue || !role) {
@@ -113,6 +121,9 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
   return (
     // Bottom padding keeps the last rows clear of the fixed "Powered by Netlify" badge (bottom right).
     <div className="mx-auto max-w-2xl space-y-5 pb-20">
+      <Link to="/landlord" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+        <ChevronLeft aria-hidden className="size-5 rtl:rotate-180" /> {t("lh.back")}
+      </Link>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
         <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
           <Building aria-hidden className="size-5" /> {t("ll.role")}
