@@ -33,7 +33,7 @@ function activeBookings(issue: PublicIssue) {
 }
 
 /** Names already booked in the current attempt (from the record's events). */
-function bookedThisAttempt(issue: PublicIssue): string[] {
+export function bookedThisAttempt(issue: PublicIssue): string[] {
   const since = issue.attempts.at(-1)?.startedAt ?? issue.createdAt;
   return activeBookings(issue).filter((e) => e.at >= since).map((e) => e.text);
 }
