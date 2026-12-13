@@ -110,7 +110,7 @@ function IssueView({ issue, error, act }: Props) {
             <p>{t(`issue.next.${nextKey}`)}</p>
             {disputeBy && (
               <p className="mt-2 font-semibold">
-                {t("issue.disputeBy")} {formatWhen(disputeBy, lang)}
+                {t("issue.disputeBy").replace("{when}", formatWhen(disputeBy, lang))}
               </p>
             )}
             <VerifiedBadge resident={issue.verifiedResident} className="mt-3" />

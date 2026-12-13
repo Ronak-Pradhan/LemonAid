@@ -96,6 +96,9 @@ export function buildLetter(req: LetterRequest, now = new Date()): LetterRespons
   return base === "es" ? { letter_en, letter_translated: render(pack("es"), req, req.issues, now) } : { letter_en };
 }
 
+/** Date locale per language; Western digits like the rest of the letter (same choice as src/lib/locale.ts). */
+const LETTER_LOCALES: Record<string, string> = { zh: "zh-CN", hi: "hi-IN", bn: "bn-BD-u-nu-latn" };
+
 /**
  * Tenant's copy in any other language: template sentences come from `translate` (cached, so no
  * AI call at letter time once warmed); problem descriptions come from the photo analysis, which
@@ -115,5 +118,5 @@ export async function buildTranslatedCopy(
   const t = Object.fromEntries(keys.map((k, i) => [k, out[i]])) as Strings;
   if (!t.re.includes("{addr}") || !t.intro.includes("{addr}")) return undefined; // placeholder lost: don't risk it
   const legalMap = Object.fromEntries(cats.map((c, i) => [c, out[keys.length + i]])) as Partial<Record<Category, string>>;
-  return render({ locale: lang, t, legal: (c) => legalMap[c], english: false }, req, req.issues, now);
+  return render({ locale: LETTER_LOCALES[lang] ?? lang, t, legal: (c) => legalMap[c], english: false }, req, req.issues, now);
 }

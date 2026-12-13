@@ -100,7 +100,7 @@ All times are in the final cut. "Rec" is who records the screen. Captions are on
 |---|---|---|---|
 | 0:00-0:08 | B-roll: dripping pipe under a sink, slow push in. At 0:03 cut to the HPD CY24 PDF page with 22,208 and 66,505 highlighted (https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf) | Ronak (camera, laptop capture) | "HPD report to the City Council, 2024: 22,208 of 66,505 rechecked repairs were not fixed." |
 | 0:08-0:15 | Laptop 1280: https://lemonaid-nyc.netlify.app home hero. Hold on the example record as the REJECTED and PASSED stamps land and the clock ticks | Ronak | "LemonAid" wordmark stays in frame |
-| 0:15-0:28 | Phone A: /report in Español. Pick the before photo from the gallery; the AI result names the leak and severity; scroll to the rights card with its official source link | Aneeza | "Rights and letters in 5 languages. Screens in English and Spanish." |
+| 0:15-0:28 | Phone A: /report in Español. Pick the before photo from the gallery; the AI result names the leak and severity; scroll to the rights card with its official source link | Aneeza | "Every screen, right and letter in 5 languages." |
 | 0:28-0:34 | Phone A: the letter, English and Spanish. Stop here. Do not tap send | Aneeza | none |
 | 0:34-0:40 | Phone A: S1 tenant link. Repair clock and the abatement card ("Demo data" badge visible) | Aneeza | "Estimate based on past NYC court decisions. Not legal advice." |
 | 0:40-0:50 | Phone B: S1 landlord link. Clock and exposure number, then the activity list showing the claim | Daanvir | "No account. No app. Just a link." |

@@ -4,6 +4,7 @@ import type { Category, StopgapItem, StopgapModeResponse, StopgapStartResponse }
 import { MOCK_STOPGAP_SESSION_PREFIX, STOPGAP_PRICE_CENTS } from "@shared/contract";
 import { Badge, Button, Card } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
+import { formatCurrency } from "../../lib/locale.ts";
 import type { LandlordPanelProps } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
 
@@ -22,7 +23,7 @@ const ICON: Record<StopgapItem, typeof Heater> = { space_heater: Heater, leak_tr
 const POLL_MS = 4000;
 
 function formatCents(cents: number, lang: string) {
-  return new Intl.NumberFormat(`${lang}-US`, { style: "currency", currency: "USD" }).format(cents / 100);
+  return formatCurrency(cents / 100, lang, 2);
 }
 
 /** Whether checkout is the real Bilt staging or the mock, so the label is honest before anyone pays. */

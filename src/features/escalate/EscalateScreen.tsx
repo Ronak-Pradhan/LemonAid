@@ -67,8 +67,7 @@ function useStatus(issue: PublicIssue) {
 
 function Escalate({ issue }: { issue: PublicIssue }) {
   const t = useEscalateT();
-  const { lang, t: tr } = useLang();
-  const es = lang === "es";
+  const { t: tr } = useLang();
   const [address, setAddress] = useState(issue.address);
   const [unit, setUnit] = useState(issue.unit);
   const [category, setCategory] = useState(issue.category);
@@ -86,7 +85,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
 
   const start = async (replay = false) => {
     if (!address.trim()) {
-      setStartError(es ? "Escribe una dirección." : "Enter a building address.");
+      setStartError(t("details.needAddress"));
       return;
     }
 
@@ -102,7 +101,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       );
       refresh();
     } catch (e) {
-      setStartError(e instanceof Error ? e.message : "That did not go through. Try again.");
+      setStartError(e instanceof Error ? e.message : t("start.failed"));
     } finally {
       setBusy(false);
     }
@@ -134,14 +133,14 @@ function Escalate({ issue }: { issue: PublicIssue }) {
         </h1>
       </header>
 
-      <Card title={es ? "Datos de la queja" : "Confirm complaint details"}>
+      <Card title={t("details.title")}>
         <p className="mb-4 text-sm text-ink-2">
-          {es ? "Corrige los datos antes de iniciar." : "Correct these details before starting."}
+          {t("details.lede")}
         </p>
 
         <div className="grid gap-3">
           <label className="grid gap-1 font-semibold">
-            {es ? "Dirección" : "Building address"}
+            {t("details.address")}
             <input
               value={address}
               maxLength={200}
@@ -152,7 +151,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
           </label>
 
           <label className="grid gap-1 font-semibold">
-            {es ? "Apartamento" : "Apartment"}
+            {t("details.unit")}
             <input
               value={unit}
               maxLength={40}
@@ -163,7 +162,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
           </label>
 
           <label className="grid gap-1 font-semibold">
-            {es ? "Problema" : "Problem"}
+            {t("details.problem")}
             <select
               value={category}
               disabled={busy || (phase !== "consent" && phase !== "failed")}
@@ -212,7 +211,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             <StepLog rows={rows} pending={phase === "running" ? "string" : phase === "yourTurn" ? "you" : null} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-6">
-            <Card title={es ? "Sesión de práctica" : "String practice session"}>
+            <Card title={t("session.title")}>
               <p>{t("run.practice")}</p>
               {mode === "live" && liveViewUrl &&
                 phase !== "review" && phase !== "failed" && (
@@ -222,14 +221,12 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                     rel="noreferrer"
                     className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline"
                   >
-                    {es ? "Abrir práctica en otra pestaña" : "Open practice in a separate tab"}
+                    {t("session.openTab")}
                     <ExternalLink aria-hidden className="size-4" />
                   </a>
                 )}
               <p className="mt-3 text-sm text-ink-2">
-                {es
-                  ? "Usa datos de ejemplo durante la práctica."
-                  : "Use sample contact details during the rehearsal."}
+                {t("session.sample")}
               </p>
             </Card>
           </div>
@@ -238,12 +235,10 @@ function Escalate({ issue }: { issue: PublicIssue }) {
 
       <section aria-labelledby="direct-title" className="max-w-3xl space-y-3 border-t border-rule pt-6">
         <h2 id="direct-title" className="text-lg font-bold">
-          {es ? "¿Prefieres presentarla directamente?" : "Rather file it directly?"}
+          {t("direct.title")}
         </h2>
         <p className="text-ink-2">
-          {es
-            ? "Copia los datos y presenta la queja tú mismo en el sitio oficial NYC311."
-            : "Copy the details and file the complaint yourself on the official NYC311 site."}
+          {t("direct.body")}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button
@@ -255,11 +250,11 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                 );
                 setCopied(true);
               } catch {
-                setStartError(es ? "No se pudo copiar." : "Clipboard unavailable.");
+                setStartError(t("direct.copyFailed"));
               }
             }}
           >
-            {copied ? (es ? "Copiado" : "Copied") : (es ? "Copiar datos" : "Copy complaint details")}
+            {copied ? t("direct.copied") : t("direct.copy")}
           </Button>
 
           <a
@@ -268,7 +263,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             rel="noreferrer"
             className="inline-flex min-h-11 items-center gap-2 font-semibold underline"
           >
-            {es ? "Abrir NYC311 oficial" : "Open official NYC311"}
+            {t("direct.open")}
             <ExternalLink aria-hidden className="size-4" />
           </a>
         </div>

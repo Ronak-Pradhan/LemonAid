@@ -3,6 +3,7 @@ import type { AbatementEstimate, PublicIssue } from "@shared/contract";
 import { Card, Figure, SkeletonLines } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
+import { formatNumber, pluralForm } from "../../lib/locale.ts";
 import { clockStop, formatUsd, perDayUsd } from "./time.ts";
 import { useCountUp } from "./useCountUp.ts";
 
@@ -62,6 +63,7 @@ function MeterBody({ est, rent, stopped }: { est: AbatementEstimate; rent: numbe
   const high = useCountUp(est.highUsd);
   const dayLow = formatUsd(perDayUsd(rent, est.lowPct), lang);
   const dayHigh = formatUsd(perDayUsd(rent, est.highPct), lang);
+  const days = pluralForm(lang, est.days) === "one" ? "day" : "days";
   return (
     <div className="space-y-2">
       {est.days < 1 ? (
@@ -72,13 +74,13 @@ function MeterBody({ est, rent, stopped }: { est: AbatementEstimate; rent: numbe
             size="md"
             mark={false}
             value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`}
-            caption={`${est.days} ${t(stopped ? (est.days === 1 ? "issue.meter.dayToFix" : "issue.meter.daysToFix") : est.days === 1 ? "issue.meter.day" : "issue.meter.days")}`}
+            caption={t(`issue.meter.${days}${stopped ? "ToFix" : ""}`).replace("{n}", formatNumber(est.days, lang))}
           />
           {stopped ? (
             <p className="font-semibold">{t(`issue.meter.${stopped}`)}</p>
           ) : (
             <p className="tabular font-semibold text-ok">
-              + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
+              {t("issue.meter.eachDay").replace("{range}", `${dayLow} - ${dayHigh}`)}
             </p>
           )}
         </>

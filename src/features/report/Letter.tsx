@@ -24,7 +24,7 @@ export function Letter({ letter, lang }: { letter: LetterResponse; lang: string 
             {t("letter.tab.en")}
           </button>
           <button role="tab" aria-selected={showMine} className={tab(showMine)} onClick={() => setView("mine")}>
-            {langName}, {t("letter.tab.mine")}
+            {t("letter.tab.mine").replace("{lang}", langName)}
           </button>
         </div>
       )}

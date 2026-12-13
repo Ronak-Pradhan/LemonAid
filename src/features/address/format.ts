@@ -1,4 +1,5 @@
 import type { TimelineEvent } from "@shared/contract";
+import { formatNumber, intlLocale, pluralForm } from "../../lib/locale.ts";
 
 type T = (key: string) => string;
 
@@ -19,12 +20,11 @@ export function parseDay(iso: string): Date {
 }
 
 export const formatDay = (iso: string, lang: string, style: "medium" | "long" = "medium") =>
-  new Intl.DateTimeFormat(lang, { dateStyle: style }).format(parseDay(iso));
+  new Intl.DateTimeFormat(intlLocale(lang), { dateStyle: style }).format(parseDay(iso));
 
 /** Plural-aware string: looks up `${key}.one` / `${key}.other` (Intl.PluralRules) and fills {n}. */
 export function plural(t: T, lang: string, key: string, n: number): string {
-  const form = new Intl.PluralRules(lang).select(n) === "one" ? "one" : "other";
-  return t(`${key}.${form}`).replace("{n}", n.toLocaleString(lang));
+  return t(`${key}.${pluralForm(lang, n)}`).replace("{n}", formatNumber(n, lang));
 }
 
 /** City wording like "WATER LEAK (slow leak, at wall or ceiling)" in sentence case. */
