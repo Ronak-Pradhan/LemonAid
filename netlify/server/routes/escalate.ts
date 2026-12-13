@@ -68,6 +68,27 @@ function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | 
 // projectFile, not process.cwd(): the Netlify bundle runs from another directory.
 const fixtureDir = projectFile("fixtures/string");
 const endpoint = "/issues/:id/escalate";
+
+const DEMO_KEYS = ["address", "unit", "firstName", "lastName", "phone", "email", "ownerFirstName", "ownerLastName", "ownerPhone", "heatKind", "heatTime"] as const;
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+/**
+ * Demo autofill for the 311 page. Values live only in the presenter's local .env
+ * (NYC311_DEMO, a JSON object) and are served only to a browser on this machine,
+ * never on a deploy or to another device on the network.
+ */
+export function demoPrefill(hostname: string): Partial<Record<(typeof DEMO_KEYS)[number], string>> | undefined {
+  const raw = process.env.NYC311_DEMO;
+  if (!raw || !LOCAL_HOSTS.has(hostname)) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Partial<Record<(typeof DEMO_KEYS)[number], string>> = {};
+    for (const k of DEMO_KEYS) if (typeof parsed[k] === "string" && (parsed[k] as string).length <= 200) out[k] = (parsed[k] as string).trim();
+    return Object.keys(out).length ? out : undefined;
+  } catch {
+    return undefined;
+  }
+}
 type Session = { runId: string; liveViewUrl: string };
 
 export function createEscalateRouter(storeFor = getStore, publish = hub.publish) {
@@ -92,6 +113,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     const start = issue.events.findLastIndex(e => e.kind === "string.started");
     res.json({
       lang: issue.lang, mode: isMock("string") ? "replay" : "live", portal: !isMock("string") && portalEnabled(),
+      demo: !isMock("string") && portalEnabled() ? demoPrefill(req.hostname) : undefined,
       session: run && { ...run, liveViewUrl, mode: replay ? "replay" : "live",
         interrupted: !run.stoppedAt && !active.has(issue.id) && !starting.has(issue.id) },
       events: issue.events.slice(Math.max(0, start)).filter(e => e.kind.startsWith("string.")),

@@ -19,6 +19,8 @@ type StartResponse = { runId: string; liveViewUrl: string };
 type Status = {
   mode: "replay" | "live";
   portal?: boolean;
+  /** Presenter's local demo details (NYC311_DEMO in .env), served to localhost only. */
+  demo?: Partial<Record<"address" | "unit" | "firstName" | "lastName" | "phone" | "email" | "ownerFirstName" | "ownerLastName" | "ownerPhone" | "heatKind" | "heatTime", string>>;
   session?: { runId: string; stoppedAt?: "review"; liveViewUrl?: string; mode: "replay" | "live"; interrupted: boolean };
 };
 
@@ -85,6 +87,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
     return water && heat ? HEAT_KINDS[2] : water ? HEAT_KINDS[1] : HEAT_KINDS[0];
   });
   const [heatTime, setHeatTime] = useState("");
+  const [demoFilled, setDemoFilled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
@@ -96,6 +99,20 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const mode = session?.mode ?? (issue.escalation?.runId.startsWith("live-") ? "live" : status?.mode ?? "replay");
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
   const portal = Boolean(status?.portal);
+  // Demo: fill the form once from the presenter's local details, before any run starts.
+  const demo = status?.demo;
+  // React's "adjust state while rendering" pattern: runs once, when the status first carries demo details.
+  if (demo && !demoFilled && !issue.escalation) {
+    setDemoFilled(true);
+    if (demo.address) setAddress(demo.address);
+    if (demo.unit) setUnit(demo.unit);
+    setContact((c) => ({
+      ...c,
+      ...Object.fromEntries((["firstName", "lastName", "phone", "email", "ownerFirstName", "ownerLastName", "ownerPhone"] as const).filter((k) => demo[k]).map((k) => [k, demo[k]!])),
+    }));
+    if (demo.heatKind && (HEAT_KINDS as readonly string[]).includes(demo.heatKind)) setHeatKind(demo.heatKind);
+    if (demo.heatTime && (HEAT_TIMES as readonly string[]).includes(demo.heatTime)) setHeatTime(demo.heatTime);
+  }
   const portalRun = rows.some((r) => r.key === "portal");
   const handoff = rows.findLast((r) => r.key === "handoff");
   const filed = issue.events.findLast((e) => e.kind === "string.step" && e.params?.step === "filed");
@@ -207,6 +224,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
 
       {portal && (phase === "consent" || phase === "failed") && (
         <Card title={t("contact.title")}>
+          {demoFilled && <Badge kind="demo" className="mb-3 max-w-full">{t("demo.filled")}</Badge>}
           <p className="mb-4 text-sm text-ink-2">{t("contact.lede")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {(["firstName", "lastName", "phone", "email"] as const).map((k) => {

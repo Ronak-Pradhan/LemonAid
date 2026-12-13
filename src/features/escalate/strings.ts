@@ -5,6 +5,7 @@ import { useLang, type Lang } from "../../lib/i18n.tsx";
 // shared dictionary in src/lib/i18n.tsx does not conflict with other tasks; same
 // fallback rule (missing key in a language -> English).
 const en = {
+  "demo.filled": "Demo details filled in from this laptop",
   "contact.firstName": "First name",
   "contact.lastName": "Last name",
   "owner.firstName": "Landlord first name",
@@ -115,6 +116,7 @@ const en = {
 type Key = keyof typeof en;
 
 const es: Partial<Record<Key, string>> = {
+  "demo.filled": "Datos de demostración llenados desde esta computadora",
   "contact.firstName": "Nombre",
   "contact.lastName": "Apellido",
   "owner.firstName": "Nombre del casero",
@@ -223,6 +225,7 @@ const es: Partial<Record<Key, string>> = {
 };
 
 const zh: Partial<Record<Key, string>> = {
+  "demo.filled": "已从这台电脑填入演示资料",
   "contact.firstName": "名字",
   "contact.lastName": "姓氏",
   "owner.firstName": "房东名字",
@@ -330,6 +333,7 @@ const zh: Partial<Record<Key, string>> = {
 };
 
 const hi: Partial<Record<Key, string>> = {
+  "demo.filled": "इस लैपटॉप से डेमो जानकारी भरी गई",
   "contact.firstName": "पहला नाम",
   "contact.lastName": "आख़िरी नाम",
   "owner.firstName": "मकान मालिक का पहला नाम",
@@ -437,6 +441,7 @@ const hi: Partial<Record<Key, string>> = {
 };
 
 const bn: Partial<Record<Key, string>> = {
+  "demo.filled": "এই ল্যাপটপ থেকে ডেমোর তথ্য পূরণ করা হয়েছে",
   "contact.firstName": "নামের প্রথম অংশ",
   "contact.lastName": "নামের শেষ অংশ",
   "owner.firstName": "বাড়িওয়ালার নামের প্রথম অংশ",
