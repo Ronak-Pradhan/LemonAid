@@ -1,0 +1,8 @@
+{
+  "_note": "Stand-in data in the Bilt Member MCP list_my_leases response shape. Not a real lease, address or person: no team member has a lease on Bilt. Shown as 'Prototype of a Bilt capability: stand-in lease data'.",
+  "leases": [
+    { "leaseId": "lease_demo_4b", "propertyName": "Demo Residences", "unit": "4B" },
+    { "leaseId": "lease_demo_2a", "propertyName": "Demo Residences", "unit": "2A" },
+    { "leaseId": "lease_demo_7c", "propertyName": "Demo Residences", "unit": "7C" }
+  ]
+}

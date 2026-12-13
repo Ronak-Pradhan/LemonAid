@@ -7,7 +7,7 @@ import { getStore } from "../lib/store.ts";
 import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
 import type { RepairIssue } from "../../../shared/contract.ts";
 
-// projectFile finds fixtures/ locally and inside the Netlify Server bundle (process.cwd() does not).
+// projectFile, not process.cwd(): the Netlify bundle runs from another directory.
 const fixtureDir = projectFile("fixtures/string");
 const endpoint = "/issues/:id/escalate";
 type Session = { runId: string; liveViewUrl: string };
