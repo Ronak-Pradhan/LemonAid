@@ -9,6 +9,7 @@ import { DEMO_ISSUE } from "../report/demo.ts";
 import { ClockCard } from "./ClockCard.tsx";
 import { MeterCard } from "./MeterCard.tsx";
 import { Timeline } from "./Timeline.tsx";
+import { VerifiedBadge } from "./VerifiedBadge.tsx";
 import { formatWhen } from "./time.ts";
 
 const WINDOW_MS = 72 * 3600_000;
@@ -135,6 +136,7 @@ function IssueView({ issue, error, act, demo }: Props) {
                 {t("issue.disputeBy")} {formatWhen(disputeBy, lang)}
               </p>
             )}
+            <VerifiedBadge resident={issue.verifiedResident} className="mt-3" />
             {issue.status === "fixed_pending" && (
               <div className="mt-4 grid gap-3">
                 <Button size="lg" block icon={<ThumbsUp aria-hidden className="size-5" />} loading={busy === "confirm"} onClick={() => run("confirm")}>

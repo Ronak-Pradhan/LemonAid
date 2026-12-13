@@ -2,6 +2,7 @@
 // landlord link token = landlord, pro link token = pro. Responses never carry tokens.
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import multer from "multer";
+import { verifyResident } from "../lib/bilt/lease.ts";
 import { ActionError } from "../lib/issues.ts";
 import { createIssueService, type IssueService } from "../lib/issuesService.ts";
 import { hub } from "../lib/realtime.ts";
@@ -76,6 +77,11 @@ export function createIssuesRouter(service: IssueService): Router {
 }
 
 /** The app's one issue service: routes and the clock tick share its per-issue lock. */
-export const issueService = createIssueService({ getStore, hub, coldNightSince: (since) => coldNightSince(since) });
+export const issueService = createIssueService({
+  getStore,
+  hub,
+  coldNightSince: (since) => coldNightSince(since),
+  verifyResident, // T15: Bilt lease check on confirm (prototype, stand-in lease data)
+});
 
 export const router = createIssuesRouter(issueService);
