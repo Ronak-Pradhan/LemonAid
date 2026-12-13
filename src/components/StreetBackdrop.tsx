@@ -1,10 +1,10 @@
 /*
-  Backdrop for /report and /address: thin blue line drawings of NYC walk-up
+  Backdrop for /report and /address: thin brick-red line drawings of NYC walk-up
   fire escapes at both edges. Decorative only (aria-hidden, no clicks) and
   fainter on small screens, where it sits behind the content.
 */
 
-const BLUE = "#1d4ed8";
+const LINE = "var(--color-brick)";
 
 export function StreetBackdrop() {
   return (
@@ -45,14 +45,14 @@ function FireEscape() {
   return (
     <>
       <svg className="absolute top-0 -left-10 h-full w-[260px]" viewBox="0 0 260 900" preserveAspectRatio="xMinYMin slice">
-        <g fill="none" stroke={BLUE} strokeWidth="1.5" opacity=".38">
+        <g fill="none" stroke={LINE} strokeWidth="1.5" opacity=".3">
           <path d="M20 900 V60 h220 v840" />
           {windows(45, 110, 9)}
           {escape(70, 150, 9)}
         </g>
       </svg>
       <svg className="absolute top-0 -right-10 h-full w-[260px]" viewBox="0 0 260 900" preserveAspectRatio="xMaxYMin slice">
-        <g fill="none" stroke={BLUE} strokeWidth="1.5" opacity=".38">
+        <g fill="none" stroke={LINE} strokeWidth="1.5" opacity=".3">
           <path d="M20 900 V140 h220 v760" />
           <path d="M150 140 v-20 M200 140 v-20 M140 120 h70 M145 120 v-48 a30 10 0 0 1 60 0 v48 M140 72 l35 -22 l35 22" />
           {windows(45, 190, 8)}
