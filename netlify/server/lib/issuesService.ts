@@ -151,6 +151,25 @@ export function createIssueService(deps: IssueServiceDeps) {
       return mutate(id, token, markStillLeaking);
     },
 
+    /**
+     * Applies any other action to the record under the same lock, clock and
+     * publish rules (feature routes such as book-pro use this). The action
+     * checks the role itself and returns null for no change.
+     */
+    update(
+      id: string,
+      token: string | undefined,
+      action: (issue: RepairIssue, role: Role, now: Date) => RepairIssue | null | Promise<RepairIssue | null>,
+    ) {
+      return mutate(id, token, action);
+    },
+
+    /** The raw stored record for a role check that needs the link tokens. Never send it to a client. */
+    async loadWithRole(id: string, token?: string): Promise<{ issue: RepairIssue; role: Role }> {
+      const issue = await load(await deps.getStore(), id);
+      return { issue, role: roleFor(issue, token) };
+    },
+
     confirm(id: string, token?: string) {
       return mutate(id, token, async (issue, role, now) => {
         confirmFix(issue, role, now); // validate before asking for a lease
