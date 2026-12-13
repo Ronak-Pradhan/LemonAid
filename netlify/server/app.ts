@@ -6,9 +6,11 @@ import { router as report } from "./routes/report.ts";
 import { router as issues } from "./routes/issues.ts";
 import { router as cron } from "./routes/cron.ts";
 import { router as building } from "./routes/building.ts";
+import { router as address } from "./routes/address.ts";
+import { router as pros } from "./routes/pros.ts";
 
 // Every feature adds its router here (one line each, see the plan's ownership map).
-const routers: Router[] = [health, photos, abatement, report, issues, cron, building];
+const routers: Router[] = [health, photos, abatement, report, issues, cron, building, address, pros];
 
 export function createApp() {
   const app = express();

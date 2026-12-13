@@ -58,7 +58,8 @@ export function resetNycCache() {
   for (const c of caches) c.clear();
 }
 
-function cacheCityLookup<T>(load: (key: string) => Promise<T>) {
+/** Wraps a keyed city lookup: shares in-flight calls, caches 15 min, serves stale data up to a day during outages. */
+export function cacheCityLookup<T>(load: (key: string) => Promise<T>) {
   const cache = new Map<string, { value: Promise<T>; refreshAt: number; expiresAt: number }>();
   caches.push(cache);
 
@@ -169,7 +170,7 @@ export function cleanAddress(raw: unknown): string {
   const address = raw
     .trim()
     .replace(/\s+/g, " ")
-    .replace(/[–—]/g, "-");
+    .replace(/[\u2013\u2014]/g, "-");
   return address.length > 200 ? "" : address;
 }
 

@@ -1,0 +1,5 @@
+{
+  "_note": "Demo TinEye result while STRING_API_KEY is not set: pages where the demo listing's photos also appear (stock photo sites).",
+  "ms": 1750,
+  "value": ["https://unsplash.com/s/photos/apartment-living-room", "https://www.pexels.com/search/apartment%20living%20room/"]
+}

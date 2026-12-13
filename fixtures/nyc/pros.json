@@ -1,0 +1,338 @@
+{
+  "plumber": [
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "2173",
+      "first_name": "JOSE",
+      "last_name": "ROSA, JR",
+      "business_name": "21 PLUMBING & HEATING INC",
+      "business_zip_code": "10026",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "1318",
+      "first_name": "BEHZAD",
+      "last_name": "HADIZADEH",
+      "business_name": "ACCESS PLBG & HTG CORP",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "2528",
+      "first_name": "MARC",
+      "last_name": "FRIED",
+      "business_name": "A HEATING & PLMBG WORKS",
+      "business_zip_code": "10029",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "2175",
+      "first_name": "WILLIAM",
+      "last_name": "ARAUJO, JR",
+      "business_name": "A&H PLUMBING,LLC",
+      "business_zip_code": "10002",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "2552",
+      "first_name": "ARYEH",
+      "last_name": "KAPLAN",
+      "business_name": "A K AND SONS PLUMBING COR",
+      "business_zip_code": "10005",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "885",
+      "first_name": "GEORGE",
+      "last_name": "ALGOZINI JR",
+      "business_name": "ALGOZINI PLUMBING CORP",
+      "business_zip_code": "10021",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "2113",
+      "first_name": "DAVID",
+      "last_name": "VINOGRADOV",
+      "business_name": "ALIENT PLBG & HTG INC",
+      "business_zip_code": "10036-3409",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "MASTER PLUMBER",
+      "license_number": "1460",
+      "first_name": "CARLOS",
+      "last_name": "FERNANDEZ",
+      "business_name": "AQUA BLUE PLBG SVCES CORP",
+      "business_zip_code": "10031",
+      "license_status": "ACTIVE"
+    }
+  ],
+  "electrician": [
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13633",
+      "first_name": "MARCO",
+      "last_name": "LAMBERTI",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13657",
+      "first_name": "MENACHEM",
+      "last_name": "KLEIN",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13613",
+      "first_name": "TOMASZ",
+      "last_name": "SZOT",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13075",
+      "first_name": "VU",
+      "last_name": "TRAN",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13319",
+      "first_name": "BOGDAN",
+      "last_name": "GHENGHIU",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "11105",
+      "first_name": "LUIGI",
+      "last_name": "COICO",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13490",
+      "first_name": "MICHAEL",
+      "last_name": "MUQATTASH",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "ELECTRICAL CONTRACTOR",
+      "license_number": "13651",
+      "first_name": "SOKOL",
+      "last_name": "CELA",
+      "license_status": "ACTIVE"
+    }
+  ],
+  "general_contractor": [
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "627704",
+      "first_name": "ROBERT",
+      "last_name": "TRAVIS",
+      "business_name": "101 GREENWICH GC LLC",
+      "business_zip_code": "10005",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "617348",
+      "first_name": "ADRIAN",
+      "last_name": "KAPAJ",
+      "business_name": "109 CONSTRUCTION LLC",
+      "business_zip_code": "10001",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "626784",
+      "first_name": "CHRISTOPHER",
+      "last_name": "GIOVANIS",
+      "business_name": "111 WALL GC LLC",
+      "business_zip_code": "10022",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "625818",
+      "first_name": "SLAWOMIR",
+      "last_name": "PLATTA",
+      "business_name": "119 E 38 STREET LLC",
+      "business_zip_code": "10016",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "611368",
+      "first_name": "LOUIS",
+      "last_name": "ASARO",
+      "business_name": "11TH STREET WORKSHOP INC",
+      "business_zip_code": "10003",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "609002",
+      "first_name": "JEREMY",
+      "last_name": "BAK",
+      "business_name": "129TH STREET CONSTRUCTION",
+      "business_zip_code": "10027",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "618758",
+      "first_name": "ADI",
+      "last_name": "NAHMANI",
+      "business_name": "1625 DB INC",
+      "business_zip_code": "10001",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "GENERAL CONTRACTOR",
+      "license_number": "623370",
+      "first_name": "FRANCISCO",
+      "last_name": "REYNA",
+      "business_name": "180 ASHLAND GC LLC",
+      "business_zip_code": "10010",
+      "license_status": "ACTIVE"
+    }
+  ],
+  "oil_burner": [
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "5347",
+      "first_name": "CHARLES",
+      "last_name": "SUDANO",
+      "business_name": "ALL AMERICAN HEATING INC",
+      "business_zip_code": "10001",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "999997",
+      "first_name": "SOFTWARE",
+      "last_name": "BOILER",
+      "business_name": "BOILER SOFTWARE ENGINEER",
+      "business_zip_code": "10007",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "999998",
+      "first_name": "DOB",
+      "last_name": "TESTER",
+      "business_name": "DOB TESTER",
+      "business_zip_code": "10007",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "999996",
+      "first_name": "OLIVE",
+      "last_name": "OIL",
+      "business_name": "OPEC INDUSTRIES",
+      "business_zip_code": "10007",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "2633",
+      "first_name": "RICHARD",
+      "last_name": "MORTMAN",
+      "business_name": "RICHARD MORTMAN",
+      "business_zip_code": "10017",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "OIL BURNER INSTALLER",
+      "license_number": "5404",
+      "first_name": "CHARLES",
+      "last_name": "SMALLS",
+      "business_name": "THE WIZARD OF HTG REPAIR",
+      "business_zip_code": "10029",
+      "license_status": "ACTIVE"
+    }
+  ],
+  "fire_suppression": [
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "1042",
+      "first_name": "JOHN",
+      "last_name": "NIMPHIUS",
+      "business_name": "ABCO-PEERLESS SPKLR CORP",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "1029",
+      "first_name": "PAUL",
+      "last_name": "SEPE",
+      "business_name": "ABCO-PEERLESS SPRINKLER",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "208",
+      "first_name": "TIMOTHY",
+      "last_name": "BOWE",
+      "business_name": "ABCO PEERLESS SPRINKLER C",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "1073",
+      "first_name": "TIMOTHY",
+      "last_name": "BOWE II",
+      "business_name": "ABCO PEERLESS SPRINKLER C",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "1055",
+      "first_name": "PATRICK",
+      "last_name": "BOWE",
+      "business_name": "ABCO-PEERLESS SPRKLR CORP",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "1057",
+      "first_name": "MARK",
+      "last_name": "SWIERKOWSKI",
+      "business_name": "ABSOLUTE SPECIAL INSPTN",
+      "business_zip_code": "10011",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "456",
+      "first_name": "BEHZAD",
+      "last_name": "HADIZADEH",
+      "business_name": "ACCESS PLBG & HTG CORP",
+      "business_zip_code": "10013",
+      "license_status": "ACTIVE"
+    },
+    {
+      "license_type": "FIRE SUPPRESSION CONTRACTOR",
+      "license_number": "323",
+      "first_name": "KENNETH",
+      "last_name": "FULEP",
+      "business_name": "ADVANCED AUTO SPR.CO.,INC",
+      "business_zip_code": "10036",
+      "license_status": "ACTIVE"
+    }
+  ]
+}

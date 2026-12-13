@@ -1,0 +1,8 @@
+{
+  "_note": "Demo data for the asking-rent card while STRING_API_KEY is not set. The run log marks it 'demo data'. ms is the replayed timing.",
+  "byZip": {
+    "10036": { "ms": 1450, "value": { "medianUsd": 4350, "sampleSize": 48, "sources": ["https://streeteasy.com/for-rent/hells-kitchen", "https://www.zillow.com/rental-manager/market-trends/10036/"] } },
+    "11218": { "ms": 1380, "value": { "medianUsd": 2650, "sampleSize": 31, "sources": ["https://streeteasy.com/for-rent/kensington", "https://www.zillow.com/rental-manager/market-trends/11218/"] } }
+  },
+  "default": { "ms": 1400, "value": { "medianUsd": 3400, "sampleSize": 40, "sources": ["https://streeteasy.com/for-rent/nyc"] } }
+}

@@ -1,0 +1,12 @@
+{
+  "_note": "Demo listing for the paste-a-listing path while STRING_API_KEY is not set. Any listing URL resolves to it in mock mode. The building and its deed owner are real (ACRIS); the lister is made up for the demo.",
+  "ms": 1100,
+  "value": {
+    "address": "260 Ocean Parkway, Brooklyn, NY",
+    "photoUrls": [
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200",
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200"
+    ],
+    "listerName": "Ocean Parkway Prime Rentals LLC"
+  }
+}

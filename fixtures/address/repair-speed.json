@@ -1,0 +1,8 @@
+{
+  "_note": "Seeded demo numbers for the repair speed card until LemonAid has resident-confirmed repairs for a building. Always shown with the Demo data label (demo: true).",
+  "default": { "medianDays": 9, "confirmedRepairs": 14 },
+  "byBbl": {
+    "1010327501": { "medianDays": 6, "confirmedRepairs": 23 },
+    "3053570005": { "medianDays": 17, "confirmedRepairs": 8 }
+  }
+}

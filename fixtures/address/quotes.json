@@ -1,0 +1,16 @@
+{
+  "_note": "Recorded with String search on 2026-12-13: real public posts, quoted as written, with their source. Buildings with no recorded quotes get none (never invented).",
+  "byBbl": {
+    "1010327501": {
+      "ms": 1620,
+      "value": [
+        {
+          "text": "I toured and the vibe seems to be: it's a nice apartment but there is Port Authority homeless people, so it can be a bit seedy.",
+          "sourceUrl": "https://www.reddit.com/r/AskNYC/comments/1518f3j/reviews_on_350_west_42nd_street_apartments/",
+          "site": "reddit.com"
+        }
+      ]
+    }
+  },
+  "default": { "ms": 1300, "value": [] }
+}
