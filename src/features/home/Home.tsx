@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useId, useState, type ComponentType, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { BadgeCheck, Building2, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
-import { Card } from "../../components/ui/index.ts";
+import { Banknote, BadgeCheck, Building2, Camera, FileText, FileWarning, Link2, MessageSquareQuote, Printer, ScanSearch, Search, Send, ShieldAlert, Timer, Wrench } from "lucide-react";
+import { Card, cx } from "../../components/ui/index.ts";
 import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
 import { hasWebGL3D } from "./webgl.ts";
 
@@ -17,8 +17,8 @@ const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certi
 const EXAMPLE_RECORD = ((import.meta.env.VITE_EXAMPLE_RECORD as string | undefined) ?? "").trim();
 
 /*
-  Home: a light page with one white and blue walk-up fixed behind everything;
-  it turns as you scroll. The hero holds the two actions; the "1 in 3" band
+  Home (iteration 3): warm paper, lemon as the lead colour, and one brick
+  walk-up fixed behind everything; it turns as you scroll. The hero holds the two actions; the "1 in 3" band
   says why; "How it works" explains both flows without repeating the buttons;
   then the other side of the repair (landlords and pros) and a quiet line of
   sources and tools.
@@ -29,13 +29,13 @@ export function Home() {
     <div className="space-y-10 sm:space-y-20">
       <Hero />
 
-      <section className="relative overflow-hidden rounded-[24px] bg-info px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-[24px] bg-lemon px-6 py-10 text-ink sm:px-10 sm:py-14">
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
           <p className="tabular text-7xl leading-none font-extrabold sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
           <div>
             <blockquote className="max-w-[34ch] text-2xl font-semibold text-balance sm:text-3xl">{t("home.proof")}</blockquote>
             <p className="mt-3 max-w-[52ch] text-lg">{t("home.proof.after")}</p>
-            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline decoration-ink/40 underline-offset-4 transition-colors duration-150 hover:decoration-ink">
               {t("home.proof.source")}
             </a>
           </div>
@@ -55,7 +55,7 @@ export function Home() {
             <ol className="grid gap-3">
               {(["home.steps.photo", "home.steps.letter", "home.steps.confirm"] as const).map((k, i) => (
                 <li key={k} className="grid grid-cols-[1.75rem_1fr] items-start gap-3 text-ink-2">
-                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-info-tint text-sm font-bold text-info">
+                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-lemon-soft text-sm font-bold text-ink">
                     {i + 1}
                   </span>
                   <span>{t(k)}</span>
@@ -94,7 +94,7 @@ function OtherSide() {
       <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {SIDE.map(({ key, Icon }) => (
           <li key={key} className="grid grid-cols-[2.75rem_1fr] items-start gap-x-4">
-            <span className="grid size-11 place-items-center rounded-full bg-info-tint text-info">
+            <span className="grid size-11 place-items-center rounded-full bg-lemon-soft text-ink">
               <Icon aria-hidden className="size-5" />
             </span>
             <span>
@@ -130,10 +130,10 @@ function ExampleLink() {
   const { t } = useLang();
   if (!EXAMPLE_RECORD) return null;
   const cls =
-    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-info/40 underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-info";
+    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-ink/30 underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-ink";
   const body = (
     <>
-      <FileText aria-hidden className="size-5 shrink-0 text-info" /> {t("home.example")}
+      <FileText aria-hidden className="size-5 shrink-0 text-brick" /> {t("home.example")}
     </>
   );
   return EXAMPLE_RECORD.startsWith("/") ? (
@@ -147,36 +147,123 @@ function ExampleLink() {
   );
 }
 
+type Icon = ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+
+/**
+ * A hero button with a short explanation of what happens next.
+ * Mouse hover or keyboard focus opens a small card under the button (Escape closes it;
+ * the pointer can move onto it). Phones and touch screens get a one-line hint under
+ * the button instead. Screen readers always hear the full card via aria-describedby.
+ */
+function HeroAction({ to, primary, Icon, label, hint, lead, items }: { to: string; primary?: boolean; Icon: Icon; label: string; hint: string; lead: string; items: [Icon, string][] }) {
+  const tipId = useId();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [open]);
+  return (
+    <div
+      className="relative flex flex-col items-stretch sm:items-center"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+    >
+      <Link
+        to={to}
+        aria-describedby={tipId}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setOpen(true)}
+        onBlur={() => setOpen(false)}
+        className={cx(
+          "inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] px-7 text-lg font-bold whitespace-nowrap text-ink transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98]",
+          primary
+            ? "border border-ink/15 bg-lemon shadow-[0_12px_28px_-14px_rgba(120,84,0,0.75)] hover:bg-lemon-deep"
+            : "border-2 border-ink bg-white/90 backdrop-blur hover:bg-white",
+        )}
+      >
+        <Icon aria-hidden className="size-5" /> {label}
+      </Link>
+      <p aria-hidden className="mt-1.5 px-2 text-base text-ink-2 sm:max-w-[17rem] sm:[@media(hover:hover)]:hidden">
+        {hint}
+      </p>
+      {/* pt-3 instead of a margin: no gap, so the pointer can travel onto the card. */}
+      <div
+        id={tipId}
+        role="tooltip"
+        className={cx(
+          "absolute top-full left-1/2 z-20 w-[22rem] -translate-x-1/2 pt-3 text-left transition-[opacity,translate,visibility] duration-150 max-sm:hidden",
+          open ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0",
+        )}
+      >
+        <div className="relative rounded-[var(--radius-surface)] border border-rule bg-sheet p-4 shadow-[0_2px_4px_rgba(20,33,61,0.06),0_18px_40px_-12px_rgba(20,33,61,0.28)]">
+          <span aria-hidden className="absolute -top-[7px] left-1/2 size-3 -translate-x-1/2 rotate-45 border-t border-l border-rule bg-sheet" />
+          <p className="font-bold">{lead}</p>{" "}
+          <ul className="mt-2.5 grid gap-2">
+            {items.map(([ItemIcon, text]) => (
+              <li key={text} className="grid grid-cols-[2rem_1fr] items-start gap-3 text-ink-2">
+                <span className="grid size-8 place-items-center rounded-full bg-lemon-soft text-ink">
+                  <ItemIcon aria-hidden className="size-4" />
+                </span>
+                <span className="pt-1 leading-snug">{text}</span>{" "}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Hero() {
   const { t } = useLang();
   const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
   return (
     <section className="relative -mt-6 flex flex-col items-center pt-8 text-center sm:-mt-10 sm:min-h-[calc(100dvh-4.25rem)] sm:pt-14">
       {/* Paper wash behind the words; the walk-up still reads around and below them. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-4xl rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.97),rgba(244,246,249,0.92)_58%,rgba(244,246,249,0))] sm:h-[min(40rem,78%)]" />
-      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
-        <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-4xl rounded-[50%] bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--color-paper)_97%,transparent),color-mix(in_srgb,var(--color-paper)_92%,transparent)_58%,transparent)] sm:h-[min(40rem,78%)]" />
+      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-ink/10 bg-white/85 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-brick" />
         <span>
           {t("home.eyebrow2")} <LangWord />
         </span>
       </p>
-      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance [text-shadow:0_0_2px_var(--color-paper),0_0_14px_var(--color-paper),0_0_32px_rgba(244,246,249,0.9)] sm:text-7xl lg:text-[5.5rem]">
-        <span className="text-info italic">{t("home.title.a")}</span> {t("home.title.b")}
+      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance sm:text-7xl lg:text-[5.5rem]">
+        <span className="rounded-[0.14em] bg-[linear-gradient(to_bottom,transparent_0_50%,var(--color-lemon)_50%_90%,transparent_90%)] px-[0.1em] italic [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+          {t("home.title.a")}
+        </span>{" "}
+        <span className="[text-shadow:0_0_2px_var(--color-paper),0_0_14px_var(--color-paper),0_0_32px_var(--color-paper)]">{t("home.title.b")}</span>
       </h1>
       <p className="mt-5 max-w-[44ch] text-lg text-ink-2 [text-shadow:0_0_2px_var(--color-paper),0_0_12px_var(--color-paper)] sm:text-xl">{t("home.lede2")}</p>
-      <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <Link
+      <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-start">
+        <HeroAction
           to="/report"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-info px-7 text-lg font-bold whitespace-nowrap text-white shadow-[0_10px_30px_-10px_rgba(29,78,216,0.7)] transition-[background-color,transform] duration-150 hover:bg-[#1a45c2] active:scale-[0.98]"
-        >
-          <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
-        </Link>
-        <Link
+          primary
+          Icon={Camera}
+          label={t("home.report.cta")}
+          hint={t("home.report.hint")}
+          lead={t("home.report.tip.lead")}
+          items={[
+            [Camera, t("home.report.tip.photo")],
+            [ScanSearch, t("home.report.tip.ai")],
+            [Send, t("home.report.tip.letter")],
+            [Timer, t("home.report.tip.clock")],
+          ]}
+        />
+        <HeroAction
           to="/address"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-info/30 bg-white/85 px-7 text-lg font-bold whitespace-nowrap text-info backdrop-blur transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
-        >
-          <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
-        </Link>
+          Icon={Building2}
+          label={t("home.address.cta")}
+          hint={t("home.address.hint")}
+          lead={t("home.address.tip.lead")}
+          items={[
+            [FileWarning, t("home.address.tip.violations")],
+            [Wrench, t("home.address.tip.speed")],
+            [ShieldAlert, t("home.address.tip.scam")],
+            [Banknote, t("home.address.tip.rent")],
+            [MessageSquareQuote, t("home.address.tip.quotes")],
+          ]}
+        />
       </div>
       <ExampleLink />
       {gl ? (
@@ -212,7 +299,7 @@ function LangWord() {
     <>
       <span className="sr-only">{LANGS.map(name).join(", ")}</span>
       <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
-        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-info">
+        <span key={l.code} lang={localized ? lang : l.code} className="inline-block animate-[word-in_380ms_var(--ease-out)_both] font-bold text-brick">
           {name(l)}
         </span>
       </span>
@@ -269,7 +356,7 @@ function AddressCard() {
   };
   return (
     <Card as="div" className="grid content-start gap-3 p-6 sm:p-7">
-      <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
+      <span className="grid size-12 place-items-center rounded-full bg-brick-tint text-brick">
         <Building2 aria-hidden className="size-6" />
       </span>
       <h3 className="text-2xl font-bold">{t("home.address.title")}</h3>

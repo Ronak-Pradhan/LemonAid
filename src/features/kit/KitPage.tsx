@@ -15,12 +15,14 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 }
 
 const SWATCHES = [
-  ["paper", "#F4F6F9", "Page"],
+  ["paper", "#FAF7EF", "Page"],
   ["sheet", "#FFFFFF", "Raised surface"],
   ["ink", "#14213D", "Text, primary action"],
   ["ink-2", "#3D4A63", "Secondary text"],
-  ["rule", "#C9D1DE", "Borders"],
-  ["lemon", "#FFD84D", "Highlighter, once per screen"],
+  ["rule", "#E2DACB", "Borders"],
+  ["lemon", "#FFD84D", "Lead colour: main buttons, the 1 in 3 band, highlighter"],
+  ["lemon-deep", "#F2C230", "Logo lemon, hover on lemon"],
+  ["brick", "#A8432C", "Walk-up facade, small accents"],
   ["ok", "#1E7A4C", "Fixed, confirmed"],
   ["wait", "#8A4B00", "Waiting"],
   ["alert", "#B42318", "Open, failed check"],

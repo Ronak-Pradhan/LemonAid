@@ -8,17 +8,22 @@
   bg-lemon, ...) are generated from these. Components never use raw hex.
 */
 @theme {
-  /* Base */
-  --color-paper: #f4f6f9;      /* page */
+  /* Base: warm paper and navy ink, so the lemon reads as sunlight, not as a warning sign. */
+  --color-paper: #faf7ef;      /* page */
   --color-sheet: #ffffff;      /* raised surfaces */
-  --color-ink: #14213d;        /* text, primary actions */
-  --color-ink-2: #3d4a63;      /* secondary text, 9.0:1 on paper */
-  --color-rule: #c9d1de;       /* borders and dividers */
-  --color-rule-strong: #8a96ab;
+  --color-ink: #14213d;        /* text, primary actions; 11.5:1 on lemon */
+  --color-ink-2: #3d4a63;      /* secondary text, 8.3:1 on paper */
+  --color-rule: #e2dacb;       /* borders and dividers */
+  --color-rule-strong: #8c8373; /* input borders, 3.5:1 on paper */
 
-  /* Brand: lemon highlighter. Only behind the key number on a screen. */
-  --color-lemon: #ffd84d;
-  --color-lemon-soft: #fff3c2;
+  /* Brand: lemon leads. Ink text on lemon, never lemon text on light surfaces. */
+  --color-lemon: #ffd84d;      /* main buttons, the "1 in 3" band, the highlighter */
+  --color-lemon-deep: #f2c230; /* the logo's lemon; hover on lemon buttons */
+  --color-lemon-soft: #fff3c2; /* tints behind icons and step numbers */
+
+  /* Brick: the walk-up's facade colour, used sparingly as a second accent. */
+  --color-brick: #a8432c;      /* 4.8:1 on its tint, 6:1 on white */
+  --color-brick-tint: #f6e3dc;
 
   /* Status (information, not decoration). Each passes 4.5:1 on its tint. */
   --color-ok: #1e7a4c;

@@ -23,7 +23,7 @@ If they disagree, this brief wins, then `frontend-design`.
 
 | Screen | Route | Its one job | The moment that must land |
 |---|---|---|---|
-| Home | `/` | Send people to the right flow in one tap | The two hero buttons over the 3D walk-up, then "1 in 3" |
+| Home | `/` | Send people to the right flow in one tap | The two hero buttons over the 3D walk-up (hover or focus explains each), then "1 in 3" |
 | Report | `/report` | Photo in; problems, rights, letter out | Problems found on the photo, then the letter in two languages |
 | Repair record (tenant) | `/issue/:id` | Show where the repair stands and the one next action | The clock, then "Still leaking" or "Confirm fixed" |
 | Landlord | `/l/:id` | Claim it and fix it | Clock and exposure (same number the tenant sees), book a pro, send a stopgap |
@@ -34,19 +34,21 @@ If they disagree, this brief wins, then `frontend-design`.
 
 ## Direction
 
-- **Palette: blue and white** (tokens in `src/styles/tokens.css`; components never use raw hex):
-  - cool paper `#F4F6F9`, white sheet, ink navy `#14213D`, secondary ink `#3D4A63`, rule `#C9D1DE`;
-  - **blue `#1D4ED8`** (`info`) carries the brand on light screens: the italic half of the home title, the main home button, the "1 in 3" band, the 3D walk-up;
-  - **lemon `#FFD84D`**: one moment per screen at most (the clock digits on the dark clock board, the camera badge on home, the highlighter behind a key number);
+- **Palette (iteration 3): lemon leads, on warm paper with navy ink** (tokens in `src/styles/tokens.css`; components never use raw hex):
+  - warm paper `#FAF7EF`, white sheet, ink navy `#14213D`, secondary ink `#3D4A63`, rule `#E2DACB`;
+  - **lemon `#FFD84D`** carries the brand: the main home button, the highlighter under the first phrase of the home title, the "1 in 3" band, the clock digits on the dark clock board. Text on lemon is always ink (11.5:1); lemon is never a text colour on light surfaces. `lemon-deep #F2C230` is the logo's lemon and the hover on lemon buttons; `lemon-soft #FFF3C2` sits behind icons and step numbers;
+  - **brick `#A8432C`** (tint `#F6E3DC`) echoes the walk-up: small accents only (the address icon, the rotating language word);
+  - **blue `#1D4ED8`** (`info`) is secondary: focus rings, links and the info status;
   - status: ok `#1E7A4C`, wait `#8A4B00`, alert `#B42318`, info `#1D4ED8`, each with a pale tint. Status colour is information, not decoration.
+- **Logo:** the header uses the app icon itself (`public/icon.svg`, the favicon) next to the name, so the tab and the header always match.
 - **Type:** Cormorant Garamond (`--font-display`) for page titles (h1) only, weight 600, italic in blue for the first phrase on home. Jost (`--font-sans`) for everything else, including the letter and the proof package. Tabular figures (`tabular` utility) for every time and money value.
 - **Spend the boldness in one place per screen:** on the repair record it is the clock board; on home it is the "1 in 3" band. Never two bold blocks on one screen.
 - **Cards:** white sheet, thin rule (`border-rule/80`) and a very soft ink-tinted shadow (`shadow-card`). `Card tone="record"` adds an ink rule on the left for city data, the letter and proof. No 2px black borders on cards.
 - **Buttons:** pills (`--radius-button`), with a slight press (`active:scale-[0.98]`). Disabled buttons use a pale fill and muted text, never a dark block. Button-like links use the same radius.
 - **Radii carry hierarchy:** 10px inputs and tiles, 14px surfaces, full pill for buttons and status.
-- **Home backdrop:** a white and blue three.js walk-up (`src/features/home/BuildingBackdrop.tsx`, lazy loaded, no model files). From 640px it is fixed behind the page and turns as you scroll; on phones it is a block under the hero buttons. Reduced motion: it stands still. No sample records on home.
+- **Home backdrop:** a red-brick three.js walk-up (brick coursing, limestone lintels and sills, dark window frames, black iron fire escape, stone stoop to a lemon door, wooden water tower) (`src/features/home/BuildingBackdrop.tsx`, lazy loaded, no model files). From 640px it is fixed behind the page and turns as you scroll; on phones it is a block under the hero buttons. Reduced motion: it stands still. No sample records on home.
 - **Street art:** fire escape line art on `/report` and `/address` (`src/components/StreetBackdrop.tsx`).
-- **Avoid the generic kit:** heavy grey shadows, gradient washes, ALL-CAPS labels (the Passed / Rejected rubber stamps are the one exception), arrows on buttons or links, emoji icons (use `lucide-react`), cream background with a terracotta accent.
+- **Avoid the generic kit:** heavy grey shadows, gradient washes, ALL-CAPS labels (the Passed / Rejected rubber stamps are the one exception), arrows on buttons or links, emoji icons (use `lucide-react`), a terracotta accent colour on UI (brick belongs to the building, not to buttons).
 - **Language names in running text** follow the reader's language: lowercase in Spanish ("en español", "en inglés"); names in their own script stay native (中文, हिन्दी, বাংলা).
 - **Don't recreate NYC, HPD, 311, Bilt or Whop branding.** Sponsor UI that is theirs (Bilt Checkout, Whop embedded checkout) is shown as theirs, inside our frame.
 
