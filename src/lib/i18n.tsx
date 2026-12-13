@@ -168,6 +168,7 @@ const en: Dict = {
   "issue.target.A": "fixed within 30 days",
   "issue.meter.title": "What you may be owed",
   "issue.meter.days": "days so far",
+  "issue.meter.day": "day so far",
   "issue.meter.noRent": "Add your monthly rent when you report to see an estimate.",
   "issue.meter.label": "Estimate based on past NYC court decisions. Not legal advice. Keep paying rent.",
   "issue.share.title": "Send this link to your landlord",
@@ -381,6 +382,7 @@ const es: Dict = {
   "issue.target.A": "arreglado en 30 días",
   "issue.meter.title": "Lo que te podrían deber",
   "issue.meter.days": "días hasta ahora",
+  "issue.meter.day": "día hasta ahora",
   "issue.meter.noRent": "Agrega tu renta mensual al reportar para ver un estimado.",
   "issue.meter.label": "Estimado basado en decisiones pasadas de tribunales de NYC. No es asesoría legal. Sigue pagando la renta.",
   "issue.share.title": "Envía este enlace al dueño",
@@ -486,16 +488,43 @@ const bn: Dict = {
 
 const dicts: Record<Lang, Dict> = { en, es, zh, hi, bn };
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (key: string) => string };
+type Ctx = {
+  lang: Lang;
+  /** The visitor's own choice (header menu): saved and wins from then on. */
+  setLang: (l: Lang) => void;
+  /** A page's default, e.g. a repair record's language. Used only until the visitor picks one; never saved. */
+  suggestLang: (l: string) => void;
+  t: (key: string) => string;
+};
 const LangContext = createContext<Ctx | null>(null);
 
+const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.code === v);
+
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("lang") as Lang) || "en");
+  // Only an explicit choice is stored, so "never chose" stays distinguishable.
+  const [chosen, setChosen] = useState(() => isLang(localStorage.getItem("lang")));
+  const [lang, setLangState] = useState<Lang>(() => {
+    const saved = localStorage.getItem("lang");
+    return isLang(saved) ? saved : "en";
+  });
   useEffect(() => {
-    localStorage.setItem("lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
-  const value = useMemo<Ctx>(() => ({ lang, setLang, t: (k) => dicts[lang][k] ?? en[k] ?? k }), [lang]);
+  const value = useMemo<Ctx>(
+    () => ({
+      lang,
+      setLang: (l) => {
+        localStorage.setItem("lang", l);
+        setChosen(true);
+        setLangState(l);
+      },
+      suggestLang: (l) => {
+        if (!chosen && isLang(l)) setLangState(l);
+      },
+      t: (k) => dicts[lang][k] ?? en[k] ?? k,
+    }),
+    [lang, chosen],
+  );
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

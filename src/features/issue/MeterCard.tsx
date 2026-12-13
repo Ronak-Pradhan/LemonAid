@@ -58,7 +58,7 @@ function MeterBody({ est, rent }: { est: AbatementEstimate; rent: number }) {
         <Figure size="md" mark={false} value={`${dayLow} - ${dayHigh}`} unit={t("issue.meter.perDay")} caption={t("issue.meter.startsTomorrow")} />
       ) : (
         <>
-          <Figure size="md" mark={false} value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`} caption={`${est.days} ${t("issue.meter.days")}`} />
+          <Figure size="md" mark={false} value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`} caption={`${est.days} ${t(est.days === 1 ? "issue.meter.day" : "issue.meter.days")}`} />
           <p className="tabular font-semibold text-ok">
             + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
           </p>

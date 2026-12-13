@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Check, Copy, Landmark, Radio, Siren, ThumbsUp } from "lucide-react";
 import type { PublicIssue } from "@shared/contract";
@@ -52,6 +52,12 @@ export function IssueScreen() {
 
 function LiveIssue({ id }: { id: string }) {
   const { issue, error, act } = useIssue(id);
+  // The tenant link opens in the record's language until the visitor picks one.
+  const { suggestLang } = useLang();
+  const recordLang = issue?.lang;
+  useEffect(() => {
+    if (recordLang) suggestLang(recordLang);
+  }, [recordLang, suggestLang]);
   return <IssueView issue={issue} error={error} act={act} />;
 }
 
@@ -114,7 +120,7 @@ function IssueView({ issue, error, act, demo }: Props) {
         <div className="flex flex-wrap items-center gap-2 text-ink-2">
           <Icon aria-hidden className="size-5" />
           <span>{t(`cat.${issue.category}`)}</span>
-          {demo && <Badge kind="demo" />}
+          {(demo || issue.demo) && <Badge kind="demo" />}
           {!demo && (
             <span className="inline-flex items-center gap-1 text-sm">
               <Radio aria-hidden className="size-4 text-ok" /> {t("issue.live")}

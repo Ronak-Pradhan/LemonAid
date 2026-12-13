@@ -8,7 +8,7 @@ Pacing: about 2.3 spoken words per second. Every line below is timed to fit its 
 
 | Role | Device | Who | App language |
 |---|---|---|---|
-| Tenant | Phone A | Aneeza | Español (pick it once in the header menu; the choice sticks on that phone) |
+| Tenant | Phone A | Aneeza | Español (pick it once in the header menu; the choice sticks on that phone. A tenant link opens in the record's language anyway until someone picks one) |
 | Landlord | Phone B | Daanvir | English |
 | Pro (plumber) | Phone C | Swastik | English |
 | Voiceover, laptop screens (address check, 311 live view), edit | Laptop + camera | Ronak | English |
@@ -32,12 +32,16 @@ Base URL for everything: https://lemonaid-nyc.netlify.app
 ## Pre-flight checklist (start 45 minutes before the first take)
 
 1. **Deploy is current.** `git pull` on main, confirm the latest deploy finished on Netlify, open https://lemonaid-nyc.netlify.app/api/health. Expect `"ai":false` (live AI). Note whether `"string"` and `"whop"` say true (mock) or false (live).
-2. **Seed the demo records** from the repo root:
+2. **Seed the demo records** from the repo root (Git Bash). `DEMO_SECRET` comes from `.env` (same value as on Netlify; never paste it anywhere else):
    ```
-   node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until passed
-   node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until waiting
+   export DEMO_SECRET=$(grep '^DEMO_SECRET=' .env | cut -d= -f2-)
+   node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until passed --backdate-hours 48
+   node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until waiting --backdate-hours 72
    ```
-   The first run is S1, the second is S2. Each prints the tenant, landlord and pro links. Send each link only to the teammate filming that phone (DM, not a shared channel: the landlord and pro links act as passwords for that record). If a run stops with "did not pass the pre-check", run it again; the vision model is not fully deterministic.
+   The first run is S1, the second is S2. Each prints the tenant, landlord and pro links and how long ago the letter was sent. Send each link only to the teammate filming that phone (DM, not a shared channel: the landlord and pro links act as passwords for that record).
+   - `--backdate-hours` moves the story into the past, so the clock reads about 2 days (S1) and 3 days (S2) and the meter is above $0. The hours are spread over the steps (claim the next day, a rejected photo, "Still leaking" the day after the fix), and the last step always happens now, so S1 and S2 are both "fixed, waiting for the resident" with the full 72 hours left. Backdated records show the "Demo data" badge on the tenant and landlord screens. `--backdate-hours 0` turns it off.
+   - If the model is busy (429 or 5xx), the script starts over with a new record by itself (up to 3 runs). If it stops with "did not pass the pre-check", that is a real verdict: tell Ronak's Claude, do not just rerun.
+   - Seed S2 last and no more than a few hours before filming segment 6, so its 72 hours are nowhere near closing.
 3. **Open the links on the right phones** and leave each tab open: Phone A gets the S1 and S2 tenant links, Phone B the S1 and S2 landlord links, Phone C the S2 pro link.
 4. **Tenant phone setup.** Pick Español in the header menu. Put `fixtures/demo/photos/before-leak-under-sink.jpg` in Phone A's photo gallery (AirDrop, USB or a DM to yourself). Do not use a photo with a real person, address or name in it.
 5. **Warm the address cache.** On the laptop, open each URL once and wait until every card has loaded and the 3D building is drawn:
@@ -128,7 +132,7 @@ Base URL for everything: https://lemonaid-nyc.netlify.app
   3. Phone B updates live to confirmed.
   4. Tap "Download proof package" (export).
 - **Spoken (Ronak, voiceover):**
-  > "Attempt two: the plumber reconnects the valve, and this photo passes. She confirms, and the record says: confirmed by the verified resident of 4B, a prototype of a Bilt lease check. Both sides get a proof package."
+  > "Attempt two: the plumber finishes the new valve, and this photo passes. She confirms, and the record says: confirmed by the verified resident of 4B, a prototype of a Bilt lease check. Both sides get a proof package."
 
 ### 7. Landlord pays with Whop, export unlocks (2:15-2:35)
 

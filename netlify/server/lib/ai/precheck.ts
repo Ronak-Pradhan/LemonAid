@@ -1,10 +1,11 @@
 // AI pre-check for proof of repair (F3). Two checks are local and exact
 // (fresh: taken in the last 10 minutes; reused: same bytes as a stored photo).
 // Two come from a vision model comparing before and after (same spot, problem
-// gone). If the model is off or fails, the model half comes from a fixture and
+// gone), judged against the problem the resident reported (the issue's detected
+// list), so the model checks "is that problem still visible", not "is anything off". If the model is off or fails, the model half comes from a fixture and
 // the reasons say "AI check unavailable, estimated".
 import { createHash } from "node:crypto";
-import type { Category, PrecheckResult } from "../../../../shared/contract.ts";
+import type { Category, DetectedIssue, PrecheckResult } from "../../../../shared/contract.ts";
 import { CATEGORY_LABELS } from "../../../../shared/contract.ts";
 import { fixture } from "../mock.ts";
 import { VISION_TIMEOUT_MS, VisionUnavailableError, visionJson, type VisionImage } from "./vision.ts";
@@ -61,15 +62,46 @@ export function sniffMime(bytes: Uint8Array): string {
   return "image/jpeg";
 }
 
-function prompt(category: Category): string {
+const sentence = (s: string) => {
+  const t = s.trim();
+  return t && !/[.!?]$/.test(t) ? `${t}.` : t;
+};
+
+/** What the resident reported, as recorded on the issue. The prompt judges the after photo against it. */
+export type ReportedProblem = { category: Category; detected?: DetectedIssue[] };
+
+/** One line per detected problem, in English when the record has it. */
+function describeProblems(detected: DetectedIssue[] = []): string[] {
+  return detected
+    .map((d) => {
+      const label = (d.label_en || d.label || "").trim();
+      const evidence = (d.evidence_en || d.evidence || "").trim();
+      if (!label && !evidence) return "";
+      return `- ${sentence(label || "Problem")}${evidence ? ` What showed it: ${sentence(evidence)}` : ""}`;
+    })
+    .filter(Boolean);
+}
+
+export function precheckPrompt(problem: ReportedProblem): string {
+  const problems = describeProblems(problem.detected);
   return [
     "You check proof of repair for an apartment in New York City.",
-    `Image 1 is the BEFORE photo the resident took of a problem (type: ${CATEGORY_LABELS[category]}).`,
+    `Image 1 is the BEFORE photo the resident took of a problem (type: ${CATEGORY_LABELS[problem.category]}).`,
+    ...(problems.length
+      ? ["The problem the resident reported in the before photo:", ...problems]
+      : ["The problem is whatever is visibly wrong in image 1 for that type."]),
     "Image 2 is the AFTER photo the landlord or repair pro says shows the repair.",
+    "",
     "sameSpot: true only if image 2 clearly shows the same place as image 1 (same wall, ceiling, pipe, fixture or appliance).",
-    "A different angle, zoom or light is fine. A different room, a stock photo, or a photo that does not show the area is false.",
-    "problemGone: true only if the problem visible in image 1 is no longer visible in image 2.",
-    "If image 2 is too dark or blurry to tell, problemGone is false.",
+    "A different angle, zoom, crop or light is fine, and so is a part that was cleaned, repaired or replaced in that same place.",
+    "A different room, a different fixture, a stock photo, or a photo that does not show the area is false.",
+    "",
+    "problemGone answers one question: is the reported problem gone, so that it is no longer visible in image 2?",
+    "Look for the signs that showed it in image 1 (for example corrosion, buildup, rust, water, drips, stains, mold, cracks, holes, pests or damage).",
+    "true if those signs are gone from that spot in image 2, for example because the part was cleaned, repaired or replaced.",
+    "false if any of those signs are still visible, if image 2 does not show the spot where the problem was, or if image 2 is too dark or blurry to tell.",
+    "Judge only the reported problem. Do not fail it for unrelated details, and do not guess about things the photo cannot show.",
+    "",
     "sameSpotReason and problemReason: one short, plain sentence each that a resident reading in a second language can follow.",
     'In those sentences say "the before photo" and "the after photo", never "image 1" or "image 2".',
   ].join("\n");
@@ -94,15 +126,10 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }
 
-const sentence = (s: string) => {
-  const t = s.trim();
-  return t && !/[.!?]$/.test(t) ? `${t}.` : t;
-};
-
 export async function precheck(
   before: Uint8Array,
   after: Uint8Array,
-  category: Category,
+  problem: ReportedProblem,
   afterMeta: { capturedAt: string },
   deps: PrecheckDeps = {},
 ): Promise<PrecheckResult> {
@@ -130,7 +157,7 @@ export async function precheck(
         mime: sniffMime(b),
         base64: Buffer.from(b).toString("base64"),
       }));
-      const out = await withTimeout(vision(prompt(category), PRECHECK_SCHEMA, images), deps.timeoutMs ?? VISION_TIMEOUT_MS);
+      const out = await withTimeout(vision(precheckPrompt(problem), PRECHECK_SCHEMA, images), deps.timeoutMs ?? VISION_TIMEOUT_MS);
       if (!isVerdict(out)) throw new Error(`vision returned an unexpected shape: ${JSON.stringify(out).slice(0, 200)}`);
       sameSpot = out.sameSpot;
       problemGone = out.problemGone;

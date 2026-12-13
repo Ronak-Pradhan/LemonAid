@@ -184,6 +184,11 @@ export type RepairIssue = {
   status: IssueStatus;
   verifiedResident?: VerifiedResident;
   escalation?: { runId: string; liveViewUrl?: string; stoppedAt?: "review" };
+  /**
+   * Demo reliability: true once POST /api/demo/backdate/:id moved this record's
+   * times into the past (seeded demo story). Screens show the "Demo data" badge.
+   */
+  demo?: boolean;
 };
 
 /**

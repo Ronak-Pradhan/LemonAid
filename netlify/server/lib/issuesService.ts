@@ -16,6 +16,7 @@ import {
   type ColdNightSince,
 } from "./attempts.ts";
 import { hasPhotoHash, precheck as realPrecheck, rememberPhotoHash, sha256Hex } from "./ai/precheck.ts";
+import { backdateIssue } from "./demo.ts";
 import { ActionError, claimIssue, createIssue, issueLinks, parseCreateRequest, recordNotice, roleFor } from "./issues.ts";
 import { toPublic, type Hub } from "./realtime.ts";
 import type { Store } from "./store.ts";
@@ -124,7 +125,7 @@ export function createIssueService(deps: IssueServiceDeps) {
       const result = await runPrecheck(
         before?.bytes ?? new Uint8Array(),
         upload.bytes,
-        issue.category,
+        { category: issue.category, detected: issue.detected },
         { capturedAt: upload.capturedAt },
         { now: clock, isKnownPhoto: (sha) => hasPhotoHash(store.backend, sha) },
       );
@@ -144,6 +145,22 @@ export function createIssueService(deps: IssueServiceDeps) {
         const next = await resolveStatus(loaded, clock(), deps.coldNightSince);
         await save(store, loaded, next);
         return next !== loaded;
+      });
+    },
+
+    /**
+     * Demo only (POST /api/demo/backdate/:id): moves every stored time on the
+     * record `hours` into the past, then re-resolves the status for now (a fix
+     * pending for 72 hours closes as not disputed), saves and publishes.
+     */
+    backdate(id: string, hours: number): Promise<IssueResponse> {
+      return locked(id, async () => {
+        const store = await deps.getStore();
+        const loaded = await load(store, id);
+        const now = clock();
+        const next = await resolveStatus(backdateIssue(loaded, hours), now, deps.coldNightSince);
+        await save(store, loaded, next);
+        return { issue: toPublic(next, now), role: "tenant" as const };
       });
     },
 
