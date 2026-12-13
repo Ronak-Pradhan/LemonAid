@@ -35,7 +35,7 @@ export function parts(fromIso: string, now: number) {
   return { d: Math.floor(secs / 86_400), h: Math.floor((secs % 86_400) / 3600), m: Math.floor((secs % 3600) / 60), s: secs % 60 };
 }
 
-const UNDER_MINUTE: Record<Lang, string> = { en: "under 1 min", es: "menos de 1 min", zh: "不到 1 分钟", hi: "1 मिनट से कम", bn: "1 মিনিটের কম" };
+const UNDER_MINUTE: Record<Lang, string> = { en: "under 1 min", es: "menos de 1 min", zh: "不到 1 分钟", hi: "1 मिनट से कम", bn: "1 মিনিটের কম", ur: "1 منٹ سے کم" };
 
 /**
  * "6 d 14 h", "3 h 12 min", "8 min": units spelled so "1m" can't be read as

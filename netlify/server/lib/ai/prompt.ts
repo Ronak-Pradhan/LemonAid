@@ -2,7 +2,7 @@
 import { CATEGORIES, type AnalyzeResponse, type DetectedIssue, type Severity } from "../../../../shared/contract.ts";
 
 const LANG_NAMES: Record<string, string> = {
-  en: "English", es: "Spanish", zh: "Chinese (Simplified)", hi: "Hindi", bn: "Bengali",
+  en: "English", es: "Spanish", zh: "Chinese (Simplified)", hi: "Hindi", bn: "Bengali", ur: "Urdu",
   ru: "Russian", ar: "Arabic", fr: "French", ht: "Haitian Creole", ko: "Korean", pt: "Portuguese",
 };
 

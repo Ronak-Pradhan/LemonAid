@@ -13,6 +13,7 @@ const LOCALES: Record<Lang, string> = {
   zh: "zh-CN",
   hi: "hi-IN",
   bn: "bn-BD-u-nu-latn",
+  ur: "ur-PK-u-nu-latn",
 };
 
 export function intlLocale(lang: string): string {

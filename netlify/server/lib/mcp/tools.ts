@@ -19,7 +19,7 @@ import type { Store } from "../store.ts";
 import { classifyText } from "./classify.ts";
 import { fetchPhoto, type FetchedPhoto } from "./fetchPhoto.ts";
 
-export const MCP_LANGS = ["en", "es", "zh", "hi", "bn"] as const;
+export const MCP_LANGS = ["en", "es", "zh", "hi", "bn", "ur"] as const;
 
 export type McpDeps = {
   service: IssueService;
@@ -190,7 +190,7 @@ export function createMcpServer(deps: McpDeps): McpServer {
         unit: z.string().trim().min(1).max(20).describe("Apartment number, e.g. '4B'."),
         problem: z.string().trim().min(3).max(1000).describe("What is wrong, in the resident's words (any language)."),
         category: z.enum(CATEGORIES).optional().describe("Only if the resident said exactly what kind of problem it is; otherwise LemonAid classifies it."),
-        lang: z.enum(MCP_LANGS).optional().describe("The resident's language for their screens: en, es, zh, hi or bn. Default en."),
+        lang: z.enum(MCP_LANGS).optional().describe("The resident's language for their screens: en, es, zh, hi, bn or ur. Default en."),
         photo_url: z.string().url().max(2000).optional().describe("Public https link to a photo of the problem (JPEG, PNG or WebP, 8 MB max)."),
       },
       annotations: { title: "File a repair", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

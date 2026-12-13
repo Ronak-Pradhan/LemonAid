@@ -28,6 +28,10 @@ export const STRINGS: Record<Lang, { verified: string; prototype: string }> = {
     verified: "অ্যাপ্ট {unit}-এর যাচাইকৃত বাসিন্দা নিশ্চিত করেছেন (Bilt লিজ)",
     prototype: "Bilt-এর একটি সুবিধার প্রোটোটাইপ: নমুনা লিজ তথ্য",
   },
+  ur: {
+    verified: "اپارٹمنٹ {unit} کے تصدیق شدہ رہائشی نے تصدیق کی (Bilt لیز)",
+    prototype: "Bilt کی ایک صلاحیت کا پروٹوٹائپ: نمونے کا لیز ڈیٹا",
+  },
 };
 
 export function VerifiedBadge({ resident, className }: { resident?: VerifiedResident; className?: string }) {

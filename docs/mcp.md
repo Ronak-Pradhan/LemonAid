@@ -26,7 +26,7 @@ Every tool acts for the resident.
 
 | Tool | Input | What it does |
 |---|---|---|
-| `file_repair` | `address`, `unit`, `problem` (the resident's words, any language), `category?`, `lang?` (`en`, `es`, `zh`, `hi`, `bn`), `photo_url?` | Opens a repair record. With a photo link, LemonAid's vision model reads the photo; otherwise Claude classifies the text (keyword match if the AI is down, marked estimated). Returns `issueId`, `tenantUrl`, `status`, `next_step`. |
+| `file_repair` | `address`, `unit`, `problem` (the resident's words, any language), `category?`, `lang?` (`en`, `es`, `zh`, `hi`, `bn`, `ur`), `photo_url?` | Opens a repair record. With a photo link, LemonAid's vision model reads the photo; otherwise Claude classifies the text (keyword match if the AI is down, marked estimated). Returns `issueId`, `tenantUrl`, `status`, `next_step`. |
 | `send_repair_notice` | `issueId` | Records that the resident sent the notice: the repair clock starts. Safe to repeat. Returns the clock state. |
 | `get_repair_status` | `issueId` | Status, clock, attempts, the latest after-photo check (pass or fail and why), what the resident can do next. Read-only. |
 | `confirm_fix` | `issueId`, `still_broken` | The resident's answer after a fix passed the photo check: `false` confirms and closes it, `true` opens the next attempt. Same rules as the screen. |

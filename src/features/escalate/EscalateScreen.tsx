@@ -129,7 +129,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             ))}
         </div>
         <h1 className="text-3xl font-extrabold sm:text-4xl">
-          {issue.address}, {t("apt")} {issue.unit}
+          <bdi>{issue.address}</bdi>, {t("apt")} <bdi>{issue.unit}</bdi>
         </h1>
       </header>
 

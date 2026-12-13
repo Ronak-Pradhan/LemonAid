@@ -2,6 +2,8 @@
 @import "@fontsource-variable/jost";
 @import "@fontsource-variable/cormorant-garamond";
 @import "@fontsource-variable/cormorant-garamond/wght-italic.css";
+@import "@fontsource/noto-nastaliq-urdu/arabic-400.css";
+@import "@fontsource/noto-nastaliq-urdu/arabic-700.css";
 
 /*
   LemonAid 2 tokens. One source of truth: Tailwind utilities (bg-paper, text-ink,
@@ -168,10 +170,22 @@ h1 {
   --font-display: "Cormorant Garamond Variable", "Kohinoor Bangla", "Bangla Sangam MN", "Nirmala UI", "Noto Serif Bengali", "Noto Sans Bengali", serif;
   --font-serif: var(--font-sans);
 }
-:is(:lang(zh), :lang(hi), :lang(bn)) :is(h1, h2, h3, [class*="tracking-"]) {
+:lang(ur) {
+  --font-sans: "Jost Variable", "Noto Nastaliq Urdu", "Urdu Typesetting", "Geeza Pro", "Segoe UI", "Noto Naskh Arabic", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Noto Nastaliq Urdu", "Urdu Typesetting", "Geeza Pro", "Noto Naskh Arabic", serif;
+  --font-serif: var(--font-sans);
+}
+/* Nastaliq letters sit high and low: give Urdu lines more room so nothing clips. */
+:lang(ur) body {
+  line-height: 1.9;
+}
+:lang(ur) :is(h1, h2, h3) {
+  line-height: 1.7;
+}
+:is(:lang(zh), :lang(hi), :lang(bn), :lang(ur)) :is(h1, h2, h3, [class*="tracking-"]) {
   letter-spacing: normal;
 }
-:is(:lang(zh), :lang(hi), :lang(bn)) :is(.italic, em) {
+:is(:lang(zh), :lang(hi), :lang(bn), :lang(ur)) :is(.italic, em) {
   font-style: normal;
 }
 :lang(zh) h1 {

@@ -31,7 +31,7 @@ type VisionVerdict = {
 };
 
 /** Languages the resident can pick (src/lib/i18n.tsx), named for the model. */
-const LANGUAGE_NAMES: Record<string, string> = { es: "Spanish", zh: "Simplified Chinese", hi: "Hindi", bn: "Bengali" };
+const LANGUAGE_NAMES: Record<string, string> = { es: "Spanish", zh: "Simplified Chinese", hi: "Hindi", bn: "Bengali", ur: "Urdu" };
 
 export const PRECHECK_SCHEMA = {
   type: "object",

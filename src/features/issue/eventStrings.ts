@@ -224,7 +224,50 @@ const bn: Dict = {
   "ev.step.failed": "রিভিউ ধাপের আগেই সেশন থেমে গেছে।",
 };
 
-export const eventDicts: Record<Lang, Dict> = { en, es, zh, hi, bn };
+const ur: Dict = {
+  "ev.who.tenant": "رہائشی",
+  "ev.who.landlord": "مالکِ مکان",
+  "ev.who.pro": "مستری",
+  "ev.who.system": "LemonAid",
+  "ev.created": "رہائشی نے اپارٹمنٹ {unit} کے لیے مرمت کا ریکارڈ کھولا: {problem}۔",
+  "ev.notice": "رہائشی نے مالکِ مکان کو مرمت کا خط بھیجا۔ مرمت کا ٹائمر اب شروع ہوتا ہے۔",
+  "ev.claimed": "مالکِ مکان نے مرمت قبول کی۔ کوشش {n} شروع ہوئی۔",
+  "ev.opened": "کوشش {n} شروع ہوئی۔",
+  "ev.photo.pass": "{who} نے کوشش {n} کے لیے بعد والی تصویر شامل کی۔ یہ تصویر کی جانچ میں پاس ہوئی{est}۔ ٹھیک ہو گیا، رہائشی کا جواب باقی ہے: ان کے پاس یہ کہنے کے لیے 72 گھنٹے ہیں کہ مسئلہ ابھی بھی ہے۔",
+  "ev.photo.fail": "{who} نے کوشش {n} کے لیے بعد والی تصویر شامل کی۔ یہ تصویر کی جانچ میں پاس نہیں ہوئی{est}۔",
+  "ev.photo.failWhy": "{who} نے کوشش {n} کے لیے بعد والی تصویر شامل کی۔ یہ تصویر کی جانچ میں پاس نہیں ہوئی{est}: {why}۔",
+  "ev.estimated": " (اندازہ: AI جانچ دستیاب نہیں تھی)",
+  "ev.sep": "؛ ",
+  "ev.failed.sameSpot": "اس میں وہ جگہ نظر نہیں آتی جو پہلے والی تصویر میں ہے",
+  "ev.failed.problemGone": "مسئلہ ابھی بھی نظر آ رہا ہے",
+  "ev.failed.notReused": "یہ تصویر پہلے استعمال ہو چکی ہے",
+  "ev.failed.fresh": "یہ پچھلے 10 منٹ میں نہیں لی گئی",
+  "ev.stillLeaking": "رہائشی کہتے ہیں کہ کوشش {n} کے بعد بھی مسئلہ موجود ہے۔ کوشش {next} شروع ہوئی۔",
+  "ev.confirmed": "رہائشی نے تصدیق کر دی۔ کوشش {n} سے ٹھیک ہوا۔",
+  "ev.confirmed.verified": "اپارٹمنٹ {unit} کے تصدیق شدہ رہائشی نے تصدیق کی (Bilt لیز)۔ کوشش {n} سے ٹھیک ہوا۔",
+  "ev.notDisputed": "72 گھنٹے بغیر اعتراض گزر گئے۔ کوشش {n} بغیر اعتراض بند ہوئی۔ رہائشی نے تصدیق نہیں کی۔",
+  "ev.notDisputed.heat": "72 گھنٹے اور کم از کم ایک رات 55°F یا اس سے کم پر بغیر اعتراض گزر گئی۔ کوشش {n} بغیر اعتراض بند ہوئی۔ رہائشی نے تصدیق نہیں کی۔",
+  "ev.proBooked": "مالکِ مکان نے Bilt کے ذریعے مستری بک کیا (پروٹوٹائپ)۔",
+  "ev.proBooked.name": "مالکِ مکان نے Bilt کے ذریعے مستری بک کیا (پروٹوٹائپ): {name}۔",
+  "ev.proBooked.license": "مالکِ مکان نے Bilt کے ذریعے مستری بک کیا (پروٹوٹائپ): {name}، لائسنس {license}۔",
+  "ev.item.space_heater": "ایک ہیٹر",
+  "ev.item.leak_tray": "ایک لیک ٹرے",
+  "ev.stopgapSent": "مالکِ مکان نے Bilt Checkout کے ذریعے {item} بھیجا۔ ادائیگی کلیئر ہونے کا انتظار ہے۔",
+  "ev.stopgapPaid": "{item} کی ادائیگی Bilt Checkout نے تصدیق کر دی۔",
+  "ev.stringReplay": "ڈیمو ری پلے شروع کیا۔",
+  "ev.stringLive": "لائیو مشقی سیشن شروع کیا۔",
+  "ev.step.started": "String نے اپنا براؤزر کھولا۔",
+  "ev.step.open": "مشقی فارم کھولا۔",
+  "ev.step.problem": "مسئلہ بھرا۔",
+  "ev.step.location": "جگہ کے طور پر اپارٹمنٹ چنا۔",
+  "ev.step.address": "عمارت کا پتہ بھرا۔",
+  "ev.step.apartment": "اپارٹمنٹ نمبر بھرا۔",
+  "ev.step.contact": "رابطہ تفصیلات کرایہ دار کے حوالے کیں۔",
+  "ev.step.review": "Review پر رک گیا۔ کچھ درج نہیں ہوا۔",
+  "ev.step.failed": "سیشن Review سے پہلے رک گیا۔",
+};
+
+export const eventDicts: Record<Lang, Dict> = { en, es, zh, hi, bn, ur };
 
 /** Template `key` in `lang` with {placeholders} filled; English if the language lacks it. */
 export function evText(lang: string, key: string, vars: Record<string, string | number> = {}): string {

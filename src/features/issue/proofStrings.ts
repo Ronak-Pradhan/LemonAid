@@ -64,7 +64,18 @@ const bn: Dict = {
   "proof.englishNote": "এই কাগজটি ইংরেজিতে রাখা হয়েছে, যাতে আপনি এটি HPD, আদালত বা আইনজীবীর কাছে দিতে পারেন।",
 };
 
-export const proofDicts: Record<Lang, Dict> = { en, es, zh, hi, bn };
+const ur: Dict = {
+  "proof.link": "ثبوت کا پیکج",
+  "proof.link.hint": "ہر کوشش کا پرنٹ کے لیے تیار ریکارڈ",
+  "proof.back": "مرمت کے ریکارڈ پر واپس جائیں",
+  "proof.print": "پرنٹ کریں یا PDF کے طور پر محفوظ کریں",
+  "proof.loading": "ثبوت کا پیکج تیار ہو رہا ہے",
+  "proof.notFound": "ہم یہ ثبوت کا پیکج نہیں کھول سکے",
+  "proof.notFound.body": "لنک چیک کریں۔ یہ مرمت کے ریکارڈ کا لنک ہے جس کے آخر میں /proof ہے۔",
+  "proof.englishNote": "یہ دستاویز انگریزی میں ہے تاکہ آپ اسے HPD، عدالت یا وکیل کو دے سکیں۔",
+};
+
+export const proofDicts: Record<Lang, Dict> = { en, es, zh, hi, bn, ur };
 
 export function useProofT() {
   const { lang, t } = useLang();

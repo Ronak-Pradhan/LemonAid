@@ -97,7 +97,7 @@ function IssueView({ issue, error, act }: Props) {
           </span>
         </div>
         <h1 className="text-3xl font-extrabold sm:text-4xl">
-          {issue.address}, {t("issue.apt")} {issue.unit}
+          <bdi>{issue.address}</bdi>, {t("issue.apt")} <bdi>{issue.unit}</bdi>
         </h1>
         <div className="max-w-2xl pt-4">
           <Progress issue={issue} />

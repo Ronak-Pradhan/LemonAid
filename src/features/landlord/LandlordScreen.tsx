@@ -118,7 +118,7 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
           {issue.demo && <Badge kind="demo" />}
         </div>
         <h1 className="text-3xl font-extrabold break-words sm:text-4xl">
-          {issue.address}, {t("issue.apt")} {issue.unit}
+          <bdi>{issue.address}</bdi>, {t("issue.apt")} <bdi>{issue.unit}</bdi>
         </h1>
         <p className="text-lg text-ink-2">{t("ll.lede")}</p>
       </header>

@@ -111,7 +111,7 @@ export function ProJob() {
           {problemOf(issue, lang, t)}
         </h1>
         <p className="flex items-center gap-2 text-lg text-ink-2">
-          <MapPin aria-hidden className="size-5 shrink-0" /> {issue.address},{" "}
+          <MapPin aria-hidden className="size-5 shrink-0" /> <bdi>{issue.address}</bdi>,{" "}
           {t("issue.apt")} {issue.unit}
         </p>
         <StatusPill status={issue.status} />

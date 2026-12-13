@@ -97,7 +97,7 @@ export function buildLetter(req: LetterRequest, now = new Date()): LetterRespons
 }
 
 /** Date locale per language; Western digits like the rest of the letter (same choice as src/lib/locale.ts). */
-const LETTER_LOCALES: Record<string, string> = { zh: "zh-CN", hi: "hi-IN", bn: "bn-BD-u-nu-latn" };
+const LETTER_LOCALES: Record<string, string> = { zh: "zh-CN", hi: "hi-IN", bn: "bn-BD-u-nu-latn", ur: "ur-PK-u-nu-latn" };
 
 /**
  * Tenant's copy in any other language: template sentences come from `translate` (cached, so no
