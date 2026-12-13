@@ -12,6 +12,7 @@ export type Lang = (typeof LANGS)[number]["code"];
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "hero3d.scroll": "Scroll to turn the building",
   "hero3d.hint": "Drag to spin. Tap a window.",
   "hero3d.close": "Close",
   "hero3d.picked": "Something wrong in this apartment? Start a repair record in a minute.",
@@ -249,6 +250,7 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "hero3d.scroll": "Desplázate para girar el edificio",
   "hero3d.hint": "Arrastra para girar. Toca una ventana.",
   "hero3d.close": "Cerrar",
   "hero3d.picked": "¿Algo anda mal en este apartamento? Empieza un registro de reparación en un minuto.",
