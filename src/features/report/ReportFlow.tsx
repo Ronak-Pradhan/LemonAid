@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { ArrowRight, Camera, Check, Copy, ExternalLink, FileText, ImageUp, Link2, Mail, MessageSquare, Send, TriangleAlert } from "lucide-react";
+import { ArrowRight, Camera, Check, Copy, ExternalLink, FileText, ImageUp, Link2, Mail, Send, TriangleAlert } from "lucide-react";
 import type {
   AnalyzeResponse,
   CreateIssueRequest,
@@ -41,7 +41,7 @@ export function ReportFlow() {
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [rights, setRights] = useState<RightsResponse | null>(null);
   const [letter, setLetter] = useState<LetterResponse | null>(null);
-  // How the landlord hears about it: an email from the tenant's own mail app, or a link they share.
+  // How the landlord hears about it: an email from the tenant's own mail app, or a link they copy.
   const [how, setHow] = useState<"email" | "link">("email");
   const [landlordEmail, setLandlordEmail] = useState("");
   const [sent, setSent] = useState<{ id: string; url: string } | null>(null);
@@ -332,8 +332,9 @@ export function ReportFlow() {
 
 /**
  * After the record exists: email the landlord from the tenant's own mail app
- * (letter plus link), or share the link by text or copy when there is no
+ * (letter plus link), or copy the link when there is no
  * email address or the email bounced.
+ * Copying opens nothing; the tenant sends it however they like.
  */
 function SendPanel({ sent, email, subject, letter, onDone }: { sent: { id: string; url: string }; email: string | null; subject: string; letter: string; onDone: () => void }) {
   const { t } = useLang();
@@ -341,7 +342,6 @@ function SendPanel({ sent, email, subject, letter, onDone }: { sent: { id: strin
   const [showLink, setShowLink] = useState(!email);
   const body = `${letter}\n\n${t("report.mail.link")} ${sent.url}`;
   const mailto = email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : "";
-  const sms = `sms:?&body=${encodeURIComponent(`${t("report.share.text")} ${sent.url}`)}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(sent.url);
@@ -349,17 +349,6 @@ function SendPanel({ sent, email, subject, letter, onDone }: { sent: { id: strin
     } catch {
       setCopied(false);
     }
-  };
-  const share = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: subject, text: t("report.share.text"), url: sent.url });
-        return;
-      } catch {
-        /* closed the share sheet */
-      }
-    }
-    location.href = sms;
   };
   const big = "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 text-lg font-bold";
   return (
@@ -390,9 +379,6 @@ function SendPanel({ sent, email, subject, letter, onDone }: { sent: { id: strin
               {t(copied ? "report.share.copied" : "report.share.copy")}
             </Button>
           </div>
-          <button type="button" onClick={share} className={cx(big, "border-2 border-info bg-sheet text-info")}>
-            <MessageSquare aria-hidden className="size-5" /> {t("report.share.send")}
-          </button>
         </div>
       )}
       <Button size="lg" block icon={<ArrowRight aria-hidden className="size-5" />} onClick={onDone}>
