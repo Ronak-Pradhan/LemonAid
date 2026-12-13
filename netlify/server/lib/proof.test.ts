@@ -162,4 +162,24 @@ describe("proof package", () => {
     expect(p.checks[0]).toEqual({ label: "Same spot as the before photo", ok: false });
     expect(proof.result.tone).not.toBe("ok");
   });
+  it("leaves the 311 practice run out: no steps, one line only if the resident escalated", () => {
+    const steps = [
+      ev("2026-12-13T15:00:00.000Z", "system", "string.started", "Started the live practice session."),
+      ev("2026-12-13T15:01:00.000Z", "system", "string.step", "Filled in the building address."),
+    ];
+    const review = { ...ev("2026-12-13T15:02:00.000Z", "system", "string.step", "Stopped at Review. Nothing was submitted."), params: { step: "review" } };
+
+    const practiced = buildProofPackage(twoAttempts({ events: [...twoAttempts().events, ...steps] }), NOW);
+    expect(practiced.timeline).toHaveLength(10);
+    expect(JSON.stringify(practiced)).not.toMatch(/practice|building address|311/i);
+
+    const escalated = buildProofPackage(
+      twoAttempts({ status: "escalated", escalation: { runId: "r1", stoppedAt: "review" }, events: [...twoAttempts().events, ...steps, review] }),
+      NOW,
+    );
+    const prep = escalated.timeline.filter((e) => /311/.test(e.text));
+    expect(prep).toEqual([{ at: expect.objectContaining({ iso: review.at }), actor: expect.any(String), text: "Resident prepared a 311 complaint" }]);
+    expect(JSON.stringify(escalated)).not.toMatch(/practice|building address|Review/);
+    expect(escalated.result.label).toBe("Resident prepared a 311 complaint");
+  });
 });

@@ -37,6 +37,27 @@ async function start() {
 }
 
 describe("issues routes", () => {
+  it("keeps the resident's 311 practice run off the landlord and pro links", async () => {
+    const { base, store } = await start();
+    const created = await fetch(`${base}/issues`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ address: "1 Demo St", unit: "2A", lang: "en", detected: [], beforePhotoUrl: "/api/photos/b" }),
+    });
+    const c = (await created.json()) as CreateIssueResponse;
+    const saved = (await store.getIssue(c.issue.id))!;
+    const step = { at: new Date().toISOString(), actor: "system" as const, kind: "string.step", text: "Filled in the building address.", params: { step: "address" } };
+    await store.putIssue({ ...saved, escalation: { runId: "r1" }, events: [...saved.events, step] });
+
+    const view = async (q: string) => ((await (await fetch(`${base}/issues/${c.issue.id}${q}`)).json()) as IssueResponse).issue;
+    expect((await view("")).events.some((e) => e.kind === "string.step")).toBe(true);
+    for (const link of [c.landlordUrl, c.proUrl]) {
+      const issue = await view(`?t=${link.split("?t=")[1]}`);
+      expect(issue.events.some((e) => e.kind.startsWith("string."))).toBe(false);
+      expect(issue.escalation).toBeUndefined();
+    }
+  });
+
   it("runs create, claim, after-photo over HTTP without leaking tokens", async () => {
     const { base, store } = await start();
     const created = await fetch(`${base}/issues`, {

@@ -1,12 +1,26 @@
 import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
-import type { IssueSocketMessage, PublicIssue, RepairIssue } from "../../../shared/contract.ts";
+import type { IssueSocketMessage, PublicIssue, RepairIssue, Role } from "../../../shared/contract.ts";
 import { clockState } from "./clock.ts";
+import { roleFor } from "./issues.ts";
+import { forRole } from "./roleView.ts";
 
-/** Strips the secret tokens before anything leaves the server and adds the repair clock (T10). */
-export function toPublic(issue: RepairIssue, now: Date = new Date()): PublicIssue {
-  const { landlordToken: _l, proToken: _p, ...rest } = issue;
-  return { ...rest, clock: clockState(issue, now) };
+/**
+ * What leaves the server for one role: the secret tokens stripped, the resident's
+ * private 311 prep removed for the landlord and pro (roleView.ts), plus the repair clock (T10).
+ */
+export function toPublic(issue: RepairIssue, now: Date = new Date(), role: Role = "tenant"): PublicIssue {
+  const { landlordToken: _l, proToken: _p, ...rest } = forRole(issue, role);
+  return { ...rest, clock: clockState(forRole(issue, role), now) };
+}
+
+/** The role a socket's link token gives; a token that matches nothing gets the most limited view. */
+function socketRole(issue: RepairIssue, token: string | null): Role {
+  try {
+    return roleFor(issue, token ?? undefined);
+  } catch {
+    return "pro";
+  }
 }
 
 /**
@@ -16,18 +30,22 @@ export function toPublic(issue: RepairIssue, now: Date = new Date()): PublicIssu
  */
 export function createHub() {
   const rooms = new Map<string, Set<WebSocket>>();
+  /** The link token each socket connected with (?t=), so it gets its role's view. */
+  const tokens = new WeakMap<WebSocket, string | null>();
   let wss: WebSocketServer | undefined;
 
   return {
     attach(server: Server) {
       wss = new WebSocketServer({ server, path: "/ws" });
       wss.on("connection", (ws, req) => {
-        const id = new URL(req.url ?? "", "http://x").searchParams.get("issue");
+        const query = new URL(req.url ?? "", "http://x").searchParams;
+        const id = query.get("issue");
         if (!id) {
           ws.close(1008, "issue id required");
           return;
         }
         const room = rooms.get(id) ?? new Set();
+        tokens.set(ws, query.get("t"));
         room.add(ws);
         rooms.set(id, room);
         ws.on("close", () => {
@@ -37,10 +55,15 @@ export function createHub() {
       });
     },
     publish(issue: RepairIssue) {
-      const msg: IssueSocketMessage = { type: "issue.updated", issue: toPublic(issue) };
-      const data = JSON.stringify(msg);
+      const data = new Map<Role, string>();
       for (const ws of rooms.get(issue.id) ?? []) {
-        if (ws.readyState === ws.OPEN) ws.send(data);
+        if (ws.readyState !== ws.OPEN) continue;
+        const role = socketRole(issue, tokens.get(ws) ?? null);
+        if (!data.has(role)) {
+          const msg: IssueSocketMessage = { type: "issue.updated", issue: toPublic(issue, new Date(), role) };
+          data.set(role, JSON.stringify(msg));
+        }
+        ws.send(data.get(role)!);
       }
     },
     /** Close every socket (shutdown or tests); clients reconnect on 1012. */
