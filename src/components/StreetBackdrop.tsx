@@ -1,5 +1,5 @@
 /*
-  Backdrop for /report and /address: thin blue line drawings of NYC walk-up
+  Backdrop on every page: thin blue line drawings of NYC walk-up
   fire escapes at both edges. Decorative only (aria-hidden, no clicks) and
   fainter on small screens, where it sits behind the content.
 */

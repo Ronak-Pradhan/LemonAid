@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { Camera, ExternalLink, FileText, ImageUp, Send, TriangleAlert } from "lucide-react";
+import { ArrowRight, Camera, Check, Copy, ExternalLink, FileText, ImageUp, Link2, Mail, MessageSquare, Send, TriangleAlert } from "lucide-react";
 import type {
   AnalyzeResponse,
   CreateIssueRequest,
@@ -41,6 +41,11 @@ export function ReportFlow() {
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [rights, setRights] = useState<RightsResponse | null>(null);
   const [letter, setLetter] = useState<LetterResponse | null>(null);
+  // How the landlord hears about it: an email from the tenant's own mail app, or a link they share.
+  const [how, setHow] = useState<"email" | "link">("email");
+  const [landlordEmail, setLandlordEmail] = useState("");
+  const [sent, setSent] = useState<{ id: string; url: string } | null>(null);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(landlordEmail.trim());
   const [address, setAddress] = useState("");
   const [unit, setUnit] = useState("");
   const [rent, setRent] = useState("");
@@ -122,7 +127,7 @@ export function ReportFlow() {
       const created = await api<CreateIssueResponse>("/api/issues", { method: "POST", json: body });
       await api(`/api/issues/${created.issue.id}/notice`, { method: "POST", json: {} });
       sessionStorage.setItem(`landlordUrl:${created.issue.id}`, created.landlordUrl);
-      navigate(`/issue/${created.issue.id}`);
+      setSent({ id: created.issue.id, url: new URL(created.landlordUrl, location.origin).href });
     });
 
   const errorFor = (at: string) =>
@@ -268,14 +273,131 @@ export function ReportFlow() {
 
       {letter && (
         <Step n={4} title={t("report.step.send")}>
-          <p>{t("report.send.body")}</p>
-          <Button size="lg" block icon={<Send aria-hidden className="size-5" />} loading={busy === "send"} onClick={send}>
-            {busy === "send" ? t("report.sending") : t("report.send")}
-          </Button>
-          {errorFor("send")}
+          {!sent ? (
+            <>
+              <p>{t("report.send.body")}</p>
+              <div role="radiogroup" aria-label={t("report.how")} className="grid gap-2 sm:grid-cols-2">
+                {(["email", "link"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={how === k}
+                    onClick={() => setHow(k)}
+                    className={cx(
+                      "flex min-h-14 items-center gap-3 rounded-[var(--radius-control)] border-2 px-4 text-left font-semibold",
+                      how === k ? "border-info bg-info-tint text-ink" : "border-rule bg-sheet text-ink-2 hover:border-rule-strong",
+                    )}
+                  >
+                    {k === "email" ? <Mail aria-hidden className="size-5 shrink-0" /> : <Link2 aria-hidden className="size-5 shrink-0" />}
+                    {t(k === "email" ? "report.how.email" : "report.how.link")}
+                  </button>
+                ))}
+              </div>
+              {how === "email" && (
+                <label className={label}>
+                  {t("report.email")}
+                  <input
+                    className={field}
+                    type="email"
+                    inputMode="email"
+                    autoComplete="off"
+                    placeholder="landlord@example.com"
+                    value={landlordEmail}
+                    onChange={(e) => setLandlordEmail(e.target.value)}
+                  />
+                  <span className="mt-1 block text-sm font-normal text-ink-2">{t("report.email.hint")}</span>
+                </label>
+              )}
+              <Button size="lg" block icon={<Send aria-hidden className="size-5" />} disabled={how === "email" && !emailOk} loading={busy === "send"} onClick={send}>
+                {busy === "send" ? t("report.sending") : t("report.send")}
+              </Button>
+              {errorFor("send")}
+            </>
+          ) : (
+            <SendPanel
+              sent={sent}
+              email={how === "email" ? landlordEmail.trim() : null}
+              subject={t("report.mail.subject").replace("{address}", address.trim()).replace("{unit}", unit.trim())}
+              letter={letter.letter_en}
+              onDone={() => navigate(`/issue/${sent.id}`)}
+            />
+          )}
         </Step>
       )}
 
+    </div>
+  );
+}
+
+/**
+ * After the record exists: email the landlord from the tenant's own mail app
+ * (letter plus link), or share the link by text or copy when there is no
+ * email address or the email bounced.
+ */
+function SendPanel({ sent, email, subject, letter, onDone }: { sent: { id: string; url: string }; email: string | null; subject: string; letter: string; onDone: () => void }) {
+  const { t } = useLang();
+  const [copied, setCopied] = useState(false);
+  const [showLink, setShowLink] = useState(!email);
+  const body = `${letter}\n\n${t("report.mail.link")} ${sent.url}`;
+  const mailto = email ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : "";
+  const sms = `sms:?&body=${encodeURIComponent(`${t("report.share.text")} ${sent.url}`)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(sent.url);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: subject, text: t("report.share.text"), url: sent.url });
+        return;
+      } catch {
+        /* closed the share sheet */
+      }
+    }
+    location.href = sms;
+  };
+  const big = "inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 text-lg font-bold";
+  return (
+    <div className="space-y-4">
+      <p className="flex items-center gap-2 font-semibold text-ok">
+        <Check aria-hidden className="size-5" /> {t("report.sent.saved")}
+      </p>
+      {email && (
+        <div className="space-y-3 rounded-[var(--radius-surface)] border border-rule bg-paper p-4">
+          <p>{t("report.mail.ready").replace("{email}", email)}</p>
+          <a href={mailto} className={cx(big, "bg-info text-white")}>
+            <Mail aria-hidden className="size-5" /> {t("report.mail.open")}
+          </a>
+          <p className="text-sm text-ink-2">{t("report.mail.hint")}</p>
+          {!showLink && (
+            <button type="button" onClick={() => setShowLink(true)} className="min-h-11 font-semibold text-info underline underline-offset-4">
+              {t("report.mail.bounced")}
+            </button>
+          )}
+        </div>
+      )}
+      {showLink && (
+        <div className="space-y-3 rounded-[var(--radius-surface)] border border-rule bg-paper p-4">
+          <p>{t("report.share.body")}</p>
+          <div className="flex gap-2">
+            <input readOnly aria-label={t("report.share.label")} value={sent.url} onFocus={(e) => e.target.select()} className="min-h-12 min-w-0 flex-1 rounded-[var(--radius-control)] border border-rule bg-sheet px-3 text-sm" />
+            <Button variant="secondary" icon={copied ? <Check aria-hidden className="size-5" /> : <Copy aria-hidden className="size-5" />} onClick={copy}>
+              {t(copied ? "report.share.copied" : "report.share.copy")}
+            </Button>
+          </div>
+          <button type="button" onClick={share} className={cx(big, "border-2 border-info bg-sheet text-info")}>
+            <MessageSquare aria-hidden className="size-5" /> {t("report.share.send")}
+          </button>
+        </div>
+      )}
+      <Button size="lg" block icon={<ArrowRight aria-hidden className="size-5" />} onClick={onDone}>
+        {t("report.sent.open")}
+      </Button>
     </div>
   );
 }
