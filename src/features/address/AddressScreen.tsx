@@ -6,15 +6,17 @@ import { ApiFailure, api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { CityRecordsCard, QuotesCard, RentCard, RepairSpeedCard, RunLog, ScamCard } from "./cards/AddressCards.tsx";
 import { Flyover3D, GOOGLE_KEY } from "./Flyover3D.tsx";
-import { FlyoverMapLibre, hasWebGL } from "./FlyoverMapLibre.tsx";
+import { DOT_STOPS, FlyoverMapLibre, hasWebGL } from "./FlyoverMapLibre.tsx";
 import { prettyAddress } from "./format.ts";
 import { geocode, looksLikeUrl } from "./geocode.ts";
 import { useReducedMotion } from "./useReducedMotion.ts";
 import type { AddressReport, Target } from "./types.ts";
 
 const CARDS = [RepairSpeedCard, ScamCard, CityRecordsCard, RentCard, QuotesCard];
-const CARD_GAP_MS = 650;
+const CARD_GAP_MS = 450;
 const EXAMPLE = "260 Ocean Parkway, Brooklyn";
+/** Stable empty list, so the map does not reset its dots on every render. */
+const NO_DOTS: AddressReport["nearbyViolations"] = [];
 
 type Renderer = "google" | "maplibre" | "flat";
 
@@ -76,7 +78,8 @@ export function AddressScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Cards slide in one by one once the camera has landed (or right away for flat maps and reduced motion).
+  // Cards slide in one by one as soon as the report arrives, while the camera is still flying
+  // (all at once for flat maps and reduced motion).
   const go = !!report;
   useEffect(() => {
     if (!go || reduced) return;
@@ -89,10 +92,9 @@ export function AddressScreen() {
     return () => clearInterval(id);
   }, [go, reduced]);
 
-  const visible =
-    go && (reduced || !landed || renderer === "flat")
-      ? CARDS.length
-      : shown;
+  const visible = go && (reduced || renderer === "flat") ? CARDS.length : shown;
+  // The dots are on the 3D maps only; the legend shows once they have dropped in.
+  const legend = !!report && report.nearbyViolations.length > 0 && renderer !== "flat" && landed;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -102,7 +104,7 @@ export function AddressScreen() {
 
   const flyover = {
     target,
-    violations: report?.nearbyViolations ?? [],
+    violations: report?.nearbyViolations ?? NO_DOTS,
     reducedMotion: reduced,
     onLanded: () => setLanded(true),
     onFail: () => setRenderer((r) => (r === "google" ? "maplibre" : "flat")),
@@ -145,7 +147,8 @@ export function AddressScreen() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-        <div className="relative h-[52dvh] min-h-80 overflow-hidden rounded-[var(--radius-surface)] border border-rule bg-[#dfe5ec] lg:sticky lg:top-6 lg:h-[calc(100dvh-8rem)] lg:max-h-[720px]">
+        {/* Sticky from 1024px: the map stays in view while the cards column scrolls past it. */}
+        <div className="relative h-[52dvh] min-h-80 overflow-hidden rounded-[var(--radius-surface)] border border-rule bg-paper lg:sticky lg:top-6 lg:h-[calc(100dvh-8rem)] lg:max-h-[720px]">
           {renderer === "google" && <Flyover3D {...flyover} />}
           {renderer === "maplibre" && <FlyoverMapLibre {...flyover} />}
           {renderer === "flat" && target && (
@@ -160,19 +163,11 @@ export function AddressScreen() {
               <p className="flex max-w-full items-start gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-2 font-semibold shadow-sm">
                 <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" /> <span className="min-w-0 break-words">{prettyAddress(target.label)}</span>
               </p>
-              {report && report.nearbyViolations.length > 0 && (
-                <p className="hidden items-center gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-1.5 text-sm shadow-sm sm:flex">
-                  <span aria-hidden className="size-3 shrink-0 rounded-full bg-alert" /> {t("addr.legend")}
-                </p>
-              )}
+              {legend && <MapLegend sized={renderer === "maplibre"} className="hidden rounded-[var(--radius-control)] bg-sheet/95 px-3 py-2 shadow-sm motion-safe:animate-[card-in_420ms_var(--ease-out)] sm:grid" />}
             </div>
           )}
         </div>
-        {report && report.nearbyViolations.length > 0 && (
-          <p className="-mt-2 flex items-center gap-2 text-sm text-ink-2 sm:hidden">
-            <span aria-hidden className="size-3 shrink-0 rounded-full bg-alert" /> {t("addr.legend")}
-          </p>
-        )}
+        {legend && <MapLegend sized={renderer === "maplibre"} className="-mt-2 grid text-ink-2 sm:hidden" />}
 
         <section aria-live="polite" aria-label={t("addr.results")} className="space-y-4">
           {loading && !report && <SkeletonLines lines={5} label={t("addr.loading")} />}
@@ -188,6 +183,42 @@ export function AddressScreen() {
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Explains the map marks: the searched building in blue, and red dots sized by open violations. */
+function MapLegend({ sized, className }: { sized: boolean; className: string }) {
+  const { t } = useLang();
+  const dot = (px: number) => (
+    <span aria-hidden className="block shrink-0 rounded-full border-2 border-white bg-alert/90 shadow-sm" style={{ width: px * 2, height: px * 2 }} />
+  );
+  // Swatches sit in one fixed column so both labels start on the same line.
+  const swatch = "flex w-14 shrink-0 items-center";
+  return (
+    <div className={`gap-1.5 text-sm ${className}`}>
+      {sized && (
+        <p className="flex items-center gap-2">
+          <span className={`${swatch} justify-center`}>
+            <span aria-hidden className="size-3.5 rounded-[3px] bg-info" />
+          </span>
+          {t("addr.legend.target")}
+        </p>
+      )}
+      <p className="flex items-center gap-2">
+        <span className={`${swatch} ${sized ? "justify-between" : "justify-center"}`}>
+          {sized ? (
+            // The map's own size stops for 1, 5 and 15 open violations.
+            DOT_STOPS.slice(0, 3).map(([open, px]) => <span key={open}>{dot(px)}</span>)
+          ) : (
+            dot(6)
+          )}
+        </span>
+        <span>
+          {t("addr.legend")}
+          {sized && <span className="block text-ink-2">{t("addr.legend.size")}</span>}
+        </span>
+      </p>
     </div>
   );
 }

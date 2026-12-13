@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Building2, Camera, Search } from "lucide-react";
+import { BadgeCheck, Building2, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
 import { Card } from "../../components/ui/index.ts";
 import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
 import { hasWebGL3D } from "./webgl.ts";
@@ -9,10 +9,19 @@ const BuildingBackdrop = lazy(() => import("./BuildingBackdrop.tsx").then((m) =>
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
+/**
+ * A live seeded repair record (tenant view) visitors can open from the hero.
+ * Set VITE_EXAMPLE_RECORD at build time: an app path ("/issue/<id>") or a full URL.
+ * Unset: the link is hidden. The record itself carries the "Demo data" badge.
+ */
+const EXAMPLE_RECORD = ((import.meta.env.VITE_EXAMPLE_RECORD as string | undefined) ?? "").trim();
+
 /*
   Home: a light page with one white and blue walk-up fixed behind everything;
   it turns as you scroll. The hero holds the two actions; the "1 in 3" band
-  says why; "How it works" explains both flows without repeating the buttons.
+  says why; "How it works" explains both flows without repeating the buttons;
+  then the other side of the repair (landlords and pros) and a quiet line of
+  sources and tools.
 */
 export function Home() {
   const { t } = useLang();
@@ -57,7 +66,84 @@ export function Home() {
           <AddressCard />
         </div>
       </section>
+
+      <OtherSide />
+      <Credits />
     </div>
+  );
+}
+
+const SIDE = [
+  { key: "claim", Icon: Link2 },
+  { key: "clock", Icon: Timer },
+  { key: "photo", Icon: BadgeCheck },
+  { key: "proof", Icon: Printer },
+] as const;
+
+/** The two-sided story: what the landlord and the pro get from the tenant's link. */
+function OtherSide() {
+  const { t } = useLang();
+  return (
+    <section aria-labelledby="side-title" className="grid gap-6 rounded-[var(--radius-surface)] border border-rule/80 bg-sheet p-6 shadow-card sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-10">
+      <div className="lg:pt-1">
+        <h2 id="side-title" className="text-3xl font-semibold sm:text-4xl">
+          {t("home.side.title")}
+        </h2>
+        <p className="mt-3 max-w-[40ch] text-lg text-ink-2">{t("home.side.lede")}</p>
+      </div>
+      <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        {SIDE.map(({ key, Icon }) => (
+          <li key={key} className="grid grid-cols-[2.75rem_1fr] items-start gap-x-4">
+            <span className="grid size-11 place-items-center rounded-full bg-info-tint text-info">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span>
+              <span className="block text-lg font-bold">{t(`home.side.${key}.title`)}</span>
+              <span className="mt-1 block text-ink-2">{t(`home.side.${key}.body`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Where the numbers come from and what it is built with: plain text, no logos. */
+function Credits() {
+  const { t } = useLang();
+  return (
+    <dl className="flex flex-col gap-x-12 gap-y-3 text-ink-2 sm:flex-row sm:flex-wrap">
+      <div className="sm:flex sm:flex-wrap sm:gap-x-2">
+        <dt className="font-semibold text-ink">{t("home.cred.data")}</dt>
+        <dd>{t("home.cred.sources")}</dd>
+      </div>
+      <div className="sm:flex sm:flex-wrap sm:gap-x-2">
+        <dt className="font-semibold text-ink">{t("home.cred.built")}</dt>
+        <dd>{t("home.cred.tools")}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Opens the live example record. App paths stay in the app; full URLs are plain links. */
+function ExampleLink() {
+  const { t } = useLang();
+  if (!EXAMPLE_RECORD) return null;
+  const cls =
+    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-info/40 underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-info";
+  const body = (
+    <>
+      <FileText aria-hidden className="size-5 shrink-0 text-info" /> {t("home.example")}
+    </>
+  );
+  return EXAMPLE_RECORD.startsWith("/") ? (
+    <Link to={EXAMPLE_RECORD} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <a href={EXAMPLE_RECORD} className={cls}>
+      {body}
+    </a>
   );
 }
 
@@ -66,17 +152,18 @@ function Hero() {
   const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
   return (
     <section className="relative -mt-6 flex flex-col items-center pt-8 text-center sm:-mt-10 sm:min-h-[calc(100dvh-4.25rem)] sm:pt-14">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-3xl sm:h-[min(44rem,88%)] rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.96),rgba(244,246,249,0.85)_55%,rgba(244,246,249,0))]" />
+      {/* Paper wash behind the words; the walk-up still reads around and below them. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-4xl rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.97),rgba(244,246,249,0.92)_58%,rgba(244,246,249,0))] sm:h-[min(40rem,78%)]" />
       <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
         <span>
           {t("home.eyebrow2")} <LangWord />
         </span>
       </p>
-      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance sm:text-7xl lg:text-[5.5rem]">
+      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance [text-shadow:0_0_2px_var(--color-paper),0_0_14px_var(--color-paper),0_0_32px_rgba(244,246,249,0.9)] sm:text-7xl lg:text-[5.5rem]">
         <span className="text-info italic">{t("home.title.a")}</span> {t("home.title.b")}
       </h1>
-      <p className="mt-5 max-w-[44ch] text-lg text-ink-2 sm:text-xl">{t("home.lede2")}</p>
+      <p className="mt-5 max-w-[44ch] text-lg text-ink-2 [text-shadow:0_0_2px_var(--color-paper),0_0_12px_var(--color-paper)] sm:text-xl">{t("home.lede2")}</p>
       <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link
           to="/report"
@@ -91,6 +178,7 @@ function Hero() {
           <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
         </Link>
       </div>
+      <ExampleLink />
       {gl ? (
         <Suspense fallback={<div aria-hidden className="h-[17.5rem] sm:hidden" />}>
           <BuildingBackdrop />
