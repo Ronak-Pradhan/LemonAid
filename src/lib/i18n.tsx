@@ -12,6 +12,15 @@ export type Lang = (typeof LANGS)[number]["code"];
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "hero3d.hint": "Drag to spin. Tap a window.",
+  "hero3d.close": "Close",
+  "hero3d.picked": "Something wrong in this apartment? Start a repair record in a minute.",
+  "hero3d.pin.4B": "Leak, day 6, attempt 2",
+  "hero3d.pin.6A": "No heat, class C",
+  "hero3d.pin.2C": "Fixed, confirmed by resident",
+  "home.play.kicker": "One record, three screens",
+  "home.play.title": "Everyone sees the same clock.",
+  "home.play.body": "The tenant, the landlord and the pro all open the same live record. Switch views and press the buttons to play it through.",
   "home.eyebrow2": "Free for NYC tenants. Works in",
   "play.viewAs": "See the same record as",
   "play.role.tenant": "Tenant",
@@ -239,6 +248,15 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "hero3d.hint": "Arrastra para girar. Toca una ventana.",
+  "hero3d.close": "Cerrar",
+  "hero3d.picked": "¿Algo anda mal en este apartamento? Empieza un registro de reparación en un minuto.",
+  "hero3d.pin.4B": "Fuga, día 6, intento 2",
+  "hero3d.pin.6A": "Sin calefacción, clase C",
+  "hero3d.pin.2C": "Arreglado, confirmado",
+  "home.play.kicker": "Un registro, tres pantallas",
+  "home.play.title": "Todos ven el mismo reloj.",
+  "home.play.body": "El inquilino, el dueño y el técnico abren el mismo registro en vivo. Cambia de vista y presiona los botones para probarlo.",
   "home.eyebrow2": "Gratis para inquilinos de NYC. Funciona en",
   "play.viewAs": "Mira el mismo registro como",
   "play.role.tenant": "Inquilino",

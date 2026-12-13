@@ -7,7 +7,7 @@ import { AppRoutes } from "./routes.tsx";
 export function App() {
   const t = useT();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:text-white">
         {t("common.skip")}
       </a>
