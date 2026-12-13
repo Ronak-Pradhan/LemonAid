@@ -7,6 +7,9 @@ import * as THREE from "three";
   it one full turn and lifts the camera from street level to the roof line.
   Details: fire escape, stoop, shopfronts, cornice, water tower, street.
   Drawn in code; no model files.
+  On phones it is a block in the hero under the buttons (it scrolls with the
+  page) instead of a fixed backdrop, so the hero reads as one composed block
+  at any text length. Reduced motion: it stands still.
 */
 
 const COLS = 4;
@@ -270,16 +273,45 @@ export function BuildingBackdrop() {
     let cur = progress();
     let target = cur;
     let narrow = false;
-    // The camera never moves, so the building stays centred on screen.
-    // Scroll only turns it; after the first screen it fades back a little.
+    // The camera never moves while you scroll, so the building stays put on screen.
+    // Scroll only turns it (not under reduced motion); after the first screen it fades back a little.
+    const REST = -0.55;
     const place = (p: number) => {
-      bldg.rotation.y = -0.55 + p * Math.PI * 2;
+      bldg.rotation.y = REST + (reduced ? 0 : p * Math.PI * 2);
       const e = Math.min(1, scrollY / (innerHeight * 0.8));
       el.style.opacity = String(1 - e * e * (3 - 2 * e) * 0.5);
     };
-    const aim = () => {
+    const corner = new THREE.Vector3();
+    /** Top and bottom of the building on screen, in px, at its resting angle. */
+    const span = (h: number) => {
+      const turn = bldg.rotation.y;
+      bldg.rotation.y = REST;
+      bldg.updateMatrixWorld(true);
+      camera.updateMatrixWorld();
+      const b = new THREE.Box3().setFromObject(bldg);
+      bldg.rotation.y = turn;
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera);
+        const y = ((1 - corner.y) / 2) * h;
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      return { top, bottom };
+    };
+    const aim = (h: number) => {
+      camera.clearViewOffset();
       camera.position.set(0, 11.5, narrow ? 60 : 50);
       camera.lookAt(0, 9.5, 0);
+      if (!narrow) return;
+      // Phones: the canvas is its own block under the buttons; fill it, feet on the bottom edge.
+      const s0 = span(h);
+      const scale = (h - 16) / (s0.bottom - s0.top);
+      camera.position.set(0, 11.5, 60 / scale);
+      camera.lookAt(0, 9.5, 0);
+      const s1 = span(h);
+      camera.setViewOffset(el.clientWidth, h, 0, s1.bottom - (h - 8), el.clientWidth, h);
     };
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -288,7 +320,7 @@ export function BuildingBackdrop() {
       narrow = w < 640;
       camera.fov = narrow ? 36 : 30;
       camera.updateProjectionMatrix();
-      aim();
+      aim(h);
       place(cur);
       renderer.render(scene, camera);
     };
@@ -333,5 +365,11 @@ export function BuildingBackdrop() {
     };
   }, []);
 
-  return <div ref={host} aria-hidden className="pointer-events-none fixed inset-0 -z-10" />;
+  return (
+    <div
+      ref={host}
+      aria-hidden
+      className="pointer-events-none relative mt-2 h-[17rem] w-full max-sm:max-w-sm sm:fixed sm:inset-0 sm:-z-10 sm:mt-0 sm:h-auto sm:max-w-none"
+    />
+  );
 }

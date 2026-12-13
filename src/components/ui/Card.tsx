@@ -2,14 +2,14 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "./cx";
 
 /*
-  Card = a record block. Flat sheet with a rule, no drop shadow.
+  Card = a record block. White sheet, thin rule, very soft shadow (--shadow-card).
   tone="record" adds the left ink rule used for official records (city data, the letter).
 */
 type Tone = "plain" | "record" | "ok" | "wait" | "alert";
 
 const tones: Record<Tone, string> = {
-  plain: "border border-rule bg-sheet",
-  record: "border border-rule border-l-4 border-l-ink bg-sheet",
+  plain: "border border-rule/80 bg-sheet shadow-card",
+  record: "border border-rule/80 border-l-4 border-l-ink bg-sheet shadow-card",
   ok: "border border-ok/40 bg-ok-tint",
   wait: "border border-wait/40 bg-wait-tint",
   alert: "border border-alert/40 bg-alert-tint",

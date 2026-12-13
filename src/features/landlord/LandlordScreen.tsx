@@ -319,7 +319,7 @@ function PhotoButton({ busy, again, onChange }: { busy: boolean; again: boolean;
   return (
     <label
       className={cx(
-        "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] bg-ink px-6 text-lg font-semibold text-white",
+        "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-button)] bg-ink px-6 text-lg font-semibold text-white",
         "transition-colors duration-150 hover:bg-[#22325a] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
         busy && "pointer-events-none opacity-55",
       )}

@@ -23,7 +23,7 @@ If they disagree, this brief wins, then `frontend-design`.
 
 | Screen | Route | Its one job | The moment that must land |
 |---|---|---|---|
-| Home | `/` | Send people to the right flow in one tap | "Something's wrong at home" vs "Thinking of renting here" |
+| Home | `/` | Send people to the right flow in one tap | The two hero buttons over the 3D walk-up, then "1 in 3" |
 | Report | `/report` | Photo in; problems, rights, letter out | Problems found on the photo, then the letter in two languages |
 | Repair record (tenant) | `/issue/:id` | Show where the repair stands and the one next action | The clock, then "Still leaking" or "Confirm fixed" |
 | Landlord | `/l/:id` | Claim it and fix it | Clock and exposure (same number the tenant sees), book a pro, send a stopgap |
@@ -34,15 +34,20 @@ If they disagree, this brief wins, then `frontend-design`.
 
 ## Direction
 
-- **Palette** (tokens in `src/styles/tokens.css`; components never use raw hex):
+- **Palette: blue and white** (tokens in `src/styles/tokens.css`; components never use raw hex):
   - cool paper `#F4F6F9`, white sheet, ink navy `#14213D`, secondary ink `#3D4A63`, rule `#C9D1DE`;
-  - **lemon `#FFD84D`**: the brand, used as a highlighter band behind the one key number on a screen, and the main button on dark blocks;
+  - **blue `#1D4ED8`** (`info`) carries the brand on light screens: the italic half of the home title, the main home button, the "1 in 3" band, the 3D walk-up;
+  - **lemon `#FFD84D`**: one moment per screen at most (the clock digits on the dark clock board, the camera badge on home, the highlighter behind a key number);
   - status: ok `#1E7A4C`, wait `#8A4B00`, alert `#B42318`, info `#1D4ED8`, each with a pale tint. Status colour is information, not decoration.
-- **Type:** Public Sans for the whole app, tabular figures (`tabular` utility) for every time and money value. Source Serif 4 only inside the letter and the proof package, so they read like paper you could print.
-- **Spend the boldness in one place per screen:** the `Figure` component (big tabular number on the lemon band). On the repair record it is the clock. On home it is "1 in 3". Never two Figures with the highlighter on one screen.
-- **Records look like records:** `Card tone="record"` has an ink rule on the left. Use it for city data, the letter and proof. No drop shadows anywhere.
-- **Radii carry hierarchy:** 10px controls, 14px surfaces, full pill only for status.
-- **Avoid the generic kit:** identical rounded cards with grey shadows, gradient washes, ALL-CAPS eyebrow labels, `->` on buttons, emoji icons (use `lucide-react`), cream background with a terracotta accent.
+- **Type:** Cormorant Garamond (`--font-display`) for page titles (h1) only, weight 600, italic in blue for the first phrase on home. Jost (`--font-sans`) for everything else, including the letter and the proof package. Tabular figures (`tabular` utility) for every time and money value.
+- **Spend the boldness in one place per screen:** on the repair record it is the clock board; on home it is the "1 in 3" band. Never two bold blocks on one screen.
+- **Cards:** white sheet, thin rule (`border-rule/80`) and a very soft ink-tinted shadow (`shadow-card`). `Card tone="record"` adds an ink rule on the left for city data, the letter and proof. No 2px black borders on cards.
+- **Buttons:** pills (`--radius-button`), with a slight press (`active:scale-[0.98]`). Disabled buttons use a pale fill and muted text, never a dark block. Button-like links use the same radius.
+- **Radii carry hierarchy:** 10px inputs and tiles, 14px surfaces, full pill for buttons and status.
+- **Home backdrop:** a white and blue three.js walk-up (`src/features/home/BuildingBackdrop.tsx`, lazy loaded, no model files). From 640px it is fixed behind the page and turns as you scroll; on phones it is a block under the hero buttons. Reduced motion: it stands still. No sample records on home.
+- **Street art:** fire escape line art on `/report` and `/address` (`src/components/StreetBackdrop.tsx`).
+- **Avoid the generic kit:** heavy grey shadows, gradient washes, ALL-CAPS labels (the Passed / Rejected rubber stamps are the one exception), arrows on buttons or links, emoji icons (use `lucide-react`), cream background with a terracotta accent.
+- **Language names in running text** follow the reader's language: lowercase in Spanish ("en español", "en inglés"); names in their own script stay native (中文, हिन्दी, বাংলা).
 - **Don't recreate NYC, HPD, 311, Bilt or Whop branding.** Sponsor UI that is theirs (Bilt Checkout, Whop embedded checkout) is shown as theirs, inside our frame.
 
 ## Labels the plan requires
@@ -81,10 +86,10 @@ If they disagree, this brief wins, then `frontend-design`.
 
 ## T8 additions (wow pass)
 
-- **Clock board:** the repair clock is a dark ink panel with lemon tabular digits (days, hours, min, sec) that tick every second. It is the one bold element on the record. Units are always spelled out ("6 d 14 h", "3 h 12 min").
+- **Clock board:** the repair clock is a dark ink panel with lemon tabular digits (days, hours, min, sec) that tick every second, every cell two digits ("06", "14"), labels in sentence case. It is the one bold element on the record. In running text units are spelled out ("6 d 14 h", "3 h 12 min").
 - **Stamps:** proof of repair uses a rubber stamp (Passed in ok green, Rejected in alert red, -6deg) on the after photo. It lands with `stamp-in` once; reduced motion shows it at rest.
 - **Before and after** photos sit side by side at 4:3, `object-cover`, labeled on the photo.
 - **Progress tracker** under the record title: letter sent, repair claimed, photo checked, you confirm.
 - **Meter:** day 0 shows the daily rate, never "$0 - $0". After that the range counts up once.
-- **Home hero** shows a live example record (labeled "Example") on one raised surface with a soft shadow and lemon glow. That is the only drop shadow in the app.
+- **Home** has no example record: hero (title, two buttons, 3D walk-up), the "1 in 3" band, then "How it works" (repair steps, and the address search that goes straight to results).
 - Motion: transform and opacity only, `rise-in` / `card-in` / `stamp-in`, one or two moments per screen, all off under reduced motion.

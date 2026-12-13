@@ -36,9 +36,13 @@
   --font-serif: "Jost Variable", system-ui, sans-serif; /* letters use the body face too */
 
   /* Radii: hierarchy, not one radius for everything */
-  --radius-control: 10px;  /* buttons, inputs */
+  --radius-control: 10px;  /* inputs, tiles */
   --radius-surface: 14px;  /* sheets and record blocks */
-  --radius-pill: 999px;    /* status pills only */
+  --radius-pill: 999px;    /* status pills */
+  --radius-button: 999px;  /* buttons and button-like links */
+
+  /* Cards: a thin rule plus a very soft ink-tinted shadow */
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.04), 0 8px 24px rgba(20, 33, 61, 0.05);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

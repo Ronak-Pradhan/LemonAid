@@ -1,30 +1,26 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Building2, Camera, Hand, Search } from "lucide-react";
-import { LANGS, useLang } from "../../lib/i18n.tsx";
+import { Link, useNavigate } from "react-router";
+import { Building2, Camera, Search } from "lucide-react";
+import { Card } from "../../components/ui/index.ts";
+import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
 import { hasWebGL3D } from "./webgl.ts";
 
 const BuildingBackdrop = lazy(() => import("./BuildingBackdrop.tsx").then((m) => ({ default: m.BuildingBackdrop })));
-const Building3D = lazy(() => import("./Building3D.tsx").then((m) => ({ default: m.Building3D })));
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
 /*
-  Home. Iteration 2 (default): a light page with one white and blue walk-up
-  fixed behind everything; it turns as you scroll. Iteration 1 (the night
-  scene you can spin and click) stays available at /?hero=night.
+  Home: a light page with one white and blue walk-up fixed behind everything;
+  it turns as you scroll. The hero holds the two actions; the "1 in 3" band
+  says why; "How it works" explains both flows without repeating the buttons.
 */
 export function Home() {
   const { t } = useLang();
-  const [params] = useSearchParams();
-  const night = params.get("hero") === "night";
-  const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
   return (
-    <div className="space-y-16 sm:space-y-24">
-      {night ? <NightHero gl={gl} /> : <LightHero gl={gl} />}
+    <div className="space-y-10 sm:space-y-20">
+      <Hero />
 
-
-      <section className={`relative overflow-hidden rounded-[24px] px-6 py-10 sm:px-10 sm:py-14 ${night ? "bg-lemon text-ink" : "bg-info text-white"}`}>
+      <section className="relative overflow-hidden rounded-[24px] bg-info px-6 py-10 text-white sm:px-10 sm:py-14">
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
           <p className="tabular text-7xl leading-none font-extrabold sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
           <div>
@@ -37,40 +33,44 @@ export function Home() {
         </div>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <Link
-          to="/report"
-          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6 transition-transform hover:-translate-y-0.5"
-        >
-          <span className="grid size-12 place-items-center rounded-full bg-lemon">
-            <Camera aria-hidden className="size-6" />
-          </span>
-          <span className="text-2xl font-bold">{t("home.report.title")}</span>
-          <span className="text-ink-2">{t("home.report.body")}</span>
-          <span className="inline-flex items-center gap-1 font-bold">
-            {t("home.report.cta")} <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </Link>
-        <AddressCard />
+      <section aria-labelledby="how-title" className="space-y-5">
+        <h2 id="how-title" className="text-3xl font-semibold sm:text-4xl">
+          {t("home.how")}
+        </h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card as="div" className="grid content-start gap-3 p-6 sm:p-7">
+            <span className="grid size-12 place-items-center rounded-full bg-lemon">
+              <Camera aria-hidden className="size-6" />
+            </span>
+            <h3 className="text-2xl font-bold">{t("home.report.title")}</h3>
+            <ol className="grid gap-3">
+              {(["home.steps.photo", "home.steps.letter", "home.steps.confirm"] as const).map((k, i) => (
+                <li key={k} className="grid grid-cols-[1.75rem_1fr] items-start gap-3 text-ink-2">
+                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-info-tint text-sm font-bold text-info">
+                    {i + 1}
+                  </span>
+                  <span>{t(k)}</span>
+                </li>
+              ))}
+            </ol>
+          </Card>
+          <AddressCard />
+        </div>
       </section>
     </div>
   );
 }
 
-function LightHero({ gl }: { gl: boolean }) {
+function Hero() {
   const { t } = useLang();
+  const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
   return (
-    <section className="relative -mt-6 flex min-h-[calc(100dvh-4.25rem)] flex-col items-center pt-8 text-center sm:-mt-10 sm:pt-14">
-      {gl ? (
-        <Suspense fallback={null}>
-          <BuildingBackdrop />
-        </Suspense>
-      ) : null}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-3xl rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.96),rgba(244,246,249,0.85)_55%,rgba(244,246,249,0))]" />
+    <section className="relative -mt-6 flex flex-col items-center pt-8 text-center sm:-mt-10 sm:min-h-[calc(100dvh-4.25rem)] sm:pt-14">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-3xl sm:h-[min(44rem,88%)] rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.96),rgba(244,246,249,0.85)_55%,rgba(244,246,249,0))]" />
       <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
         <span>
-          {t("home.eyebrow2")} <LangWord tone="text-info" />
+          {t("home.eyebrow2")} <LangWord />
         </span>
       </p>
       <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance sm:text-7xl lg:text-[5.5rem]">
@@ -80,99 +80,59 @@ function LightHero({ gl }: { gl: boolean }) {
       <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link
           to="/report"
-          className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-info px-6 text-lg font-bold text-white shadow-[0_10px_30px_-10px_rgba(29,78,216,0.7)] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-info px-7 text-lg font-bold whitespace-nowrap text-white shadow-[0_10px_30px_-10px_rgba(29,78,216,0.7)] transition-[background-color,transform] duration-150 hover:bg-[#1a45c2] active:scale-[0.98]"
         >
           <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
-          <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
         </Link>
         <Link
           to="/address"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-info/30 bg-white/80 px-6 text-lg font-bold text-info backdrop-blur transition-transform hover:-translate-y-0.5 active:translate-y-0"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-info/30 bg-white/85 px-7 text-lg font-bold whitespace-nowrap text-info backdrop-blur transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
         >
           <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
         </Link>
       </div>
-      <div className="mt-auto h-6" />
+      {gl ? (
+        <Suspense fallback={<div aria-hidden className="h-[17.5rem] sm:hidden" />}>
+          <BuildingBackdrop />
+        </Suspense>
+      ) : null}
     </section>
   );
 }
 
-function NightHero({ gl }: { gl: boolean }) {
-  const { t } = useLang();
-  return (
-    <section className="relative -mt-6 ml-[calc(50%-50vw)] w-screen overflow-hidden bg-ink text-white sm:-mt-10">
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_60%,rgba(255,216,77,0.16),transparent_55%),radial-gradient(ellipse_at_10%_0%,rgba(122,162,255,0.18),transparent_50%)]" />
-      <div className="relative mx-auto grid lg:min-h-[calc(100dvh-4.25rem)] max-w-6xl px-4 sm:px-6 lg:flex lg:items-center">
-        <div className="pointer-events-none relative z-10 pt-10 pb-2 sm:pt-14 lg:max-w-[34rem] lg:self-center lg:py-20">
-          <p className="pointer-events-auto inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-white/20 bg-white/5 px-3 py-1.5 text-sm font-semibold text-white/85 backdrop-blur">
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#4ade80]" />
-            <span>
-              {t("home.eyebrow2")} <LangWord />
-            </span>
-          </p>
-          <h1 className="mt-5 text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
-            <span className="text-lemon">{t("home.title.a")}</span> {t("home.title.b")}
-          </h1>
-          <p className="mt-5 max-w-[42ch] text-lg text-white/80 sm:text-xl">{t("home.lede2")}</p>
-          <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/report"
-              className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-lemon px-6 text-lg font-bold text-ink transition-transform hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
-              <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/address"
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-white/70 px-6 text-lg font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-0"
-            >
-              <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
-            </Link>
-          </div>
-        </div>
-      </div>
-      <div className="relative h-[440px] sm:h-[520px] lg:absolute lg:inset-0 lg:h-auto">
-        {gl ? (
-          <Suspense fallback={null}>
-            <Building3D />
-          </Suspense>
-        ) : null}
-        <p className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[var(--radius-pill)] bg-white/10 px-3 py-1.5 text-sm whitespace-nowrap text-white/85 backdrop-blur lg:left-auto lg:right-6 lg:translate-x-0">
-          <Hand aria-hidden className="size-4" /> {t("hero3d.hint")}
-        </p>
-      </div>
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[5] hidden w-[58%] bg-gradient-to-r from-ink via-ink/85 to-transparent lg:block" />
-      <ul className="sr-only">
-        <li>{t("issue.apt")} 4B: {t("hero3d.pin.4B")}</li>
-        <li>{t("issue.apt")} 6A: {t("hero3d.pin.6A")}</li>
-        <li>{t("issue.apt")} 2C: {t("hero3d.pin.2C")}</li>
-      </ul>
-    </section>
-  );
-}
+/**
+ * Language names in running text. Latin-script names follow the reader's language
+ * ("en español" in Spanish, lowercase); other scripts show the native name.
+ */
+const LANG_IN: Partial<Record<Lang, Partial<Record<Lang, string>>>> = {
+  es: { en: "inglés", es: "español" },
+};
 
-/** "Free for NYC tenants. Works in" + a language name that changes every 2.6 s. Screen readers get the full list once. */
-function LangWord({ tone = "text-lemon" }: { tone?: string }) {
+/** "Free. Rights and letters in" + a language name that changes every 2.6 s. Screen readers get the full list once. */
+function LangWord() {
+  const { lang } = useLang();
   const [i, setI] = useState(0);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = setInterval(() => setI((n) => (n + 1) % LANGS.length), 2600);
     return () => clearInterval(id);
   }, []);
+  const name = (l: (typeof LANGS)[number]) => LANG_IN[lang]?.[l.code] ?? l.native;
   const l = LANGS[i];
+  const localized = LANG_IN[lang]?.[l.code];
   return (
     <>
-      <span className="sr-only">{LANGS.map((x) => x.native).join(", ")}</span>
+      <span className="sr-only">{LANGS.map(name).join(", ")}</span>
       <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
-        <span key={l.code} lang={l.code} className={`animate-[word-in_380ms_var(--ease-out)_both] font-bold ${tone}`}>
-          {l.native}
+        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-info">
+          {name(l)}
         </span>
       </span>
     </>
   );
 }
 
-const EXAMPLES = ["260 Ocean Parkway, Brooklyn", "1520 Sedgwick Ave, Bronx", "45-15 44th St, Queens", "190 Orchard St, Manhattan"];
+const EXAMPLES = ["260 Ocean Pkwy, Brooklyn", "1520 Sedgwick Ave, Bronx", "45-15 44th St, Queens", "190 Orchard St, Manhattan"];
 
 /** Typewriter placeholder that cycles real NYC addresses; stays still under reduced motion. */
 function useTypedPlaceholder(list: string[]) {
@@ -220,13 +180,13 @@ function AddressCard() {
     navigate(`/address?q=${encodeURIComponent(v)}`);
   };
   return (
-    <div className="grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6">
+    <Card as="div" className="grid content-start gap-3 p-6 sm:p-7">
       <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
         <Building2 aria-hidden className="size-6" />
       </span>
-      <h2 className="text-2xl font-bold">{t("home.address.title")}</h2>
+      <h3 className="text-2xl font-bold">{t("home.address.title")}</h3>
       <p className="text-ink-2">{t("home.address.body")}</p>
-      <form role="search" onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-[var(--radius-pill)] border-2 border-rule-strong bg-paper p-1.5 pl-4 focus-within:border-ink">
+      <form role="search" onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-[var(--radius-pill)] border border-rule-strong bg-paper p-1.5 pl-4 focus-within:border-ink">
         <label className="min-w-0 flex-1">
           <span className="sr-only">{t("addr.input")}</span>
           <input
@@ -237,10 +197,10 @@ function AddressCard() {
             className="block min-h-11 w-full bg-transparent text-base placeholder:text-ink-2/70 focus:outline-none"
           />
         </label>
-        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-transform hover:scale-105 active:scale-95">
+        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-transform duration-150 hover:bg-[#22325a] active:scale-95">
           <Search aria-hidden className="size-5" />
         </button>
       </form>
-    </div>
+    </Card>
   );
 }
