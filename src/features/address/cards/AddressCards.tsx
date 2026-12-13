@@ -16,11 +16,11 @@ function Source({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function RepairSpeedCard({ r }: { r: AddressReport }) {
   const { t } = useLang();
   const s = r.repairSpeed;
   return (
-    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <Badge kind="demo" />}>
+    <Card tone="record" title={t("addr.speed.title")} action={s.demo && <Badge kind="demo" />}>
       {s.confirmedRepairs > 0 ? (
         <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={`${t("addr.speed.caption")} ${s.confirmedRepairs} ${t("addr.speed.repairs")}`} />
       ) : (
@@ -30,12 +30,12 @@ export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }
   );
 }
 
-export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function ScamCard({ r }: { r: AddressReport }) {
   const { t } = useLang();
   const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
   const flags = reusedPhotoUrls.length > 0 || listerMatchesDeedOwner === false;
   return (
-    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
+    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")}>
       {!flags && (
         <p className="flex items-start gap-2">
           <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" /> {listerMatchesDeedOwner === null
@@ -69,12 +69,12 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   );
 }
 
-export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function CityRecordsCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   const cats = [...r.city.categories].sort((a, b) => b.city.complaints_2y - a.city.complaints_2y).slice(0, 4);
   const open = r.city.categories.reduce((n, c) => n + c.city.open_violations, 0);
   return (
-    <Card tone="record" title={t("addr.city.title")} action={demo && <Badge kind="demo" />}>
+    <Card tone="record" title={t("addr.city.title")}>
       {cats.length === 0 ? (
         <p>{t("addr.city.none")}</p>
       ) : (
@@ -108,10 +108,10 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
   );
 }
 
-export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function RentCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   return (
-    <Card title={t("addr.rent.title")} action={demo && <Badge kind="demo" />}>
+    <Card title={t("addr.rent.title")}>
       {r.rent && r.rent.sampleSize < 5 && (
         <p className="mb-2 text-sm text-ink-2">
           Limited sample. This is not a reliable neighborhood rent estimate.
@@ -150,10 +150,10 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   );
 }
 
-export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function QuotesCard({ r }: { r: AddressReport }) {
   const { t } = useLang();
   return (
-    <Card title={t("addr.quotes.title")} action={demo && <Badge kind="demo" />}>
+    <Card title={t("addr.quotes.title")}>
       {r.quotes.length === 0 ? (
         <p className="text-ink-2">{t("addr.quotes.none")}</p>
       ) : (

@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { ArrowRight, Building2, Camera, ArrowDown, Hand, KeyRound, Search } from "lucide-react";
+import { ArrowRight, Building2, Camera, Hand, Search } from "lucide-react";
 import { LANGS, useLang } from "../../lib/i18n.tsx";
-import { PlayDemo } from "./PlayDemo.tsx";
 import { hasWebGL3D } from "./webgl.ts";
 
 const BuildingBackdrop = lazy(() => import("./BuildingBackdrop.tsx").then((m) => ({ default: m.BuildingBackdrop })));
@@ -24,18 +23,6 @@ export function Home() {
     <div className="space-y-16 sm:space-y-24">
       {night ? <NightHero gl={gl} /> : <LightHero gl={gl} />}
 
-      <section className="grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
-        <div>
-          <p className="text-sm font-bold tracking-wider text-ink-2 uppercase">{t("home.play.kicker")}</p>
-          <h2 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">{t("home.play.title")}</h2>
-          <p className="mt-4 max-w-[46ch] text-lg text-ink-2">{t("home.play.body")}</p>
-          <p className="mt-5 flex items-start gap-2 text-ink-2">
-            <KeyRound aria-hidden className="mt-0.5 size-5 shrink-0" />
-            {t("home.landlord")}
-          </p>
-        </div>
-        <PlayDemo />
-      </section>
 
       <section className={`relative overflow-hidden rounded-[24px] px-6 py-10 sm:px-10 sm:py-14 ${night ? "bg-lemon text-ink" : "bg-info text-white"}`}>
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
@@ -86,8 +73,8 @@ function LightHero({ gl }: { gl: boolean }) {
           {t("home.eyebrow2")} <LangWord tone="text-info" />
         </span>
       </p>
-      <h1 className="mt-5 max-w-[16ch] text-5xl leading-[1.02] font-extrabold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-        <span className="text-info">{t("home.title.a")}</span> {t("home.title.b")}
+      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance sm:text-7xl lg:text-[5.5rem]">
+        <span className="text-info italic">{t("home.title.a")}</span> {t("home.title.b")}
       </h1>
       <p className="mt-5 max-w-[44ch] text-lg text-ink-2 sm:text-xl">{t("home.lede2")}</p>
       <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
@@ -105,9 +92,7 @@ function LightHero({ gl }: { gl: boolean }) {
           <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
         </Link>
       </div>
-      <p className="mt-auto mb-6 inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-white/85 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
-        <ArrowDown aria-hidden className="size-4 animate-bounce motion-reduce:animate-none" /> {t("hero3d.scroll")}
-      </p>
+      <div className="mt-auto h-6" />
     </section>
   );
 }

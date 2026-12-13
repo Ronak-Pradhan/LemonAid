@@ -1,5 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/jost";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 @import "@fontsource-variable/source-serif-4";
 
 /*
@@ -30,7 +32,8 @@
   --color-info-tint: #e4ebfc;
 
   /* Type */
-  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-sans: "Jost Variable", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", Georgia, serif; /* h1, h2 */
   --font-serif: "Source Serif 4 Variable", Georgia, serif;
 
   /* Radii: hierarchy, not one radius for everything */
@@ -60,6 +63,13 @@
     line-height: 1.15;
     letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+  /* Display serif for page titles and section heads; h3 and below stay Jost. */
+  h1, h2 {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.02;
   }
   p {
     text-wrap: pretty;
