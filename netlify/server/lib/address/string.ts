@@ -24,12 +24,18 @@ async function request(endpoint: "search" | "fetch", payload: object, signal: Ab
     }, body: JSON.stringify(payload),
   });
   const status = Number(response.headers.get("x-status-code") ?? 200);
-  if (!response.ok || status < 200 || status >= 300) throw new Error("String source unavailable");
+  if (!response.ok || status < 200 || status >= 300) {
+    console.warn("[String]", endpoint, {
+      httpStatus: response.status,
+      upstreamStatus: status
+    });
+    throw new Error("String source unavailable");
+  }
   return response;
 }
 
 async function extract(url: string, properties: Record<string, object>, signal: AbortSignal) {
-  const response = await request("fetch", { url, jsonSchema: {
+  const response = await request("fetch", { url, format: "json", jsonSchema: {
     type: "object", properties, required: Object.keys(properties),
   } }, signal);
   const data = await response.json();
