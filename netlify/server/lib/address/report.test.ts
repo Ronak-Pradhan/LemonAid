@@ -28,7 +28,7 @@ it("returns partial data within 31 seconds including time spent resolving the ad
   expect(lookupBuilding).toHaveBeenCalledWith(building.address);
   expect(buildingHistory).toHaveBeenCalledWith(building.bbl);
   expect(report.city).toEqual({ building, categories: [], timeline: [] });
-  expect(report.repairSpeed).toMatchObject({ confirmedRepairs: 5, demo: true });
+  expect(report.repairSpeed).toEqual({ medianDays: 0, confirmedRepairs: 0, demo: false });
   expect(report.nearbyViolations).toEqual([{ lat: 40.8666, lon: -73.8939, open: 3 }]);
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "Building history", ok: false }));
 });
@@ -49,7 +49,18 @@ it("resolves a listing and keeps independently sourced rent, review, deed and Ti
   vi.stubEnv("STRING_API_KEY", "test");
   vi.stubEnv("MOCK_STRING", "0");
   vi.mocked(lookupBuilding).mockResolvedValue(building);
-  vi.mocked(buildingHistory).mockResolvedValue({ timeline: [], categories: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async (input: string, init: RequestInit) => {
     const url = new URL(input);
     if (url.hostname === "request.usestring.ai") {
@@ -86,16 +97,27 @@ it("handles an unreadable String source without inventing rents or reviews", asy
   vi.mocked(lookupBuilding).mockResolvedValue({
     bbl: "1000000001", address: "123 Demo St, New York, NY 10001", borough: "Manhattan", lat: 40.75, lon: -73.99,
   });
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async (raw: string) => raw.includes("usestring.ai")
     ? Response.json({ extracted: false, data: "Page unavailable" })
     : Response.json([])));
   const report = await addressReport("123 Demo St");
   expect(report.rent).toBeNull();
   expect(report.quotes).toEqual([]);
-  // No confirmed repairs in the store and no seed for this BBL: the labeled default seed.
-  expect(report.repairSpeed).toMatchObject({ demo: true });
-  expect(report.repairSpeed.medianDays).toBeGreaterThan(0);
+  // No confirmed repairs: return unavailable statistics instead of seeded values.
+  expect(report.repairSpeed).toMatchObject({ confirmedRepairs: 0, demo: false });
+  expect(report.repairSpeed.medianDays).toBe(0);
   expect(report.scamFlags.listerMatchesDeedOwner).toBeNull();
   expect(report.runLog.filter(row => !row.ok).map(row => row.site).sort()).toEqual(expect.arrayContaining(["Realtor.com asking rents", "openigloo reviews"]));
   expect(report.discussions).toEqual([]);
@@ -106,13 +128,24 @@ it("without a String key, rent and quotes replay demo data and the run log says 
   vi.stubEnv("MOCK_STRING", "1");
   const building = { bbl: "1010327501", address: "350 WEST 42 STREET, New York, NY 10036", borough: "Manhattan", lat: 40.758, lon: -73.992 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
   const report = await addressReport("350 W 42nd St, New York, NY");
   expect(report.rent).toMatchObject({ medianUsd: 4350, sampleSize: 48 });
   expect(report.quotes).toHaveLength(1);
   expect(report.quotes[0]).toMatchObject({ site: "reddit.com", sourceUrl: expect.stringContaining("reddit.com/r/AskNYC") });
-  expect(report.repairSpeed).toEqual({ medianDays: 6, confirmedRepairs: 23, demo: true });
+  expect(report.repairSpeed).toEqual({ medianDays: 0, confirmedRepairs: 0, demo: false });
   const demoSites = report.runLog.filter(row => row.site.endsWith(" - demo data")).map(row => row.site).sort();
   expect(demoSites).toEqual(["Asking rents (String) - demo data", "Tenant quotes (String) - demo data"]);
   // Each row carries a stable code (localized on the client) and a demo flag.
@@ -124,7 +157,18 @@ it("without a String key, rent and quotes replay demo data and the run log says 
 it("a building with no recorded quotes gets none, even in demo mode", async () => {
   vi.stubEnv("MOCK_STRING", "1");
   vi.mocked(lookupBuilding).mockResolvedValue({ bbl: "1000000001", address: "123 Demo St, New York, NY 10001", borough: "Manhattan", lat: 40.75, lon: -73.99 });
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
   const report = await addressReport("123 Demo St");
   expect(report.quotes).toEqual([]);
@@ -135,7 +179,18 @@ it("the demo listing runs the real ACRIS deed check and flags reused photos", as
   vi.stubEnv("MOCK_STRING", "1");
   const building = { bbl: "3053570005", address: "260 OCEAN PARKWAY, Brooklyn, NY 11218", borough: "Brooklyn", lat: 40.64, lon: -73.97 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async (input: string) => {
     const url = new URL(input);
     if (url.pathname.includes("8h5j-fqxa")) return Response.json([{ document_id: "FT_3740001452174" }]);
@@ -155,7 +210,18 @@ it("with String live, the demo listing still replays (labeled) and runs the real
   vi.stubEnv("MOCK_STRING", "0");
   const building = { bbl: "3053570005", address: "260 OCEAN PARKWAY, Brooklyn, NY 11218", borough: "Brooklyn", lat: 40.64, lon: -73.97 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   const fetchMock = vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(input);
     if (url.hostname === "request.usestring.ai") {
@@ -183,7 +249,18 @@ it("with String live, an unreadable listing falls back to the address in its URL
   vi.stubEnv("MOCK_STRING", "0");
   const building = { bbl: "3053570005", address: "260 OCEAN PARKWAY, Brooklyn, NY 11218", borough: "Brooklyn", lat: 40.64, lon: -73.97 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
-  vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+  vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
   vi.stubGlobal("fetch", vi.fn(async (input: string) => new URL(input).hostname === "request.usestring.ai"
     ? new Response("upstream 404", { status: 502 })
     : Response.json([])));
@@ -217,7 +294,18 @@ it("repair speed comes from resident-confirmed repairs in the store when there a
   try {
     vi.stubEnv("MOCK_STRING", "1");
     vi.mocked(lookupBuilding).mockResolvedValue({ bbl: "1000000001", address: "123 Demo St", borough: "Manhattan", lat: 40.75, lon: -73.99 });
-    vi.mocked(buildingHistory).mockResolvedValue({ categories: [], timeline: [] });
+    vi.mocked(buildingHistory).mockResolvedValue({
+    categories: [],
+    timeline: [],
+    cityRepairStats: {
+      complaints: null,
+      violations: null,
+      openViolations: 0,
+      closedViolations: 0,
+      periodYears: 2,
+      categories: []
+    }
+  });
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
     const report = await addressReport("123 Demo St");
     expect(report.repairSpeed).toEqual({ medianDays: 5, confirmedRepairs: 2, demo: false });
