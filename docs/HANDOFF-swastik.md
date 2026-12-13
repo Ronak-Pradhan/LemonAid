@@ -24,6 +24,9 @@ To open it from another device on the same Wi-Fi (PowerShell):
 4. Decide on `/?hero=night`: its pinned apartment cards are hardcoded examples. Delete `Building3D.tsx` and `NightHero` if we want no sample data at all.
 5. `/address`: switch the local `AddressReport` type (`src/features/address/types.ts`) to the server's shape in `netlify/server/lib/address/report.ts`, via `shared/contract.ts`.
 
+## Check before merging
+- Main still keeps a local `/issue/demo` record (updated in PR 40). This branch removes it, as Swastik asked for no demo data. If the video script opens `/issue/demo`, use a real record instead (`scripts/seed-demo.mjs`) or restore `src/features/report/demo.ts`.
+
 ## Small leftovers
 - Unused strings in `src/lib/i18n.tsx`: `play.*`, `home.play.*`, `addr.demo`.
 - `DESIGN.md` still describes the old fonts and palette.

@@ -126,7 +126,7 @@ export function createIssueService(deps: IssueServiceDeps) {
         before?.bytes ?? new Uint8Array(),
         upload.bytes,
         { category: issue.category, detected: issue.detected },
-        { capturedAt: upload.capturedAt },
+        { capturedAt: upload.capturedAt, lang: issue.lang },
         { now: clock, isKnownPhoto: (sha) => hasPhotoHash(store.backend, sha) },
       );
       const saved = await store.putPhoto(upload.bytes, upload.contentType);

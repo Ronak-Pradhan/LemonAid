@@ -77,7 +77,10 @@ function IssueView({ issue, error, act }: Props) {
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
   const landlordUrl = sessionStorage.getItem(`landlordUrl:${issue.id}`);
   const stillKey = issue.category === "mold_leak" || issue.category === "plumbing" ? "issue.still" : "issue.stillGeneric";
-  const nextKey = issue.status === "fixed_pending" ? "fixed" : issue.status;
+  const rejected = issue.status === "claimed" && current?.precheck && !current.precheck.pass;
+  const nextKey = issue.status === "fixed_pending" ? "fixed" : rejected ? "rejected" : issue.status;
+  // Escalated records (and closed ones that went to 311 first) link back to the prepared review.
+  const show311 = issue.status === "escalated" || (closed && !!issue.escalation);
 
   return (
     <div className="space-y-6">
@@ -132,6 +135,14 @@ function IssueView({ issue, error, act }: Props) {
                 <p className="text-sm text-ink-2">{t("issue.file311.hint")}</p>
               </div>
             )}
+            {show311 && (
+              <Link
+                to={`/escalate/${issue.id}`}
+                className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-5 font-semibold hover:bg-paper"
+              >
+                <Landmark aria-hidden className="size-5" /> {t("issue.open311")}
+              </Link>
+            )}
             {actError && <p role="alert" className="mt-3 text-alert">{actError}</p>}
           </Card>
 
@@ -146,7 +157,7 @@ function IssueView({ issue, error, act }: Props) {
           {issue.beforePhotoUrl && issue.attempts.every((a) => !a.afterPhotoUrl && !a.precheck) && (
             <figure className="relative max-w-md">
               <img src={issue.beforePhotoUrl} alt={t("issue.before")} className="aspect-[4/3] w-full rounded-[var(--radius-surface)] border border-rule object-cover" />
-              <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-bold tracking-wide text-white uppercase">{t("issue.before")}</figcaption>
+              <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-sm font-semibold text-white">{t("issue.before")}</figcaption>
             </figure>
           )}
           <Timeline issue={issue} />

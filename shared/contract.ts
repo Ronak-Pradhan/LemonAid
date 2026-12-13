@@ -133,8 +133,11 @@ export type PrecheckResult = {
   reused: boolean;
   fresh: boolean;
   pass: boolean;
-  reasons: string[]; // plain language, shown to the pro and the tenant
+  reasons: string[]; // plain English, failed checks first; old clients and the proof package show these
+  /** Polish (tenant group): the model's own sentence per check, by language code ("en" always, plus the resident's language). Missing on old records. */
+  details?: { sameSpot?: PrecheckDetail; problemGone?: PrecheckDetail };
 };
+export type PrecheckDetail = { en: string } & Partial<Record<string, string>>;
 
 export type Attempt = {
   n: number; // 1, 2, 3...
@@ -149,7 +152,9 @@ export type IssueEvent = {
   at: string; // ISO
   actor: Party | "system";
   kind: string; // e.g. "created", "notice.sent", "claimed", "attempt.after_photo", "string.step"
-  text: string; // plain English line for the timeline
+  text: string; // plain English line for the timeline (fallback when a client cannot localize)
+  /** Polish (tenant group): values clients need to localize `kind` (attempt n, pass, failed checks, item, step). */
+  params?: Record<string, string | number | boolean>;
 };
 
 export type Stopgap = {

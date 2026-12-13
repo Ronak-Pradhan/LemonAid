@@ -1,11 +1,14 @@
 import { useLang } from "../../lib/i18n.tsx";
 import { parts, useNow } from "./time.ts";
 
-/** Ticking days / hours / minutes / seconds board. role="timer" keeps screen readers quiet while it ticks. */
-export function LiveClock({ from }: { from: string }) {
+/**
+ * Ticking days / hours / minutes / seconds board. role="timer" keeps screen readers
+ * quiet while it ticks. With `until` (a closed record) it stands still at that moment.
+ */
+export function LiveClock({ from, until }: { from: string; until?: string }) {
   const { t } = useLang();
-  const now = useNow(1000);
-  const p = parts(from, now);
+  const now = useNow(1000, !until);
+  const p = parts(from, until ? Date.parse(until) : now);
   const cells: [number, string][] = [
     [p.d, "clock.d"],
     [p.h, "clock.h"],

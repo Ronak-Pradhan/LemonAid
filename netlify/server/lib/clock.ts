@@ -128,7 +128,7 @@ function nextAction(issue: RepairIssue): string {
         : "The resident sends the repair letter. The clock starts then.";
     case "claimed":
       if (attempt?.precheck && !attempt.precheck.pass) {
-        return `Retake the after-photo for attempt ${attempt.n}: the AI pre-check did not pass.`;
+        return `Retake the after-photo for attempt ${attempt.n}: it did not pass the photo check.`;
       }
       return `The landlord or pro fixes it and takes a live after-photo for attempt ${attempt?.n ?? 1}.`;
     case "fixed_pending": {

@@ -7,17 +7,21 @@ import { useLang } from "../../lib/i18n.tsx";
 export function Progress({ issue }: { issue: PublicIssue }) {
   const { t } = useLang();
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
+  // Only the current attempt counts: a rejected photo, or a fix the resident disputed, is not "checked".
+  const current = issue.attempts.at(-1);
   const steps = [
     { key: "step.sent", done: !!issue.noticeSentAt },
     { key: "step.claimed", done: !!issue.claimedAt || issue.attempts.length > 0 },
-    { key: "step.checked", done: issue.attempts.some((a) => a.precheck?.pass) },
-    { key: issue.status === "escalated" ? "status.escalated" : issue.status === "not_disputed" ? "status.not_disputed" : "step.closed", done: closed || issue.status === "escalated" },
+    { key: "step.checked", done: !!current?.precheck?.pass && current.outcome !== "still_leaking" },
+    { key: issue.status === "escalated" ? "step.escalated" : issue.status === "not_disputed" ? "status.not_disputed" : "step.closed", done: closed || issue.status === "escalated" },
   ];
-  const current = steps.findIndex((s) => !s.done);
+  // The first open step is "now", unless a later step is already done (escalated past it).
+  const first = steps.findIndex((s) => !s.done);
+  const now = steps.slice(first + 1).some((s) => s.done) ? -1 : first;
   return (
     <ol aria-label={t("step.label")} className="grid grid-cols-4">
       {steps.map((s, i) => {
-        const state = s.done ? "done" : i === current ? "now" : "todo";
+        const state = s.done ? "done" : i === now ? "now" : "todo";
         return (
           <li key={s.key} aria-current={state === "now" ? "step" : undefined} className="relative flex flex-col items-center gap-2 text-center">
             {i > 0 && (

@@ -68,6 +68,7 @@ export function recordStopgap(issue: RepairIssue, role: Role, stopgap: Stopgap, 
       actor: "landlord",
       kind: STOPGAP_SENT_EVENT,
       text: `Landlord sent ${STOPGAP_ITEMS[stopgap.item].label} through Bilt Checkout. Waiting for the payment to clear.`,
+      params: { item: stopgap.item },
     },
     now,
   );
@@ -83,6 +84,7 @@ export function markStopgapPaid(issue: RepairIssue, stopgapId: string, now: Date
       actor: "system",
       kind: STOPGAP_PAID_EVENT,
       text: `Payment confirmed by Bilt Checkout for ${STOPGAP_ITEMS[stopgap.item].label}.`,
+      params: { item: stopgap.item },
     },
     now,
   );
