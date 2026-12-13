@@ -139,15 +139,16 @@ export function BuildingBackdrop() {
     let cur = progress();
     let target = cur;
     let narrow = false;
+    // The camera never moves, so the building stays centred on screen.
+    // Scroll only turns it; after the first screen it fades back a little.
     const place = (p: number) => {
       bldg.rotation.y = -0.55 + p * Math.PI * 2;
-      // e: 0 on the first screen, 1 once the hero has scrolled away.
       const e = Math.min(1, scrollY / (innerHeight * 0.8));
-      const ease = e * e * (3 - 2 * e);
-      camera.position.set(0, (narrow ? 9 : 7) + p * 12, narrow ? 54 : 46);
-      // Look high at first so the building rises from below the headline.
-      camera.lookAt(0, (narrow ? 24 : 21) * (1 - ease) + (narrow ? 11.5 : 10) * ease - p * 3, 0);
-      el.style.opacity = String(1 - ease * 0.62);
+      el.style.opacity = String(1 - e * e * (3 - 2 * e) * 0.5);
+    };
+    const aim = () => {
+      camera.position.set(0, 10, narrow ? 56 : 48);
+      camera.lookAt(0, 9.5, 0);
     };
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = el;
@@ -156,6 +157,7 @@ export function BuildingBackdrop() {
       narrow = w < 640;
       camera.fov = narrow ? 36 : 30;
       camera.updateProjectionMatrix();
+      aim();
       place(cur);
       renderer.render(scene, camera);
     };

@@ -79,6 +79,7 @@ function LightHero({ gl }: { gl: boolean }) {
           <BuildingBackdrop />
         </Suspense>
       ) : null}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-3xl rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.96),rgba(244,246,249,0.85)_55%,rgba(244,246,249,0))]" />
       <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
         <span>
