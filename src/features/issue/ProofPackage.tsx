@@ -209,7 +209,9 @@ function ProofDocument({ proof }: { proof: Proof }) {
           <ul className="mt-1 space-y-1">
             {proof.stopgaps.map((s, i) => (
               <li key={i}>
-                {s.item}, <span className="tabular">{s.amount}</span>, {s.status === "paid" ? "paid" : "payment pending"}
+                <span className="font-semibold">{s.item}</span>, <span className="tabular">{s.amount}</span>, sent by the landlord through {s.via}
+                {s.sentAt && <span className="tabular"> on {s.sentAt.et}</span>}.{" "}
+                {s.status === "paid" ? <span>Paid{s.paidAt && <span className="tabular"> {s.paidAt.et}</span>}.</span> : <span>Payment pending.</span>}
               </li>
             ))}
           </ul>

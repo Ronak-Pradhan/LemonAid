@@ -35,6 +35,8 @@ function twoAttempts(overrides: Partial<RepairIssue> = {}): RepairIssue {
       ev("2026-12-12T15:00:00.000Z", "tenant", "created", "Resident opened a repair record for Apt 4B: leaking pipe under the sink."),
       ev("2026-12-12T15:05:00.000Z", "tenant", "notice.sent", "Resident sent the repair letter."),
       ev("2026-12-12T16:00:00.000Z", "landlord", "claimed", "Landlord claimed the repair. Attempt 1 started."),
+      ev("2026-12-12T16:10:00.000Z", "landlord", "stopgap.sent", "Landlord sent a leak tray through Bilt Checkout. Waiting for the payment to clear."),
+      ev("2026-12-12T16:12:00.000Z", "system", "stopgap.paid", "Payment confirmed by Bilt Checkout for a leak tray."),
       ev("2026-12-12T16:40:00.000Z", "pro", "attempt.after_photo", "Pro added an after-photo for attempt 1. The AI pre-check did not pass: it does not show the same spot as the before photo."),
       ev("2026-12-12T17:00:00.000Z", "pro", "attempt.after_photo", "Pro added an after-photo for attempt 1. The AI pre-check passed."),
       ev("2026-12-12T20:00:00.000Z", "tenant", "attempt.still_leaking", "Resident says the problem is still there after attempt 1. Attempt 2 started."),
@@ -123,9 +125,18 @@ describe("proof package", () => {
     expect(proof.verifiedResident).toContain("Apt 4B");
     expect(proof.verifiedResident).toContain("Prototype of a Bilt capability");
     expect(JSON.stringify(proof)).not.toContain("lease_77");
-    expect(proof.stopgaps).toEqual([{ item: "Leak tray", amount: "$24.99", status: "paid" }]);
+    expect(proof.stopgaps).toEqual([
+      {
+        item: "Leak tray",
+        amount: "$24.99",
+        status: "paid",
+        via: "Bilt Checkout (staging)",
+        sentAt: { iso: "2026-12-12T16:10:00.000Z", et: "Dec 12, 2026, 11:10 AM ET" },
+        paidAt: { iso: "2026-12-12T16:12:00.000Z", et: "Dec 12, 2026, 11:12 AM ET" },
+      },
+    ]);
     expect(JSON.stringify(proof)).not.toContain("cs_secret_123");
-    expect(proof.timeline).toHaveLength(8);
+    expect(proof.timeline).toHaveLength(10);
   });
 
   it("marks a fallback pre-check as estimated and keeps the reasons readable", () => {

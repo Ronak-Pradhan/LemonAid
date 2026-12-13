@@ -304,7 +304,7 @@ export type ProofPackage = {
   result: ProofOutcome; // where the record stands now
   verifiedResident?: string; // T15 line, when the confirm step matched a lease
   attempts: ProofAttempt[];
-  stopgaps: { item: string; amount: string; status: Stopgap["status"] }[];
+  stopgaps: { item: string; amount: string; status: Stopgap["status"]; via: string; sentAt?: ProofTime; paidAt?: ProofTime }[];
   timeline: { at: ProofTime; actor: string; text: string }[];
   generatedAt: ProofTime;
   footer: string;
