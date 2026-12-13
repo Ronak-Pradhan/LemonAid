@@ -1,0 +1,62 @@
+/* Home street plate (InkStreet). Paper and ink theme. */
+.ink-stage {
+  perspective: 1400px;
+}
+.ink-plate {
+  line-height: 0;
+  border-radius: 26px;
+  overflow: hidden;
+  padding-top: 20px;
+  background: linear-gradient(160deg, #fbfaf6 0%, #e9e5dc 55%, #dcd6ca 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -2px 6px rgba(0, 0, 0, 0.06), 0 30px 60px -28px rgba(40, 38, 32, 0.45);
+  transform-style: preserve-3d;
+  transition: transform 0.25s var(--ease-out);
+}
+.ink-svg {
+  display: block;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 3px 3px rgba(30, 32, 36, 0.28));
+}
+.ink-win {
+  fill: rgba(242, 214, 75, 0);
+  pointer-events: all;
+  transition: fill 0.35s ease;
+}
+.ink-win:hover {
+  fill: rgba(242, 214, 75, 0.95);
+}
+.ink-glow {
+  animation: ink-glow 12s ease-in-out infinite;
+}
+@keyframes ink-glow {
+  0%, 70%, 100% { fill: rgba(242, 214, 75, 0); }
+  78%, 92% { fill: rgba(242, 214, 75, 0.85); }
+}
+.ink-mark {
+  background-image: linear-gradient(var(--color-lemon), var(--color-lemon));
+  background-repeat: no-repeat;
+  background-position: 0 88%;
+  background-size: 0% 32%;
+  animation: ink-draw 0.9s 0.3s var(--ease-out) forwards;
+  padding: 0 0.06em;
+}
+@keyframes ink-draw {
+  to { background-size: 100% 32%; }
+}
+.ink-fade {
+  animation: ink-fade 0.45s var(--ease-out);
+}
+@keyframes ink-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.ink-metal-text {
+  background: linear-gradient(180deg, #4a4e55 0%, #17191d 55%, #3d4147 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ink-glow, .ink-mark, .ink-fade { animation: none; }
+  .ink-mark { background-size: 100% 32%; }
+  .ink-plate { transition: none; }
+}

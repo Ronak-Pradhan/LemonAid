@@ -14,8 +14,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-[#22325a] active:bg-[#0d172c]",
-  secondary: "bg-sheet text-ink border-2 border-ink hover:bg-paper",
+  primary: "bg-[image:var(--metal-dark)] text-[#f4f1ea] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-12px_rgba(30,32,36,0.6)] hover:brightness-110",
+  secondary: "bg-[image:var(--metal-light)] text-ink border border-rule-strong/60 shadow-[inset_0_1px_0_#fff,0_6px_16px_-10px_rgba(30,32,36,0.35)] hover:brightness-[1.02]",
   quiet: "bg-transparent text-ink underline-offset-4 hover:underline",
   danger: "bg-alert text-white hover:bg-[#981d14]",
 };
