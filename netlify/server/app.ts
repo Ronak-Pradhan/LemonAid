@@ -2,9 +2,11 @@ import express, { type ErrorRequestHandler, type Router } from "express";
 import { router as health } from "./routes/health.ts";
 import { router as photos } from "./routes/photos.ts";
 import { router as abatement } from "./routes/abatement.ts";
+import { router as report } from "./routes/report.ts";
+import { router as issues } from "./routes/issues.ts";
 
 // Every feature adds its router here (one line each, see the plan's ownership map).
-const routers: Router[] = [health, photos, abatement];
+const routers: Router[] = [health, photos, abatement, report, issues];
 
 export function createApp() {
   const app = express();
@@ -14,6 +16,14 @@ export function createApp() {
     res.status(404).json({ error: "Not found." });
   });
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err?.type === "entity.parse.failed") {
+      res.status(400).json({ error: "That request wasn't valid JSON." });
+      return;
+    }
+    if (err?.type === "entity.too.large") {
+      res.status(413).json({ error: "That request is too large." });
+      return;
+    }
     console.error(err);
     res.status(500).json({ error: "Something went wrong on our side. Try again in a moment." });
   };
