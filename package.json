@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n web,api -c cyan,magenta \"vite\" \"npm:dev:api\"",
-    "dev:api": "node --watch netlify/server/index.ts",
+    "dev:api": "node --env-file-if-exists=.env --watch netlify/server/index.ts",
     "dev:netlify": "netlify dev",
     "build": "vite build",
     "test": "vitest run",

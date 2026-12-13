@@ -15,6 +15,14 @@ export function createApp() {
     res.status(404).json({ error: "Not found." });
   });
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err?.type === "entity.parse.failed") {
+      res.status(400).json({ error: "That request wasn't valid JSON." });
+      return;
+    }
+    if (err?.type === "entity.too.large") {
+      res.status(413).json({ error: "That request is too large." });
+      return;
+    }
     console.error(err);
     res.status(500).json({ error: "Something went wrong on our side. Try again in a moment." });
   };
