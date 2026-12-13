@@ -27,7 +27,10 @@ export function App() {
         <AppRoutes />
       </main>
       <footer className="border-t border-rule">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-ink-2 sm:px-6">{t("common.footer")}</p>
+        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-sm text-ink-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6">
+          <p>{t("common.footer")}</p>
+          <p className="font-semibold text-ink">{t("common.credit")}</p>
+        </div>
       </footer>
     </div>
   );
