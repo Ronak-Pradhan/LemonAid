@@ -220,6 +220,7 @@ function ProofDocument({ proof }: { proof: Proof }) {
           </ul>
         )}
       </section>
+      {proof.payOnProof && <p className="proof-keep mt-4">{proof.payOnProof}</p>}
 
       <section aria-labelledby="proof-timeline" className="mt-6">
         <h2 id="proof-timeline" className="text-xl font-bold">Timeline</h2>
@@ -266,7 +267,13 @@ function AttemptBlock({ attempt: a, proof }: { attempt: ProofAttempt; proof: Pro
       </div>
       <div className="mt-2 grid gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="grid grid-cols-2 gap-2">
-          <Photo src={proof.beforePhotoUrl} label="Before" lead="Reported" time={proof.reportedAt.et} />
+          {proof.beforePhotoUrl ? (
+            <Photo src={proof.beforePhotoUrl} label="Before" lead="Reported" time={proof.reportedAt.et} />
+          ) : (
+            <div className="grid aspect-[4/3] place-items-center rounded-[4px] border border-dashed border-rule-strong p-2 text-center font-sans text-sm text-ink-2">
+              No photo of the problem
+            </div>
+          )}
           {a.afterPhotoUrl ? (
             <Photo src={a.afterPhotoUrl} label="After" lead={a.photoBy ? `By ${a.photoBy.toLowerCase()},` : ""} time={a.photoAt?.et} />
           ) : (

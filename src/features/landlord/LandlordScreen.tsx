@@ -25,6 +25,7 @@ import { useIssue } from "../../lib/useIssue.ts";
 import { clockStop, formatUsd, formatWhen, perDayUsd, useNow } from "../issue/time.ts";
 import { formatNumber, pluralForm } from "../../lib/locale.ts";
 import { eventText } from "../issue/eventText.ts";
+import { ViaAgent } from "../issue/ViaAgent.tsx";
 import { precheckRows, type CheckRow } from "../issue/precheckRows.ts";
 import { LiveClock } from "../issue/LiveClock.tsx";
 import { PhotoPair } from "../issue/Proof.tsx";
@@ -32,6 +33,7 @@ import { useCountUp } from "../issue/useCountUp.ts";
 import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
 import { ProofLink } from "../issue/ProofLink.tsx";
 import { BookPro } from "./BookPro.tsx";
+import { PayHold } from "./PayOnProof.tsx";
 import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
 
@@ -128,6 +130,11 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
           <NextStep issue={issue} token={token} act={act} refetch={refetch} />
           <Exposure issue={issue} />
           {working && <BookPro issue={issue} act={act} />}
+          {!working && issue.payOnProof && (
+            <Card as="section" aria-label={t("pop.title")}>
+              <PayHold hold={issue.payOnProof} />
+            </Card>
+          )}
           {working && Stopgap && <Stopgap issue={issue} token={token} act={act} />}
           {Register && <Register issue={issue} token={token} act={act} />}
           <ProofLink issueId={issue.id} />
@@ -612,6 +619,7 @@ function Activity({ issue }: { issue: PublicIssue }) {
                 <Icon aria-hidden className="size-3.5" />
               </span>
               <p>{eventText(e, issue, lang, t)}</p>
+              <ViaAgent event={e} t={t} />
               <p className="text-sm text-ink-2">
                 <time dateTime={e.at}>{formatWhen(e.at, lang)}</time>
               </p>

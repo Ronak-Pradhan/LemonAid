@@ -229,3 +229,19 @@ describe("classifyByKeywords (no AI)", () => {
     expect(classifyByKeywords("The sink leaks").evidence_en).toBe("Resident reports: The sink leaks");
   });
 });
+
+describe("via tagging", () => {
+  it("labels only the resident's own events, not the system's response", async () => {
+    const { tagVia } = await import("../lib/issuesService.ts");
+    const { sampleIssue } = await import("../lib/testing.ts");
+    const issue = sampleIssue({
+      events: [
+        { at: "2026-12-12T15:00:00.000Z", actor: "tenant", kind: "created", text: "a" },
+        { at: "2026-12-12T16:00:00.000Z", actor: "tenant", kind: "attempt.confirmed", text: "b" },
+        { at: "2026-12-12T16:00:00.000Z", actor: "system", kind: "pay.released", text: "c" },
+      ],
+    });
+    const tagged = tagVia(issue, 1, "mcp");
+    expect(tagged.events.map((e) => e.params?.via)).toEqual([undefined, "mcp", undefined]);
+  });
+});

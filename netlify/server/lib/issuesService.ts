@@ -49,10 +49,14 @@ export type AfterPhotoUpload = { bytes: Uint8Array; contentType: string; capture
 /** Who carried out an action for the resident. "mcp" = an AI agent through the MCP server (Bilt P6). */
 export type ActionOptions = { via?: "mcp" };
 
-/** Marks every event added after the first `from` events with params.via, so screens can label them. */
+/**
+ * Marks the resident's events added after the first `from` with params.via, so
+ * screens can label them. Only the resident's own lines: the agent acts for the
+ * resident; what the system does in response (a release, a closed attempt) is not the agent's doing.
+ */
 export function tagVia(issue: RepairIssue, from: number, via: ActionOptions["via"]): RepairIssue {
   if (!via || issue.events.length <= from) return issue;
-  const events = issue.events.map((e, i) => (i < from ? e : { ...e, params: { ...e.params, via } }));
+  const events = issue.events.map((e, i) => (i < from || e.actor !== "tenant" ? e : { ...e, params: { ...e.params, via } }));
   return { ...issue, events };
 }
 

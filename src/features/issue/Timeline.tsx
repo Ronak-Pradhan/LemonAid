@@ -6,6 +6,7 @@ import { eventText } from "./eventText.ts";
 import { precheckRows } from "./precheckRows.ts";
 import { PhotoPair } from "./Proof.tsx";
 import { formatWhen } from "./time.ts";
+import { ViaAgent } from "./ViaAgent.tsx";
 
 const ACTOR_ICON: Record<Party | "system", typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
 
@@ -38,6 +39,7 @@ export function Timeline({ issue }: { issue: PublicIssue }) {
                     <Icon aria-hidden className="size-3.5" />
                   </span>
                   <p>{eventText(e, issue, lang, t)}</p>
+                  <ViaAgent event={e} t={t} />
                   <p className="text-sm text-ink-2">
                     <time dateTime={e.at}>{formatWhen(e.at, lang)}</time>
                   </p>
