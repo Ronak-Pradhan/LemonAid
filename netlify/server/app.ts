@@ -1,5 +1,6 @@
 import { router as building } from "./routes/building.ts";
 import { router as address } from "./routes/address.ts";
+import { router as explore } from "./routes/explore.ts";
 import { router as pros } from "./routes/pros.ts";
 import { router as escalate } from "./routes/escalate.ts";
 import express, { type ErrorRequestHandler, type Router } from "express";
@@ -16,7 +17,7 @@ import { router as demo } from "./routes/demo.ts";
 import { router as mcp } from "./routes/mcp.ts";
 
 // Every feature adds its router here (one line each, see the plan's ownership map).
-const routers: Router[] = [health, photos, abatement, report, issues, cron, landlord, building, address, pros, escalate, stopgap, exportRoutes, demo];
+const routers: Router[] = [health, photos, abatement, report, issues, cron, landlord, building, address, explore, pros, escalate, stopgap, exportRoutes, demo];
 
 export function createApp() {
   const app = express();

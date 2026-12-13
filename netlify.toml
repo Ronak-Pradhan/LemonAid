@@ -41,6 +41,10 @@
   to = "/index.html"
   status = 200
 [[redirects]]
+  from = "/explore"
+  to = "/index.html"
+  status = 200
+[[redirects]]
   from = "/address"
   to = "/index.html"
   status = 200
