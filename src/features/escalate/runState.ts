@@ -20,6 +20,17 @@ const TEXT_TO_STEP: Record<string, StepKey> = {
   "Session interrupted before Review.": "failed",
 };
 
+const STEP_KEYS = new Set<string>(Object.values(TEXT_TO_STEP));
+
+/** The run step an event records: `params.step` from the server, else its English text (older records). */
+export function stepOfEvent(e: IssueEvent): StepKey | null {
+  if (e.kind === "string.started") return "started";
+  if (e.kind === "string.failed") return "failed";
+  const step = e.params?.step;
+  if (typeof step === "string" && STEP_KEYS.has(step)) return step as StepKey;
+  return TEXT_TO_STEP[e.text] ?? null;
+}
+
 /** Steps String takes after it starts (open ... review). */
 export const TOTAL_STEPS = 7;
 
@@ -46,7 +57,7 @@ export function latestRun(issue: PublicIssue): RunRow[] {
   if (start === -1) return [];
   const events: IssueEvent[] = issue.events.slice(start).filter((e) => e.kind.startsWith("string."));
   return events.map((e, i) => {
-    const key = TEXT_TO_STEP[e.text] ?? null;
+    const key = stepOfEvent(e);
     const prev = events[i - 1];
     return {
       key,

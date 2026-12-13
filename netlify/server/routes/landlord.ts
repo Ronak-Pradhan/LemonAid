@@ -46,7 +46,8 @@ export function bookPro(issue: RepairIssue, role: Role, body: unknown, now: Date
   const since = currentAttempt(issue)?.startedAt ?? issue.createdAt;
   const repeat = issue.events.some((e) => e.kind === BOOK_PRO_EVENT && e.text === text && e.at >= since);
   if (repeat) return null;
-  return appendEvent(issue, { actor: "landlord", kind: BOOK_PRO_EVENT, text }, now);
+  const params = { ...(name ? { name } : {}), ...(license ? { license } : {}) };
+  return appendEvent(issue, { actor: "landlord", kind: BOOK_PRO_EVENT, text, params }, now);
 }
 
 export function createLandlordRouter(service: IssueService): Router {

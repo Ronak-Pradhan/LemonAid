@@ -5,7 +5,7 @@
 // list), so the model checks "is that problem still visible", not "is anything off". If the model is off or fails, the model half comes from a fixture and
 // the reasons say "AI check unavailable, estimated".
 import { createHash } from "node:crypto";
-import type { Category, DetectedIssue, PrecheckResult } from "../../../../shared/contract.ts";
+import type { Category, DetectedIssue, PrecheckDetail, PrecheckResult } from "../../../../shared/contract.ts";
 import { CATEGORY_LABELS } from "../../../../shared/contract.ts";
 import { fixture } from "../mock.ts";
 import { VISION_TIMEOUT_MS, VisionUnavailableError, visionJson, type VisionImage } from "./vision.ts";
@@ -21,7 +21,17 @@ export type PrecheckDeps = {
   timeoutMs?: number;
 };
 
-type VisionVerdict = { sameSpot: boolean; sameSpotReason: string; problemGone: boolean; problemReason: string };
+type VisionVerdict = {
+  sameSpot: boolean;
+  sameSpotReason: string;
+  problemGone: boolean;
+  problemReason: string;
+  sameSpotReasonLocal?: string;
+  problemReasonLocal?: string;
+};
+
+/** Languages the resident can pick (src/lib/i18n.tsx), named for the model. */
+const LANGUAGE_NAMES: Record<string, string> = { es: "Spanish", zh: "Simplified Chinese", hi: "Hindi", bn: "Bengali" };
 
 export const PRECHECK_SCHEMA = {
   type: "object",
@@ -34,6 +44,16 @@ export const PRECHECK_SCHEMA = {
   required: ["sameSpot", "sameSpotReason", "problemGone", "problemReason"],
   additionalProperties: false,
 } as const;
+
+/** The schema, plus the two sentences again in the resident's language when it is not English. */
+export function precheckSchema(lang?: string): object {
+  if (!lang || !LANGUAGE_NAMES[lang]) return PRECHECK_SCHEMA;
+  return {
+    ...PRECHECK_SCHEMA,
+    properties: { ...PRECHECK_SCHEMA.properties, sameSpotReasonLocal: { type: "string" }, problemReasonLocal: { type: "string" } },
+    required: [...PRECHECK_SCHEMA.required, "sameSpotReasonLocal", "problemReasonLocal"],
+  };
+}
 
 export function sha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -82,8 +102,9 @@ function describeProblems(detected: DetectedIssue[] = []): string[] {
     .filter(Boolean);
 }
 
-export function precheckPrompt(problem: ReportedProblem): string {
+export function precheckPrompt(problem: ReportedProblem, lang?: string): string {
   const problems = describeProblems(problem.detected);
+  const language = lang ? LANGUAGE_NAMES[lang] : undefined;
   return [
     "You check proof of repair for an apartment in New York City.",
     `Image 1 is the BEFORE photo the resident took of a problem (type: ${CATEGORY_LABELS[problem.category]}).`,
@@ -104,6 +125,9 @@ export function precheckPrompt(problem: ReportedProblem): string {
     "",
     "sameSpotReason and problemReason: one short, plain sentence each that a resident reading in a second language can follow.",
     'In those sentences say "the before photo" and "the after photo", never "image 1" or "image 2".',
+    ...(language
+      ? [`sameSpotReasonLocal and problemReasonLocal: the same two sentences in ${language}, written for the resident.`]
+      : []),
   ].join("\n");
 }
 
@@ -130,7 +154,7 @@ export async function precheck(
   before: Uint8Array,
   after: Uint8Array,
   problem: ReportedProblem,
-  afterMeta: { capturedAt: string },
+  afterMeta: { capturedAt: string; lang?: string },
   deps: PrecheckDeps = {},
 ): Promise<PrecheckResult> {
   const now = (deps.now ?? (() => new Date()))();
@@ -146,6 +170,7 @@ export async function precheck(
   let estimated = false;
   let sameSpotNote = "";
   let problemNote = "";
+  let details: PrecheckResult["details"];
   if (before.length === 0) {
     sameSpot = false;
     problemGone = false;
@@ -157,7 +182,8 @@ export async function precheck(
         mime: sniffMime(b),
         base64: Buffer.from(b).toString("base64"),
       }));
-      const out = await withTimeout(vision(precheckPrompt(problem), PRECHECK_SCHEMA, images), deps.timeoutMs ?? VISION_TIMEOUT_MS);
+      const lang = afterMeta.lang;
+      const out = await withTimeout(vision(precheckPrompt(problem, lang), precheckSchema(lang), images), deps.timeoutMs ?? VISION_TIMEOUT_MS);
       if (!isVerdict(out)) throw new Error(`vision returned an unexpected shape: ${JSON.stringify(out).slice(0, 200)}`);
       sameSpot = out.sameSpot;
       problemGone = out.problemGone;
@@ -167,6 +193,16 @@ export async function precheck(
       problemNote = problemGone
         ? `The problem looks fixed. ${sentence(out.problemReason)}`
         : `The problem still looks visible. ${sentence(out.problemReason)}`;
+      const detail = (en: string, local?: string): PrecheckDetail | undefined => {
+        if (!en.trim()) return undefined;
+        const d: PrecheckDetail = { en: sentence(en) };
+        if (lang && lang !== "en" && local?.trim()) d[lang] = sentence(local);
+        return d;
+      };
+      details = {
+        sameSpot: detail(out.sameSpotReason, out.sameSpotReasonLocal),
+        problemGone: detail(out.problemReason, out.problemReasonLocal),
+      };
     } catch (err) {
       if (!(err instanceof VisionUnavailableError)) console.warn("precheck: vision failed, using fixture:", err);
       const est = fixture<{ sameSpot: boolean; problemGone: boolean }>("ai/precheck.json");
@@ -192,5 +228,5 @@ export async function precheck(
     ...checks.filter(([ok, t]) => !ok && t).map(([, t]) => t),
     ...checks.filter(([ok, t]) => ok && t).map(([, t]) => t),
   ];
-  return { sameSpot, problemGone, reused, fresh, pass, reasons };
+  return { sameSpot, problemGone, reused, fresh, pass, reasons, ...(details ? { details } : {}) };
 }

@@ -45,7 +45,7 @@ export async function resolveStatus(
   const text = heat
     ? `72 hours and at least one night at or below 55F passed with no dispute. Attempt ${attempt.n} closed as not disputed. The resident did not confirm it.`
     : `72 hours passed with no dispute. Attempt ${attempt.n} closed as not disputed. The resident did not confirm it.`;
-  return appendEvent(closed, { actor: "system", kind: "attempt.not_disputed", text }, now);
+  return appendEvent(closed, { actor: "system", kind: "attempt.not_disputed", text, params: { n: attempt.n, heat } }, now);
 }
 
 /** Throws unless `role` may upload an after-photo right now. Run before the pre-check. */
@@ -74,7 +74,8 @@ export function recordAfterPhoto(
   const n = currentAttempt(issue)!.n;
   const who = PARTY_NAME[role];
   const p = input.precheck;
-  const estimated = p.reasons.includes(AI_UNAVAILABLE) ? " (estimated: the AI check was unavailable)" : "";
+  const isEstimated = p.reasons.includes(AI_UNAVAILABLE);
+  const estimated = isEstimated ? " (estimated: the AI check was unavailable)" : "";
   if (p.pass) {
     const fixed = withCurrentAttempt(
       { ...issue, status: "fixed_pending" },
@@ -85,24 +86,28 @@ export function recordAfterPhoto(
       {
         actor: role,
         kind: "attempt.after_photo",
-        text: `${who} added an after-photo for attempt ${n}. The AI pre-check passed${estimated}. Fixed, pending the resident: they have 72 hours to say it is still broken.`,
+        text: `${who} added an after-photo for attempt ${n}. It passed the photo check${estimated}. Fixed, pending the resident: they have 72 hours to say it is still broken.`,
+        params: { n, pass: true, estimated: isEstimated },
       },
       now,
     );
   }
-  const failed = withCurrentAttempt(issue, { afterPhotoUrl: input.photoUrl, precheck: p });
-  const why = [
-    !p.sameSpot && "it does not show the same spot as the before photo",
-    !p.problemGone && "the problem still looks visible",
-    p.reused && "this photo was used before",
-    !p.fresh && "it was not taken in the last 10 minutes",
-  ].filter(Boolean);
+  const rejected = withCurrentAttempt(issue, { afterPhotoUrl: input.photoUrl, precheck: p });
+  const failedChecks: [failed: boolean, check: string, text: string][] = [
+    [!p.sameSpot, "sameSpot", "it does not show the same spot as the before photo"],
+    [!p.problemGone, "problemGone", "the problem still looks visible"],
+    [p.reused, "notReused", "this photo was used before"],
+    [!p.fresh, "fresh", "it was not taken in the last 10 minutes"],
+  ];
+  const failed = failedChecks.filter(([f]) => f);
+  const why = failed.map(([, , text]) => text);
   return appendEvent(
-    failed,
+    rejected,
     {
       actor: role,
       kind: "attempt.after_photo",
-      text: `${who} added an after-photo for attempt ${n}. The AI pre-check did not pass${estimated}: ${why.join("; ") || "see the reasons"}.`,
+      text: `${who} added an after-photo for attempt ${n}. It did not pass the photo check${estimated}: ${why.join("; ") || "see the reasons"}.`,
+      params: { n, pass: false, estimated: isEstimated, failed: failed.map(([, check]) => check).join(",") },
     },
     now,
   );
@@ -131,6 +136,7 @@ export function markStillLeaking(issue: RepairIssue, role: Role, now: Date): Rep
       actor: "tenant",
       kind: "attempt.still_leaking",
       text: `Resident says the problem is still there after attempt ${n}. Attempt ${n + 1} started.`,
+      params: { n, next: n + 1 },
     },
     now,
   );
@@ -153,5 +159,6 @@ export function confirmFix(
   const text = verifiedResident
     ? `Confirmed by the verified resident of Apt ${verifiedResident.unit} (Bilt lease). Attempt ${n} fixed.`
     : `Confirmed by the resident. Attempt ${n} fixed.`;
-  return appendEvent(confirmed, { actor: "tenant", kind: "attempt.confirmed", text }, now);
+  const params: Record<string, string | number | boolean> = verifiedResident ? { n, unit: verifiedResident.unit, verified: true } : { n };
+  return appendEvent(confirmed, { actor: "tenant", kind: "attempt.confirmed", text, params }, now);
 }
