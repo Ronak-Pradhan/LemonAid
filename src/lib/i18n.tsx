@@ -12,6 +12,20 @@ export type Lang = (typeof LANGS)[number]["code"];
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "home.eyebrow2": "Free for NYC tenants. Works in",
+  "play.viewAs": "See the same record as",
+  "play.role.tenant": "Tenant",
+  "play.role.landlord": "Landlord",
+  "play.role.pro": "Pro",
+  "play.hint": "Try it: switch views, or press a button. Nothing here is sent anywhere.",
+  "play.waitingPro": "Waiting for the pro's after-photo",
+  "play.residentSaid": "Resident says it is still not fixed",
+  "play.reopened": "Attempt opened. The landlord and the pro see it right away.",
+  "play.again": "Play again",
+  "play.exposure": "Your exposure so far",
+  "play.sendPro": "Send to my plumber",
+  "play.sentPro": "Job link sent",
+  "play.proHint": "Open the Tenant view and press Still leaking to give the pro a new job.",
   "pro.job": "Repair job",
   "pro.loading": "Loading the job",
   "pro.noKey": "This job link is missing its key. Ask the landlord to send the full link again.",
@@ -225,6 +239,20 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "home.eyebrow2": "Gratis para inquilinos de NYC. Funciona en",
+  "play.viewAs": "Mira el mismo registro como",
+  "play.role.tenant": "Inquilino",
+  "play.role.landlord": "Dueño",
+  "play.role.pro": "Técnico",
+  "play.hint": "Pruébalo: cambia de vista o presiona un botón. Nada de esto se envía.",
+  "play.waitingPro": "Esperando la foto de después del técnico",
+  "play.residentSaid": "El residente dice que sigue sin arreglarse",
+  "play.reopened": "Intento abierto. El dueño y el técnico lo ven de inmediato.",
+  "play.again": "Otra vez",
+  "play.exposure": "Tu riesgo hasta ahora",
+  "play.sendPro": "Enviar a mi plomero",
+  "play.sentPro": "Enlace enviado",
+  "play.proHint": "Abre la vista de Inquilino y presiona Sigue goteando para darle un nuevo trabajo al técnico.",
   "pro.job": "Trabajo de reparación",
   "pro.loading": "Cargando el trabajo",
   "pro.noKey": "A este enlace le falta su clave. Pide al dueño que envíe el enlace completo otra vez.",

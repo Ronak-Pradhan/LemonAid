@@ -1,10 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router";
-import { ArrowRight, Building2, Camera, Droplets, KeyRound } from "lucide-react";
-import { StatusPill } from "../../components/ui/index.ts";
-import { useLang } from "../../lib/i18n.tsx";
-import { LiveClock } from "../issue/LiveClock.tsx";
-import { Stamp } from "../issue/Proof.tsx";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { ArrowRight, Building2, Camera, KeyRound, Search } from "lucide-react";
+import { LANGS, useLang } from "../../lib/i18n.tsx";
+import { PlayDemo } from "./PlayDemo.tsx";
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
@@ -19,7 +17,10 @@ export function Home() {
       <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
         <div className="animate-[rise-in_600ms_var(--ease-out)_both]">
           <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-rule bg-sheet px-3 py-1.5 text-sm font-semibold text-ink-2">
-            <span aria-hidden className="size-2 rounded-full bg-ok" /> {t("home.eyebrow")}
+            <span aria-hidden className="size-2 shrink-0 rounded-full bg-ok" />
+            <span>
+              {t("home.eyebrow2")} <LangWord />
+            </span>
           </p>
           <h1 className="mt-5 text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
             <span className="highlight">{t("home.title.a")}</span> {t("home.title.b")}
@@ -46,7 +47,7 @@ export function Home() {
           </p>
         </div>
 
-        <ExampleRecord />
+        <PlayDemo />
       </section>
 
       <section className="relative overflow-hidden rounded-[24px] bg-ink px-6 py-10 text-white sm:px-10 sm:py-14">
@@ -77,68 +78,102 @@ export function Home() {
             {t("home.report.cta")} <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
           </span>
         </Link>
-        <Link
-          to="/address"
-          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6 transition-transform hover:-translate-y-0.5"
-        >
-          <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
-            <Building2 aria-hidden className="size-6" />
-          </span>
-          <span className="text-2xl font-bold">{t("home.address.title")}</span>
-          <span className="text-ink-2">{t("home.address.body")}</span>
-          <span className="inline-flex items-center gap-1 font-bold">
-            {t("home.address.cta")} <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
-          </span>
-        </Link>
+        <AddressCard />
       </section>
     </div>
   );
 }
 
-/** A live example of the repair record, built from the real components. Clearly labeled as an example. */
-function ExampleRecord() {
-  const { t } = useLang();
-  const [from] = useState(() => new Date(Date.now() - (6 * 86_400 + 14 * 3600 + 3 * 60) * 1000).toISOString());
+/** "Free for NYC tenants. Works in" + a language name that changes every 2.6 s. Screen readers get the full list once. */
+function LangWord() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setI((n) => (n + 1) % LANGS.length), 2600);
+    return () => clearInterval(id);
+  }, []);
+  const l = LANGS[i];
   return (
-    <figure className="relative animate-[rise-in_700ms_120ms_var(--ease-out)_both]" aria-label={t("home.example")}>
-      <div aria-hidden className="pointer-events-none absolute -inset-6 -z-10 rounded-[40px] bg-lemon/40 blur-2xl" />
-      <div className="rounded-[22px] border border-rule bg-sheet p-4 shadow-[0_30px_60px_-24px_rgba(20,33,61,0.45)] sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-2 font-semibold">
-            <Droplets aria-hidden className="size-5 text-info" /> {t("home.example.cat")}
-          </p>
-          <span className="rounded-md bg-paper px-2 py-0.5 text-xs font-bold tracking-wide text-ink-2 uppercase">{t("home.example.tag")}</span>
-        </div>
-        <p className="mt-1 text-sm text-ink-2">{t("home.example.apt")}</p>
+    <>
+      <span className="sr-only">{LANGS.map((x) => x.native).join(", ")}</span>
+      <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
+        <span key={l.code} lang={l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-ink">
+          {l.native}
+        </span>
+      </span>
+    </>
+  );
+}
 
-        <div className="relative mt-4 overflow-hidden rounded-[var(--radius-surface)] bg-ink p-4 text-white">
-          <div aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-48 rounded-full bg-lemon/25 blur-3xl" />
-          <p className="relative mb-3 text-xs font-bold tracking-wider text-white/80 uppercase">{t("issue.clock.title")}</p>
-          <div className="relative">
-            <LiveClock from={from} />
-          </div>
-        </div>
+const EXAMPLES = ["260 Ocean Parkway, Brooklyn", "1520 Sedgwick Ave, Bronx", "45-15 44th St, Queens", "190 Orchard St, Manhattan"];
 
-        <ul className="mt-4 grid gap-2">
-          <li className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-alert/40 bg-alert-tint p-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-bold">{t("issue.attempt")} 1</span>
-              <span className="block text-sm text-ink-2">{t("home.example.reason1")}</span>
-            </span>
-            <Stamp pass={false} className="shrink-0 [animation-delay:700ms]" />
-          </li>
-          <li className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-ok/40 bg-ok-tint p-3">
-            <span className="min-w-0">
-              <span className="block text-sm font-bold">{t("issue.attempt")} 2</span>
-              <span className="block text-sm text-ink-2">{t("home.example.reason2")}</span>
-            </span>
-            <Stamp pass className="shrink-0 [animation-delay:1100ms]" />
-          </li>
-        </ul>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <StatusPill status="fixed_pending" />
-        </div>
-      </div>
-    </figure>
+/** Typewriter placeholder that cycles real NYC addresses; stays still under reduced motion. */
+function useTypedPlaceholder(list: string[]) {
+  const [text, setText] = useState(list[0]);
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let word = 0;
+    let n = list[0].length;
+    let deleting = true;
+    let wait = 1800;
+    let id = 0;
+    const step = () => {
+      const w = list[word];
+      if (deleting) {
+        n -= 1;
+        if (n <= 0) {
+          deleting = false;
+          word = (word + 1) % list.length;
+        }
+      } else {
+        n += 1;
+        if (n >= list[word].length) {
+          deleting = true;
+          wait = 1800;
+        }
+      }
+      setText((deleting ? w : list[word]).slice(0, Math.max(0, n)));
+      id = window.setTimeout(step, wait || (deleting ? 28 : 55));
+      wait = 0;
+    };
+    id = window.setTimeout(step, wait);
+    return () => clearTimeout(id);
+  }, [list]);
+  return text;
+}
+
+function AddressCard() {
+  const { t } = useLang();
+  const navigate = useNavigate();
+  const [q, setQ] = useState("");
+  const placeholder = useTypedPlaceholder(EXAMPLES);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const v = q.trim() || EXAMPLES[0];
+    navigate(`/address?q=${encodeURIComponent(v)}`);
+  };
+  return (
+    <div className="grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6">
+      <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
+        <Building2 aria-hidden className="size-6" />
+      </span>
+      <h2 className="text-2xl font-bold">{t("home.address.title")}</h2>
+      <p className="text-ink-2">{t("home.address.body")}</p>
+      <form role="search" onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-[var(--radius-pill)] border-2 border-rule-strong bg-paper p-1.5 pl-4 focus-within:border-ink">
+        <label className="min-w-0 flex-1">
+          <span className="sr-only">{t("addr.input")}</span>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={placeholder}
+            autoComplete="street-address"
+            className="block min-h-11 w-full bg-transparent text-base placeholder:text-ink-2/70 focus:outline-none"
+          />
+        </label>
+        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-transform hover:scale-105 active:scale-95">
+          <Search aria-hidden className="size-5" />
+        </button>
+      </form>
+    </div>
   );
 }
