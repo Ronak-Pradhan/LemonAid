@@ -1,70 +1,80 @@
-# Design brief
+# Design brief: LemonAid 2
 
-Read this before touching any UI. Owner: Swastik. Plan and live status: issue #1.
+Read this before touching any UI. Owner: Swastik. Build tracking: issue #11. Live reference: the `/kit` page (every shared component in every state).
 
 ## Tools in this repo (Claude Code loads them automatically)
 
 | Skill | Use it for |
 |---|---|
-| `frontend-design` (`.claude/skills/frontend-design`) | The visual direction: palette, type, layout, and avoiding the "AI-generated page" look. Follow its two-pass process (plan, check against this brief, then build). |
-| `ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max`) | Checks and lookups: accessibility, touch targets, forms, states, font pairings. Run from the repo root, e.g. `python .claude/skills/ui-ux-pro-max/scripts/search.py "form error states" --domain ux` |
+| `frontend-design` (`.claude/skills/frontend-design`) | Visual direction and avoiding the "AI-generated page" look. |
+| `ui-ux-pro-max` (`.claude/skills/ui-ux-pro-max`) | Checks and lookups: accessibility, touch targets, forms, states. Run from the repo root, e.g. `python .claude/skills/ui-ux-pro-max/scripts/search.py "form error states" --domain ux` |
 
-`frontend-design` sets the direction. `ui-ux-pro-max` is the checklist and reference. If they disagree, this brief wins, then `frontend-design`.
+If they disagree, this brief wins, then `frontend-design`.
 
 ## Who and where
 
-- **Users:** newcomers to NYC housing. That means international students, low-income tenants, people with less formal education, and people reading in their second language. They are stressed (no heat, mold) or making a big decision (signing a lease). Many use a phone.
-- **The real audience today:** OpenAI judges watching a **90-second live demo** on a projector, driven from a phone or a narrow browser window. Every screen must read from the back of the room.
+- **Tenant** (phone, often a newcomer, often reading in a second language, often stressed: no heat, a leak).
+- **Small landlord or super** (phone, opened a link from a text, no account, wants to know "how bad is this and what do I do").
+- **Pro** (phone, on a job, one hand free: one big button to take the after-photo).
+- **Future tenant** (phone or laptop, deciding whether to sign).
+- **The audience today:** judges watching a **3-minute video** (run of show in the spec). Every screen must read in a 20-second clip at 1280px, and on a phone held up to the camera at 390px.
 
-## What each screen must do (one job each)
+## One job per screen
 
-| Screen | Its one job | The moment that must land |
-|---|---|---|
-| Home `/` | Send people to the right flow in one tap | "Something's wrong at home" vs "Thinking of renting here" |
-| Report `/report` (flow A) | Photo in, then problems found, your rights, letter ready | The problems appearing on the photo result, then the letter in two languages |
-| Building `/building` (flow B) | Show what living here has been like, before you sign | **The building record: years of city records, with the new tenant report sitting among them.** This is the demo's punchline. |
+| Screen | Route | Its one job | The moment that must land |
+|---|---|---|---|
+| Home | `/` | Send people to the right flow in one tap | "Something's wrong at home" vs "Thinking of renting here" |
+| Report | `/report` | Photo in; problems, rights, letter out | Problems found on the photo, then the letter in two languages |
+| Repair record (tenant) | `/issue/:id` | Show where the repair stands and the one next action | The clock, then "Still leaking" or "Confirm fixed" |
+| Landlord | `/l/:id` | Claim it and fix it | Clock and exposure (same number the tenant sees), book a pro, send a stopgap |
+| Pro job | `/p/:id` | Take the after-photo | The AI pre-check passing or failing, with reasons |
+| File with 311 | `/escalate/:id` | Watch String fill the form, type your contact, stop at Review | The live run log; Submit is never pressed |
+| Check an address | `/address` | Decide whether to sign | 3D flyover lands on the building while the cards arrive |
+| Building, newcomer | `/building`, `/newcomer` | Ported LemonAid 1 screens | City records timeline |
 
-## Direction (choices, not a full design system)
+## Direction
 
-- **Spend the boldness in one place: the building record.** It should feel like an official record you can trust: the building's history as a clear timeline, with the big number (heat complaints this season) unmissable. Keep everything else quiet and calm.
-- **Tone: calm, trustworthy, on the tenant's side.** Not alarmist red everywhere, not a cheerful startup. Severity colours are information (high, medium, low), not decoration.
-- **The letter should look like a letter:** a paper-like block with real letter typography. People should feel they could print it.
-- **Avoid the generic kit** (see `frontend-design`): identical rounded cards with grey shadows, gradient washes, ALL-CAPS eyebrow labels, `→` on buttons, a cream background with a terracotta accent.
-- **Replace emoji icons with SVG icons.** `components/ui.ts` currently uses emoji (🔥 💧 🐜 ...) in `CATEGORY_META`. Use `lucide-react` or inline SVG. Adding a dependency to `package.json` means posting on issue #1 first.
-- **Don't recreate the MTA's or NYC's own branding.** Take inspiration from civic records, not their logos or signage.
+- **Palette** (tokens in `src/styles/tokens.css`; components never use raw hex):
+  - cool paper `#F4F6F9`, white sheet, ink navy `#14213D`, secondary ink `#3D4A63`, rule `#C9D1DE`;
+  - **lemon `#FFD84D`**: the brand, used as a highlighter band behind the one key number on a screen, and the main button on dark blocks;
+  - status: ok `#1E7A4C`, wait `#8A4B00`, alert `#B42318`, info `#1D4ED8`, each with a pale tint. Status colour is information, not decoration.
+- **Type:** Public Sans for the whole app, tabular figures (`tabular` utility) for every time and money value. Source Serif 4 only inside the letter and the proof package, so they read like paper you could print.
+- **Spend the boldness in one place per screen:** the `Figure` component (big tabular number on the lemon band). On the repair record it is the clock. On home it is "1 in 3". Never two Figures with the highlighter on one screen.
+- **Records look like records:** `Card tone="record"` has an ink rule on the left. Use it for city data, the letter and proof. No drop shadows anywhere.
+- **Radii carry hierarchy:** 10px controls, 14px surfaces, full pill only for status.
+- **Avoid the generic kit:** identical rounded cards with grey shadows, gradient washes, ALL-CAPS eyebrow labels, `->` on buttons, emoji icons (use `lucide-react`), cream background with a terracotta accent.
+- **Don't recreate NYC, HPD, 311, Bilt or Whop branding.** Sponsor UI that is theirs (Bilt Checkout, Whop embedded checkout) is shown as theirs, inside our frame.
+
+## Labels the plan requires
+
+- Mocked Bilt capability: `<Badge kind="prototype" />` ("Prototype of a Bilt capability").
+- Seeded numbers: `<Badge kind="demo" />` ("Demo data").
+- AI fell back to the mock: `<Badge kind="estimated" />`.
+- Abatement: "Estimate based on past NYC court decisions. Not legal advice. Keep paying rent." on every screen that shows the number.
+- "Not disputed" and "Confirmed by the resident" are always different pills (`StatusPill`).
 
 ## Must-haves (quality floor)
 
-- **Mobile-first**, checked at 390px wide and on the projector width (1280px). No horizontal scroll.
-- **Projector legibility:**
-  - body text at least 16px, key numbers large;
-  - contrast at least 4.5:1;
-  - nothing important in light grey.
-- **Every state designed:**
-  - loading, with skeletons or clear progress during the photo analysis (it takes a few seconds);
-  - empty ("No city records found for this building" is good news, so say it like good news);
-  - error (what happened and what to do next, no apologies).
-- **Touch targets at least 44px**, visible keyboard focus, and `prefers-reduced-motion` respected.
-- **Language:** switching to Spanish must not break layout. Spanish runs about 20% longer than English.
+- Mobile-first, checked at **390px and 1280px**, no horizontal scroll.
+- Body text at least 16px; contrast at least 4.5:1; nothing important in light grey.
+- Touch targets at least 44px (`min-h-11`); main action on a screen 56px (`Button size="lg"`).
+- Visible focus (global `:focus-visible` ring); `prefers-reduced-motion` respected globally (the 3D flight is skipped too).
+- Every state designed: loading (`Skeleton`, `SkeletonLines` with a spoken label), empty (say good news like good news), error (what happened and what to do next, no apologies).
+- Language: all UI strings go through `useT()` (`src/lib/i18n.tsx`, keys `screen.thing`). English and Spanish complete; zh, hi, bn fall back to English per key. Spanish runs about 20% longer: check it.
 
 ## Words
 
-- Plain language, sentence case, active verbs. Buttons say what happens ("Write my letter", "Check this building").
-- Data wording: **"City records show..."**, never claims about a landlord as a person.
-- Never say "safe", and no legal advice. We show information plus official sources (`source_url` becomes an "Official source" link).
-- No em dashes anywhere in the UI.
+- Plain language, sentence case, active verbs. Buttons say what happens ("Send to landlord", "Still leaking", "Confirm fixed").
+- Data wording: "City records show...", "Tenants have said...". Never claims about a landlord as a person. Never "safe". No legal advice.
+- Our response targets are "our target", never a legal deadline. HPD class is "Class C if cited".
+- No em dashes anywhere.
 
-## Don't break
+## Shared components (`src/components/ui`, import from the index)
 
-- Response shapes in `lib/contract.ts`. The UI reads them; don't change them for styling reasons.
-- The demo path: home, then report (upload photo, problems, rights, letter, save report), then building (same address, report visible). Run it end to end after every UI PR.
+`Button` (primary, secondary, quiet, danger; md, lg; icon, loading, block), `Card` (plain, record, ok, wait, alert; title, action), `Badge`, `StatusPill`, `Skeleton`, `SkeletonLines`, `Sheet` (bottom sheet on phones, side panel from 768px; built on `<dialog>`), `LangSwitch`, `Figure`, `Wordmark`, `cx`. Need another shared component? Ask Swastik or open a `SHARED:` PR.
 
-## Process (time-boxed, about 45 minutes)
+## Before every UI PR
 
-1. **5 min:** run the `frontend-design` plan pass. Post the plan on issue #1 in five lines (palette, type, layout idea, the one bold element, what you rejected as generic).
-2. **30 min:** build. Start with the building record and the letter, since they're the demo moments. Then home and report.
-3. **10 min:**
-   - take screenshots at 390px and 1280px, e.g. `npx playwright screenshot --viewport-size=390,844 http://localhost:3000/building out.png`;
-   - fix anything that looks off;
-   - run `npm run build`;
-   - PR, merge, and comment on the issue.
+1. Screenshots at 390px and 1280px (and Spanish for tenant screens).
+2. `npm run check`.
+3. Post `UI REVIEW: <route> | <PR> | <screenshots>` on #11.

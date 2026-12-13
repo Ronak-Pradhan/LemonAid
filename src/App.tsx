@@ -1,71 +1,30 @@
-import BuildingFlow from "./features/building/BuildingFlow";
-import NewcomerTraps from "./features/newcomer/NewcomerTraps";
-import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
-import { useIssue } from "./lib/useIssue.ts";
+import { Link } from "react-router";
+import { LangSwitch, Wordmark } from "./components/ui/index.ts";
+import { useT } from "./lib/i18n.tsx";
+import { AppRoutes } from "./routes.tsx";
 
-// Placeholder shell from T0. Swastik owns this file from T5 on; each task
-// replaces its placeholder route with the real screen. Routes must match the
-// SPA redirects in netlify.toml.
+/** App shell: header with language switch, main content, footer. Owner: Swastik. */
 export function App() {
+  const t = useT();
   return (
-    <main className="mx-auto max-w-xl p-6 text-base">
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/issue/:id" element={<LiveIssue />} />
-        <Route path="/l/:id" element={<LiveIssue />} />
-        <Route path="/p/:id" element={<LiveIssue />} />
-        <Route path="/building" element={<BuildingFlow initialAddress="" />} />
-        <Route path="/newcomer" element={<NewcomerTraps />} />
-        {["/report", "/escalate/:id", "/address", "/kit"].map((p) => (
-          <Route key={p} path={p} element={<Placeholder path={p} />} />
-        ))}
-      </Routes>
-    </main>
-  );
-}
-
-function Home() {
-  return (
-    <section className="space-y-4">
-      <h1 className="text-3xl font-semibold">LemonAid</h1>
-      <p>Foundation is running. Screens arrive with their tasks (see issue #11).</p>
-      <ul className="list-disc pl-6">
-        {["/report", "/address", "/building", "/newcomer", "/kit"].map((p) => (
-          <li key={p}>
-            <Link className="underline" to={p}>
-              {p}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function Placeholder({ path }: { path: string }) {
-  return <p>{path}: coming in its task.</p>;
-}
-
-/** Debug view: proves the live record works end to end until T6/T13 land. */
-function LiveIssue() {
-  const { id = "" } = useParams();
-  const [params] = useSearchParams();
-  const { issue, role, error } = useIssue(id, params.get("t") ?? undefined);
-  if (error) return <p role="alert">{error}</p>;
-  if (!issue) return <p>Loading...</p>;
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">
-        {issue.address}, Apt {issue.unit}
-      </h1>
-      <p>
-        Role: {role}. Status: {issue.status}
-      </p>
-      <ol className="list-decimal pl-6">
-        {issue.events.map((e, i) => (
-          <li key={i}>{e.text}</li>
-        ))}
-      </ol>
-    </section>
+    <div className="flex min-h-dvh flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-3 focus:text-white">
+        {t("common.skip")}
+      </a>
+      <header className="border-b border-rule bg-sheet">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
+          <Link to="/" className="inline-flex min-h-11 items-center rounded-md" aria-label="LemonAid home">
+            <Wordmark />
+          </Link>
+          <LangSwitch />
+        </div>
+      </header>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+        <AppRoutes />
+      </main>
+      <footer className="border-t border-rule">
+        <p className="mx-auto max-w-6xl px-4 py-5 text-sm text-ink-2 sm:px-6">{t("common.footer")}</p>
+      </footer>
+    </div>
   );
 }

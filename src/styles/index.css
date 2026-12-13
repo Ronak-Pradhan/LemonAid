@@ -1,7 +1,0 @@
-@import "tailwindcss";
-
-/* Placeholder tokens. Swastik replaces these in T5 (design system). */
-:root {
-  color-scheme: light;
-  font-family: system-ui, sans-serif;
-}

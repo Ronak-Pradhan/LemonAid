@@ -25,7 +25,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
   });
 
   router.get(endpoint, async (req, res) => {
-    const issue = await (await storeFor()).getIssue(req.params.id);
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
     if (!issue) return void res.status(404).json({ error: "Repair record not found." });
     const run = issue.escalation;
     const replay = run?.runId.startsWith("replay-");
@@ -40,7 +40,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
   });
 
   router.get(endpoint + "/replay/:runId", async (req, res) => {
-    const issue = await (await storeFor()).getIssue(req.params.id);
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
     if (!issue || issue.escalation?.runId !== req.params.runId || !req.params.runId.startsWith("replay-")) {
       return void res.sendStatus(404);
     }
@@ -91,7 +91,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
 
   router.post(endpoint, async (req, res) => {
     if (req.body?.consent !== true) return void res.status(400).json({ error: "Your consent is required to start." });
-    const issue = await (await storeFor()).getIssue(req.params.id);
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
     if (!issue) return void res.status(404).json({ error: "Repair record not found." });
     const current = active.get(issue.id);
     if (current) return void res.json(current);

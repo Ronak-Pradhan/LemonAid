@@ -8,11 +8,12 @@ import path from "node:path";
 import { isMock } from "../mock.ts";
 import { llmJson } from "./index.ts";
 import { languageName } from "./prompt.ts";
+import { projectFile } from "../paths.ts";
 
 export type Namespace = "rights";
 
 // data/ sits at the repo root; resolved from this file so it works inside the Netlify Server bundle.
-const ROOT = path.resolve(import.meta.dirname, "../../../../data/translations");
+const ROOT = projectFile("data/translations");
 const memory = new Map<string, Record<string, string>>();
 
 const SCHEMA = {
