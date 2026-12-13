@@ -1,0 +1,75 @@
+{
+  "heat_hot_water": {
+    "lowPct": 15,
+    "highPct": 25,
+    "basis": "NYC housing court awards for inadequate heat or hot water, such as 15% in 13 E. 9th St. v Seelig and 20% in Century Apartments v Yalkowsky.",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50582.htm",
+      "https://escholarship.org/uc/item/9pt9n2cf",
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_51674.htm",
+      "https://www.brickunderground.com/rent/apartment-building-no-hot-water-entitled-rent-abatement-reduction-nyc"
+    ]
+  },
+  "mold_leak": {
+    "lowPct": 15,
+    "highPct": 25,
+    "basis": "NYC housing court awards for recurring ceiling and water leaks, 15% in 13 E. 9th St. v Seelig and 25% in leak cases cited in de Socio; mold cases have run higher.",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50582.htm",
+      "https://www.nycourts.gov/reporter/3dseries/2018/2018_51623.htm",
+      "https://www.nycourts.gov/reporter/3dseries/2015/2015_50148.htm",
+      "https://escholarship.org/uc/item/9pt9n2cf"
+    ]
+  },
+  "pests": {
+    "lowPct": 5,
+    "highPct": 12,
+    "basis": "NYC housing court awards for mice and cockroaches, such as 5% in OLR ECW v Soto, and the 5% to 12% range courts have used for vermin.",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_51674.htm",
+      "https://escholarship.org/uc/item/9pt9n2cf"
+    ]
+  },
+  "plumbing": {
+    "lowPct": 10,
+    "highPct": 15,
+    "basis": "No plumbing-only decision found, so this conservative range comes from the closest awards: 10% to 15% for losing cooking gas (Inwood Ventura II v Jackson) and 15% for leaks (13 E. 9th St. v Seelig).",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50660.htm",
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50582.htm"
+    ]
+  },
+  "electrical": {
+    "lowPct": 10,
+    "highPct": 15,
+    "basis": "No electrical-only decision found, so this conservative range comes from the closest award for losing a basic utility: 10% to 15% for no cooking gas (Inwood Ventura II v Jackson).",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50660.htm"
+    ]
+  },
+  "lead_paint": {
+    "lowPct": 15,
+    "highPct": 20,
+    "basis": "No lead-paint-only decision found, so this conservative range comes from the closest award: 15% rising to 20% for roof leaks and peeling paint in 200-230 W 99 Realty v Wilson.",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2015/2015_50148.htm"
+    ]
+  },
+  "safety_structural": {
+    "lowPct": 5,
+    "highPct": 15,
+    "basis": "No decision found for this exact problem, so this conservative range comes from the closest awards: 5% for a broken building service (520 W. 43rd St. Partners v Olawoyin) and 15% for damaged ceilings and surfaces (13 E. 9th St. v Seelig).",
+    "sources": [
+      "https://law.justia.com/cases/new-york/appellate-term-first-department/2010/2010-50938.html",
+      "https://www.nycourts.gov/reporter/3dseries/2019/2019_50582.htm"
+    ]
+  },
+  "other": {
+    "lowPct": 2,
+    "highPct": 5,
+    "basis": "Conservative range for a single broken fixture or amenity, based on the 2% awarded for a non-working fireplace in 65E92 LLC v Kroell.",
+    "sources": [
+      "https://www.nycourts.gov/reporter/3dseries/2015/2015_50024.htm"
+    ]
+  }
+}

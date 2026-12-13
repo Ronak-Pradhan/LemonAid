@@ -216,3 +216,4 @@ export type IssueSocketMessage = { type: "issue.updated"; issue: PublicIssue };
 
 // Filled in by their task owners (see the plan): AbatementEstimate (T4),
 // ClockState (T10), AddressReport (T12).
+export type AbatementEstimate = { lowUsd: number; highUsd: number; days: number; lowPct: number; highPct: number; basis: string; sources: string[]; label: string };
