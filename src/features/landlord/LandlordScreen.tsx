@@ -14,14 +14,17 @@ import {
   Link2Off,
   Radio,
   Share2,
+  Siren,
   User,
 } from "lucide-react";
-import type { AbatementEstimate, Attempt, HpdClass, IssueResponse, Party, PrecheckResult, ProLinkResponse, PublicIssue } from "@shared/contract";
+import type { AbatementEstimate, Attempt, HpdClass, IssueResponse, Party, ProLinkResponse, PublicIssue } from "@shared/contract";
 import { Badge, Button, CATEGORY_ICON, Card, Figure, SEVERITY_CLASS, Skeleton, SkeletonLines, StatusPill, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { resizeImage } from "../../lib/resizeImage.ts";
 import { useIssue } from "../../lib/useIssue.ts";
-import { elapsed, formatUsd, formatWhen, perDayUsd, useNow } from "../issue/time.ts";
+import { clockStop, formatUsd, formatWhen, perDayUsd, useNow } from "../issue/time.ts";
+import { eventText } from "../issue/eventText.ts";
+import { precheckRows, type CheckRow } from "../issue/precheckRows.ts";
 import { LiveClock } from "../issue/LiveClock.tsx";
 import { PhotoPair } from "../issue/Proof.tsx";
 import { useCountUp } from "../issue/useCountUp.ts";
@@ -32,18 +35,11 @@ import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
 
 const HOUR = 3600_000;
-/** The reason the server adds when the AI pre-check fell back to the mock (lib/ai/precheck.ts). */
-const AI_UNAVAILABLE = "AI check unavailable, estimated";
 const DISPUTE_WINDOW_MS = 72 * HOUR;
 /** Our response targets by HPD class (ours, never a legal deadline). Same as the tenant screen. */
 const TARGET_DAYS: Record<HpdClass, number> = { C: 1, B: 7, A: 30 };
 
 type Act = (action: string, body?: unknown) => Promise<unknown>;
-
-/** Reasons without the "estimated" marker (shown as a badge instead). */
-const reasonsOf = (p: PrecheckResult) => p.reasons.filter((r) => r !== AI_UNAVAILABLE);
-/** The server lists what failed first, then what passed. */
-const failCount = (p: PrecheckResult) => [!p.sameSpot, !p.problemGone, p.reused, !p.fresh].filter(Boolean).length;
 
 const isClosed = (issue: PublicIssue) => issue.status === "confirmed" || issue.status === "not_disputed";
 
@@ -163,7 +159,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
   const due = issue.noticeSentAt ? Date.parse(issue.noticeSentAt) + TARGET_DAYS[hpdClass] * 24 * HOUR : null;
   const showDue = due !== null && !closed && issue.status !== "fixed_pending";
   const overdue = showDue && now > due;
-  const fixedAt = closed ? issue.attempts.at(-1)?.fixedAt : undefined;
+  const stop = clockStop(issue);
 
   return (
     <section aria-labelledby="ll-clock-title" className="relative overflow-hidden rounded-[var(--radius-surface)] bg-ink p-4 text-white sm:p-5">
@@ -179,17 +175,10 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
         </div>
         {!issue.noticeSentAt ? (
           <p className="text-lg text-white/85">{t("ll.clock.notSent")}</p>
-        ) : fixedAt ? (
-          <>
-            <p className="tabular text-5xl font-extrabold leading-none text-lemon">{elapsed(issue.noticeSentAt, Date.parse(fixedAt))}</p>
-            <p className="text-white/80">{t("ll.clock.fixedIn")}</p>
-          </>
         ) : (
           <>
-            <LiveClock from={issue.noticeSentAt} />
-            <p className="text-white/80">
-              {t("ll.clock.since")} {formatWhen(issue.noticeSentAt, lang)}
-            </p>
+            <LiveClock from={issue.noticeSentAt} until={stop} />
+            <p className="text-white/80">{stop ? t("ll.clock.fixedIn") : `${t("ll.clock.since")} ${formatWhen(issue.noticeSentAt, lang)}`}</p>
           </>
         )}
         <div className="space-y-3 border-t border-white/15 pt-4">
@@ -281,10 +270,12 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
               <p className="flex items-center gap-2 font-semibold">
                 <CircleX aria-hidden className="size-5 shrink-0" /> {t("ll.rejected")}
               </p>
-              <ul className="mt-1 list-disc pl-7">
-                {reasonsOf(rejected).slice(0, failCount(rejected)).map((r) => (
-                  <li key={r}>{r}</li>
-                ))}
+              <ul className="mt-2 space-y-2">
+                {precheckRows(rejected, lang)
+                  .rows.filter((r) => !r.ok)
+                  .map((r) => (
+                    <CheckLine key={r.check} row={r} />
+                  ))}
               </ul>
               <p className="mt-2 text-ink">{t("ll.rejected.body")}</p>
             </div>
@@ -523,11 +514,31 @@ function Attempts({ issue }: { issue: PublicIssue }) {
   );
 }
 
+/** One pre-check row: the check in the reader's language, then the model's sentence or a fixed hint. */
+function CheckLine({ row: r }: { row: CheckRow }) {
+  const { t } = useLandlordT();
+  const Mark = r.ok ? CircleCheck : CircleX;
+  const detail = r.detail ?? (r.detailKey ? t(r.detailKey) : "");
+  return (
+    <li className="flex items-start gap-2">
+      <Mark aria-hidden className={cx("mt-0.5 size-5 shrink-0", r.ok ? "text-ok" : "text-alert")} />
+      <span className="min-w-0">
+        <span className="sr-only">{r.ok ? t("ll.reason.ok") : t("ll.reason.fail")}: </span>
+        <span className="font-semibold">{t(r.label)}</span>
+        {detail && <span className={cx("block", r.ok ? "text-ink-2" : "text-ink")}>{detail}</span>}
+      </span>
+    </li>
+  );
+}
+
+/**
+ * One attempt, same reading as the tenant's: the card's color is the photo check
+ * alone, and the resident's answer is its own row under it.
+ */
 function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: string }) {
   const { lang, t } = useLandlordT();
-  const pass = a.precheck?.pass;
-  const estimated = a.precheck?.reasons.includes(AI_UNAVAILABLE);
-  const tone = a.outcome === "still_leaking" || pass === false ? "alert" : a.outcome ? "ok" : pass ? "wait" : "plain";
+  const check = a.precheck ? precheckRows(a.precheck, lang) : null;
+  const tone = a.precheck ? (a.precheck.pass ? "ok" : "alert") : "plain";
   return (
     <Card as="article" tone={tone} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -536,32 +547,30 @@ function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: s
         </h3>
         <span className="tabular text-sm text-ink-2">{formatWhen(a.startedAt, lang)}</span>
       </div>
-      {a.afterPhotoUrl ? (
-        <PhotoPair before={beforeUrl} after={a.afterPhotoUrl} pass={pass} />
+      {a.afterPhotoUrl || a.precheck ? (
+        <PhotoPair before={beforeUrl || undefined} after={a.afterPhotoUrl} pass={a.precheck?.pass} />
       ) : (
         <p className="text-ink-2">{t("ll.attempt.waiting")}</p>
       )}
-      {a.precheck && (
+      {a.precheck && check && (
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold">{pass ? t("ll.attempt.passed") : t("ll.attempt.failed")}</p>
-            {estimated && <Badge kind="estimated">{t("ll.estimated")}</Badge>}
+            <p className="font-semibold">{a.precheck.pass ? t("ll.attempt.passed") : t("ll.attempt.failed")}</p>
+            {check.estimated && <Badge kind="estimated" />}
           </div>
-          <ul className="mt-1 space-y-1">
-            {reasonsOf(a.precheck).map((r, i) => {
-              const failed = i < failCount(a.precheck!);
-              const Mark = failed ? CircleX : CircleCheck;
-              return (
-                <li key={r} className="flex items-start gap-2">
-                  <Mark aria-label={failed ? t("ll.reason.fail") : t("ll.reason.ok")} className={cx("mt-0.5 size-5 shrink-0", failed ? "text-alert" : "text-ok")} />
-                  <span>{r}</span>
-                </li>
-              );
-            })}
+          <ul className="mt-2 space-y-2">
+            {check.rows.map((r) => (
+              <CheckLine key={r.check} row={r} />
+            ))}
           </ul>
         </div>
       )}
-      {a.outcome === "still_leaking" && <p className="font-semibold text-alert">{t("ll.attempt.disputed")}</p>}
+      {a.outcome === "still_leaking" && (
+        <p className="flex items-start gap-2 rounded-[var(--radius-control)] border border-alert/40 bg-alert-tint px-3 py-2.5 font-semibold text-alert">
+          <Siren aria-hidden className="mt-0.5 size-5 shrink-0" />
+          {t("ll.attempt.disputed")}
+        </p>
+      )}
       {a.outcome === "confirmed" && <p className="font-semibold text-ok">{t("ll.attempt.confirmed")}</p>}
       {a.outcome === "not_disputed" && <p className="font-semibold">{t("ll.attempt.notDisputed")}</p>}
     </Card>
@@ -586,7 +595,7 @@ function Activity({ issue }: { issue: PublicIssue }) {
               <span className="absolute top-0.5 -left-[37px] grid size-6 place-items-center rounded-full border-2 border-rule bg-sheet">
                 <Icon aria-hidden className="size-3.5" />
               </span>
-              <p>{e.text}</p>
+              <p>{eventText(e, issue, lang, t)}</p>
               <p className="text-sm text-ink-2">
                 <time dateTime={e.at}>{formatWhen(e.at, lang)}</time>
               </p>
