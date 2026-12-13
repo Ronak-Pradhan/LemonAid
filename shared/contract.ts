@@ -240,3 +240,27 @@ export type ProLinkResponse = { proUrl: string };
 // POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs an event; never changes status.
 export type BookProRequest = { pro?: { name: string; license?: string } };
 export const BOOK_PRO_EVENT = "pro.booked";
+
+// T14 (send a stopgap via Bilt Checkout, P2). Landlord-token routes in netlify/server/routes/stopgap.ts.
+// A stopgap never changes the repair status; "paid" only comes from the server polling Bilt.
+export type StopgapItem = Stopgap["item"];
+/** Our own Bilt Checkout line-item prices (staging does not move money). */
+export const STOPGAP_PRICE_CENTS: Record<StopgapItem, number> = { space_heater: 4999, leak_tray: 2499 };
+// POST /api/issues/:id/stopgap?t=<landlordToken>  body: StopgapStartRequest -> StopgapStartResponse
+export type StopgapStartRequest = { item: StopgapItem };
+export type StopgapStartResponse = IssueResponse & {
+  stopgap: Stopgap;
+  /** The Bilt hosted checkout page. Its launch code lasts about 5 min; never stored on the record. */
+  hostedUrl: string;
+  /** "staging" = a real Bilt Checkout staging session; "mock" = fixture (no BILT_CLIENT_SECRET or MOCK_BILT=1). */
+  mode: "staging" | "mock";
+  /** When the Bilt session expires (30 min). */
+  expiresAt: string;
+};
+// GET /api/stopgap/mode -> whether checkout is the real Bilt staging or the mock, for honest labels
+export type StopgapModeResponse = { mode: StopgapStartResponse["mode"] };
+// GET /api/issues/:id/stopgap/:stopgapId?t=<landlordToken> -> IssueResponse (asks Bilt once, records "paid" once)
+export const STOPGAP_SENT_EVENT = "stopgap.sent";
+export const STOPGAP_PAID_EVENT = "stopgap.paid";
+/** Mock-mode checkout session ids start with this, so screens can label them honestly. */
+export const MOCK_STOPGAP_SESSION_PREFIX = "mock_";

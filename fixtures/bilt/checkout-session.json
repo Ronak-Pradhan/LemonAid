@@ -1,0 +1,13 @@
+{
+  "_note": "Shape of a real POST /partner/checkout/v1/checkout-sessions response from Bilt staging (Dec 13, 2026), ids and codes replaced. Used when BILT_CLIENT_SECRET is missing or MOCK_BILT=1.",
+  "data": {
+    "sessionId": "mock_session",
+    "mode": "hosted",
+    "status": "OPEN",
+    "orderId": "lemonaid_demo_order",
+    "amounts": { "subtotalCents": 4999, "currency": "USD" },
+    "launchCode": "mock_launch_code",
+    "launchCodeExpiresAt": "2026-12-13T05:52:57.000Z",
+    "expiresAt": "2026-12-13T06:17:57.000Z"
+  }
+}
