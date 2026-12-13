@@ -3,8 +3,9 @@ import type { LucideIcon } from "lucide-react";
 import { cx } from "./cx";
 import { useT } from "../../lib/i18n";
 
-// Mirrors IssueStatus in shared/contract.ts (T0). Swap for the import when T0 lands.
-export type IssueStatus = "open" | "claimed" | "fixed_pending" | "confirmed" | "not_disputed" | "escalated";
+import type { IssueStatus } from "@shared/contract";
+
+export type { IssueStatus };
 
 const meta: Record<IssueStatus, { icon: LucideIcon; cls: string }> = {
   open: { icon: CircleDot, cls: "bg-alert-tint text-alert" },
