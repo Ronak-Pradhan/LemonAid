@@ -128,7 +128,7 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{t(`ll.stop.item.${item}`)}</p>
-          <p className="text-sm text-ink-2">{t("ll.stop.delivered", { unit: issue.unit })}</p>
+          <p className="text-sm text-ink-2">{t("ll.stop.forUnit", { unit: issue.unit })}</p>
         </div>
         <p className="tabular text-lg font-bold">{formatCents(stopgap?.amountCents ?? STOPGAP_PRICE_CENTS[item], lang)}</p>
       </div>
@@ -138,6 +138,7 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
           <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
           <div>
             <p className="font-semibold">{t("ll.stop.paid")}</p>
+            <p className="text-ink">{t(demo ? "ll.stop.paid.mock" : "ll.stop.paid.staging")}</p>
             <p className="text-ink">{t("ll.stop.paid.body")}</p>
           </div>
         </div>

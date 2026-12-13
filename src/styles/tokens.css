@@ -1,6 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource-variable/public-sans";
-@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/jost";
+@import "@fontsource-variable/cormorant-garamond";
+@import "@fontsource-variable/cormorant-garamond/wght-italic.css";
 
 /*
   LemonAid 2 tokens. One source of truth: Tailwind utilities (bg-paper, text-ink,
@@ -30,13 +31,18 @@
   --color-info-tint: #e4ebfc;
 
   /* Type */
-  --font-sans: "Public Sans Variable", system-ui, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-sans: "Jost Variable", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", Georgia, serif; /* h1, h2 */
+  --font-serif: "Jost Variable", system-ui, sans-serif; /* letters use the body face too */
 
   /* Radii: hierarchy, not one radius for everything */
-  --radius-control: 10px;  /* buttons, inputs */
+  --radius-control: 10px;  /* inputs, tiles */
   --radius-surface: 14px;  /* sheets and record blocks */
-  --radius-pill: 999px;    /* status pills only */
+  --radius-pill: 999px;    /* status pills */
+  --radius-button: 999px;  /* buttons and button-like links */
+
+  /* Cards: a thin rule plus a very soft ink-tinted shadow */
+  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.04), 0 8px 24px rgba(20, 33, 61, 0.05);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -60,6 +66,13 @@
     line-height: 1.15;
     letter-spacing: -0.015em;
     text-wrap: balance;
+  }
+  /* Display serif for page titles only; everything else is Jost. */
+  h1 {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.01em;
+    line-height: 1.02;
   }
   p {
     text-wrap: pretty;
@@ -116,4 +129,19 @@
 @keyframes rise-in {
   from { transform: translateY(18px); opacity: 0; }
   to { transform: none; opacity: 1; }
+}
+
+@keyframes burst {
+  0% { transform: translate(0, 0) scale(0.4); opacity: 1; }
+  100% { transform: translate(var(--bx), var(--by)) scale(1); opacity: 0; }
+}
+
+@keyframes word-in {
+  from { transform: translateY(60%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* One title weight on every page (beats per-page font-bold utilities). */
+h1 {
+  font-weight: 600;
 }

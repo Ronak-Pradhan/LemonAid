@@ -5,7 +5,7 @@ import { projectFile } from "./paths.ts";
 export type Integration = "ai" | "bilt" | "whop" | "string" | "maps" | "weather";
 
 const KEY_FOR: Record<Integration, string[]> = {
-  ai: ["OPENAI_API_KEY", "GEMINI_API_KEY", "NETLIFY_AI_GATEWAY_KEY"],
+  ai: ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY", "NETLIFY_AI_GATEWAY_KEY"],
   bilt: ["BILT_CLIENT_SECRET"],
   whop: ["WHOP_API_KEY"],
   string: ["STRING_API_KEY"],

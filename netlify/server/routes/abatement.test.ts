@@ -28,6 +28,19 @@ describe("GET /api/abatement", () => {
     expect(body.highUsd).toBe(414);
   });
 
+  it("stops counting at `to` (a fix waiting for the resident) and never counts past now", async () => {
+    const base = await listen();
+    const from = new Date(Date.now() - 21 * 86_400_000).toISOString();
+    const to = new Date(Date.now() - 14 * 86_400_000).toISOString();
+    const q = `${base}/api/abatement?category=heat_hot_water&rent=2400&from=${encodeURIComponent(from)}`;
+    const paused = (await (await fetch(`${q}&to=${encodeURIComponent(to)}`)).json()) as AbatementEstimate;
+    expect(paused.days).toBe(7);
+    const future = new Date(Date.now() + 5 * 86_400_000).toISOString();
+    const capped = (await (await fetch(`${q}&to=${encodeURIComponent(future)}`)).json()) as AbatementEstimate;
+    expect(capped.days).toBe(21);
+    expect((await fetch(`${q}&to=later`)).status).toBe(400);
+  });
+
   it("route returns 400 for a missing rent", async () => {
     const base = await listen();
     const res = await fetch(`${base}/api/abatement?category=pests&from=2026-12-01`);

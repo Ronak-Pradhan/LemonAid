@@ -46,7 +46,12 @@ export type AddressReport = {
     source: string;
   }[];
   nearbyViolations: { lat: number; lon: number; open: number }[];
+<<<<<<< HEAD
   runLog: { site: string; ms: number; ok: boolean; empty?: boolean; reason?: string }[];
+=======
+  /** site is the English label; code + param localize it; demo marks a recorded replay. */
+  runLog: { site: string; code?: string; param?: string; demo?: boolean; ms: number; ok: boolean; empty?: boolean }[];
+>>>>>>> origin/main
 };
 
 /** Where the camera goes. Comes from the report, or from NYC GeoSearch before the report arrives. */

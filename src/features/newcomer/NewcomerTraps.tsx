@@ -1,18 +1,15 @@
-
-
 import { CircleCheck, ExternalLink, TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { inputClass, labelClass, panelClass } from "../building/ui";
+import { useId, useState, type ReactNode } from "react";
+import { Card } from "../../components/ui/index.ts";
+import { useLang } from "../../lib/i18n.tsx";
+import { inputClass, labelClass } from "../building/ui";
 
-function Note({ tone, children }: { tone: "high" | "medium" | "ok"; children: React.ReactNode }) {
-  const [box, icon] = {
-    high: ["border-high bg-high-wash", "text-high"],
-    medium: ["border-medium bg-medium-wash", "text-medium"],
-    ok: ["border-teal bg-teal-wash", "text-teal"],
-  }[tone];
+function Note({ tone, children }: { tone: "alert" | "wait" | "ok"; children: ReactNode }) {
+  const box = { alert: "border-alert bg-alert-tint", wait: "border-wait bg-wait-tint", ok: "border-ok bg-ok-tint" }[tone];
+  const icon = { alert: "text-alert", wait: "text-wait", ok: "text-ok" }[tone];
   const Icon = tone === "ok" ? CircleCheck : TriangleAlert;
   return (
-    <p className={`flex gap-2 rounded-lg border-l-4 p-3 ${box}`}>
+    <p role="status" className={`flex gap-2 rounded-[var(--radius-control)] border-l-4 p-3 ${box}`}>
       <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${icon}`} />
       <span>{children}</span>
     </p>
@@ -20,11 +17,14 @@ function Note({ tone, children }: { tone: "high" | "medium" | "ok"; children: Re
 }
 
 const SOURCES = [
-  { href: "https://www.nyc.gov/site/dca/about/FAQ-Broker-Fees.page", text: "NYC broker fee rules" },
-  { href: "https://ag.ny.gov/resources/individuals/tenants-homeowners/tenants", text: "NY Attorney General: tenant rights" },
+  { href: "https://www.nyc.gov/site/dca/about/FAQ-Broker-Fees.page", key: "newc.src.broker" },
+  { href: "https://ag.ny.gov/resources/individuals/tenants-homeowners/tenants", key: "newc.src.ag" },
 ];
 
-export default function NewcomerTraps() {
+/** Two money rules newcomers often miss. Standalone at /newcomer, embedded under the building history. */
+export default function NewcomerTraps({ embedded = false }: { embedded?: boolean }) {
+  const { t } = useLang();
+  const id = useId();
   const [rent, setRent] = useState("");
   const [deposit, setDeposit] = useState("");
   const [brokerFee, setBrokerFee] = useState("");
@@ -32,59 +32,64 @@ export default function NewcomerTraps() {
   const overDeposit = Number(rent) > 0 && Number(deposit) > Number(rent);
   const depositOk = Number(rent) > 0 && deposit !== "" && Number(deposit) >= 0 && !overDeposit;
 
-  return (
-    <section aria-labelledby="traps" className={`${panelClass} max-w-2xl space-y-4`}>
-      <div>
-        <h2 id="traps" className="text-xl font-bold">
-          Check the costs before you sign
-        </h2>
-        <p className="text-muted">Two rules newcomers often don&apos;t know.</p>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+  const body = (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <label className={labelClass}>
-          Monthly rent in dollars
+          {t("newc.rent")}
           <input className={inputClass} type="number" min="0" inputMode="decimal" value={rent} onChange={(e) => setRent(e.target.value)} />
         </label>
         <label className={labelClass}>
-          Security deposit asked
+          {t("newc.deposit")}
           <input className={inputClass} type="number" min="0" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
         </label>
       </div>
-      {overDeposit && (
-        <Note tone="high">
-          This deposit is more than one month&apos;s rent. In New York, most residential deposits are limited to one month.
-        </Note>
-      )}
-      {depositOk && <Note tone="ok">This deposit is within one month&apos;s rent.</Note>}
+      {overDeposit && <Note tone="alert">{t("newc.deposit.over")}</Note>}
+      {depositOk && <Note tone="ok">{t("newc.deposit.ok")}</Note>}
       <label className={labelClass}>
-        Are you asked to pay a broker fee?
-        <select className={inputClass} value={brokerFee} onChange={(e) => setBrokerFee(e.target.value)}>
-          <option value="">Choose an answer</option>
-          <option value="landlord">Yes, and the landlord hired the broker or listed through them</option>
-          <option value="me">Yes, but I hired the broker myself</option>
-          <option value="no">No</option>
+        {t("newc.broker")}
+        <select className={`${inputClass} pr-10`} value={brokerFee} onChange={(e) => setBrokerFee(e.target.value)}>
+          <option value="">{t("newc.broker.choose")}</option>
+          <option value="landlord">{t("newc.broker.landlord")}</option>
+          <option value="me">{t("newc.broker.me")}</option>
+          <option value="no">{t("newc.broker.no")}</option>
         </select>
       </label>
-      {brokerFee === "landlord" && (
-        <Note tone="high">
-          Under NYC&apos;s FARE Act, in effect since June 11, 2025, you should not pay a broker the landlord hired.
-        </Note>
-      )}
-      {brokerFee === "me" && (
-        <Note tone="medium">A fee can apply when you hired the broker. Get the amount in writing first.</Note>
-      )}
-      <div className="text-muted">
-        <p>General information, not legal advice. Official sources:</p>
+      {brokerFee === "landlord" && <Note tone="alert">{t("newc.broker.landlordNote")}</Note>}
+      {brokerFee === "me" && <Note tone="wait">{t("newc.broker.meNote")}</Note>}
+      <div className="text-ink-2">
+        <p>{t("newc.sources")}</p>
         <ul className="flex flex-wrap gap-x-5">
           {SOURCES.map((s) => (
             <li key={s.href}>
-              <a className="inline-flex min-h-11 items-center gap-1 font-bold text-blue-800 underline underline-offset-4" target="_blank" rel="noreferrer" href={s.href}>
-                {s.text} <ExternalLink aria-hidden className="size-4" />
+              <a className="inline-block py-2.5 font-semibold text-info underline underline-offset-4" target="_blank" rel="noreferrer" href={s.href}>
+                {t(s.key)} <ExternalLink aria-hidden className="inline size-4 align-[-2px]" />
               </a>
             </li>
           ))}
         </ul>
       </div>
-    </section>
+    </div>
+  );
+
+  if (embedded) {
+    return (
+      <Card as="section" aria-labelledby={id} className="max-w-3xl">
+        <h2 id={id} className="text-2xl font-bold">
+          {t("newc.title")}
+        </h2>
+        <p className="mt-1 mb-4 text-ink-2">{t("newc.lede")}</p>
+        {body}
+      </Card>
+    );
+  }
+  return (
+    <div className="max-w-3xl space-y-5">
+      <header>
+        <h1 className="text-4xl font-extrabold">{t("newc.title")}</h1>
+        <p className="mt-2 text-lg text-ink-2">{t("newc.lede")}</p>
+      </header>
+      <Card>{body}</Card>
+    </div>
   );
 }

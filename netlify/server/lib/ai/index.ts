@@ -1,21 +1,34 @@
-// One switch for the whole server: LLM_PROVIDER=gemini (default) | openai.
-// Every model call times out after AI_TIMEOUT_MS. Photo analysis then falls back to the last real
-// analysis of the same photo, and finally to the fixture marked `estimated: true`.
+// One switch for the whole server: Claude (Anthropic API) by default, LLM_PROVIDER=gemini | openai
+// as alternatives (see provider.ts). Every model call times out after AI_TIMEOUT_MS. Photo analysis
+// then falls back to the last real analysis of the same photo, and finally to the fixture marked
+// `estimated: true`.
 import type { AnalyzeResponse } from "../../../../shared/contract.ts";
 import { fixture, isMock } from "../mock.ts";
 import type { Backend } from "../store.ts";
+import { anthropicJson } from "./anthropic.ts";
 import { analysisCache, cacheKey } from "./cache.ts";
 import { geminiJson } from "./gemini.ts";
 import { openaiJson } from "./openai.ts";
 import { ANALYZE_SCHEMA, analyzePrompt, sanitizeAnalysis } from "./prompt.ts";
+import { resolveProvider, type LlmProvider } from "./provider.ts";
 import type { ImageInput } from "./types.ts";
 
 export type { ImageInput } from "./types.ts";
 
 export const AI_TIMEOUT_MS = 15_000;
 
-export function provider(): "gemini" | "openai" {
-  return process.env.LLM_PROVIDER === "openai" ? "openai" : "gemini";
+/** The provider llmJson calls (Claude unless LLM_PROVIDER says otherwise). Mock mode is decided by isMock("ai"). */
+export function provider(): LlmProvider {
+  return resolveProvider() ?? "anthropic";
+}
+
+const ADAPTERS = { anthropic: anthropicJson, gemini: geminiJson, openai: openaiJson };
+
+/** The stronger model for `quality` calls (legal translations), per provider. */
+function qualityModel(p: LlmProvider): string | undefined {
+  if (p === "anthropic") return process.env.ANTHROPIC_QUALITY_MODEL || "claude-sonnet-5-5";
+  if (p === "gemini") return process.env.GEMINI_QUALITY_MODEL || "gemini-3.5-flash";
+  return process.env.OPENAI_QUALITY_MODEL;
 }
 
 /** Runs `run` with an abort signal; rejects after `ms` even if the callee ignores the signal. */
@@ -37,7 +50,7 @@ export async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, m
 }
 
 function call(prompt: string, schema: object, images: ImageInput[], model: string | undefined): Promise<unknown> {
-  const adapter = provider() === "openai" ? openaiJson : geminiJson;
+  const adapter = ADAPTERS[provider()];
   return withTimeout((signal) => adapter(prompt, schema, images, model, signal));
 }
 
@@ -52,8 +65,7 @@ export async function llmJson(
   images: ImageInput[] = [],
   opts: { quality?: boolean } = {},
 ): Promise<unknown> {
-  const strong =
-    provider() === "openai" ? process.env.OPENAI_QUALITY_MODEL : process.env.GEMINI_QUALITY_MODEL || "gemini-3.5-flash";
+  const strong = qualityModel(provider());
   if (!opts.quality || !strong) return call(prompt, schema, images, undefined);
   try {
     return await call(prompt, schema, images, strong);

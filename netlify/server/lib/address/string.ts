@@ -19,6 +19,7 @@ export function listingUrl(raw: string) {
   return url && rentalSites.some(domain => onSite(url, domain)) ? url : null;
 }
 
+<<<<<<< HEAD
 const requestBudgets = new WeakMap<AbortSignal, number>();
 const responseCache = new Map<string, { body: string; expires: number; checkedAt: string }>();
 let currentKey: string | undefined;
@@ -28,6 +29,14 @@ export function setStringBudget(signal: AbortSignal, count: number) {
 }
 export function stringBudgetLeft(signal: AbortSignal) {
   return requestBudgets.get(signal) ?? Infinity;
+=======
+/** The street address a listing URL spells out ("/building/2800-creston-avenue-bronx"), or null. */
+export function addressFromListingUrl(url: URL): string | null {
+  const slug = url.pathname.split("/").find(part => /^\d+[a-z]?-[a-z]+-[a-z]/i.test(part));
+  if (!slug) return null;
+  const address = slug.replace(/[-_]+/g, " ").trim();
+  return address.length <= 200 && /^\d+[a-z]?\s+[a-z0-9 ]+$/i.test(address) ? address : null;
+>>>>>>> origin/main
 }
 
 async function request(endpoint: "search" | "fetch", payload: object, signal: AbortSignal) {

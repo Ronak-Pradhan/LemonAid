@@ -18,8 +18,8 @@ function listen(): Promise<{ hub: ReturnType<typeof createHub>; port: number }> 
   );
 }
 
-function connect(port: number, issue: string): Promise<{ ws: WebSocket; messages: IssueSocketMessage[] }> {
-  const ws = new WebSocket(`ws://localhost:${port}/ws?issue=${issue}`);
+function connect(port: number, issue: string, token?: string): Promise<{ ws: WebSocket; messages: IssueSocketMessage[] }> {
+  const ws = new WebSocket(`ws://localhost:${port}/ws?issue=${issue}${token ? `&t=${token}` : ""}`);
   const messages: IssueSocketMessage[] = [];
   ws.on("message", (raw) => messages.push(JSON.parse(String(raw))));
   return new Promise((resolve) => ws.on("open", () => resolve({ ws, messages })));
@@ -42,6 +42,27 @@ describe("realtime hub", () => {
     expect("landlordToken" in a.messages[0].issue).toBe(false);
     expect("proToken" in a.messages[0].issue).toBe(false);
     expect(b.messages).toHaveLength(0);
+    hub.closeAll();
+  });
+
+  it("sends each screen its role's view: the landlord and pro never get the 311 practice steps", async () => {
+    const { hub, port } = await listen();
+    const tenant = await connect(port, "a");
+    const landlord = await connect(port, "a", "land-a");
+    const pro = await connect(port, "a", "pro-a");
+    const unknown = await connect(port, "a", "not-a-token");
+    const step = { at: "2026-12-12T16:00:00.000Z", actor: "system" as const, kind: "string.step", text: "Filled in the building address." };
+
+    hub.publish(sampleIssue({ id: "a", status: "escalated", escalation: { runId: "r1", stoppedAt: "review" }, events: [step] }));
+    await tick();
+
+    expect(tenant.messages[0].issue.events).toHaveLength(1);
+    expect(tenant.messages[0].issue.escalation).toBeDefined();
+    for (const other of [landlord, pro, unknown]) {
+      expect(other.messages[0].issue.events).toHaveLength(0);
+      expect(other.messages[0].issue.escalation).toBeUndefined();
+    }
+    expect(pro.messages[0].issue.status).toBe("open");
     hub.closeAll();
   });
 

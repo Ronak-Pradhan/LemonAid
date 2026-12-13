@@ -72,9 +72,11 @@ export function KitPage() {
         </ul>
       </Section>
 
-      <Section title="Type" note="Public Sans for the app, tabular figures for time and money. Source Serif 4 only for the letter and proof package.">
+      <Section title="Type" note="Cormorant Garamond for page titles (h1) only. Jost for everything else, letter included. Tabular figures for time and money.">
         <div className="space-y-3">
-          <p className="text-5xl font-extrabold">Get repairs done</p>
+          <p className="font-[family-name:var(--font-display)] text-6xl leading-none font-semibold">
+            <span className="text-info italic">Get repairs done.</span> Know a building.
+          </p>
           <p className="text-3xl font-bold">Your rights in your language</p>
           <p className="text-xl font-semibold">The landlord claimed this repair</p>
           <p className="max-w-[65ch] text-base">Body 16px. Plain language, short sentences, active verbs. Buttons say what happens.</p>
@@ -119,7 +121,7 @@ export function KitPage() {
         </div>
       </Section>
 
-      <Section title="Cards" note="Flat record blocks with a rule, no shadows. Tone carries meaning.">
+      <Section title="Cards" note="White sheets with a thin rule and a very soft shadow. Tone carries meaning.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Card title="Plain">A neutral block for grouped content.</Card>
           <Card tone="record" title="Record">City records and letters get the ink rule on the left.</Card>

@@ -11,12 +11,13 @@ import { clockStop, formatWhen } from "./time.ts";
 export function ClockCard({ issue }: { issue: PublicIssue }) {
   const { lang, t } = useLang();
   const attempt = Math.max(1, issue.attempts.length);
+  const until = clockStop(issue);
   return (
     <section aria-labelledby="clock-title" className="relative overflow-hidden rounded-[var(--radius-surface)] bg-ink p-4 text-white sm:p-5">
       <div aria-hidden className="pointer-events-none absolute -top-28 -right-24 size-64 rounded-full bg-lemon/25 blur-3xl" />
       <div className="relative space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="clock-title" className="text-sm font-bold tracking-wider text-white/80 uppercase">
+          <h2 id="clock-title" className="text-base font-semibold text-white/85">
             {t("issue.clock.title")}
           </h2>
           <span className="rounded-[var(--radius-pill)] bg-white/10 px-2.5 py-1 text-sm font-semibold">
@@ -25,10 +26,11 @@ export function ClockCard({ issue }: { issue: PublicIssue }) {
         </div>
         {issue.noticeSentAt ? (
           <>
-            <LiveClock from={issue.noticeSentAt} until={clockStop(issue)} />
+            <LiveClock from={issue.noticeSentAt} until={until} />
             <p className="text-white/80">
               {t("issue.clock.since")} {formatWhen(issue.noticeSentAt, lang)}
             </p>
+            {issue.status === "fixed_pending" && until && <p className="font-semibold">{t("issue.clock.paused")}</p>}
           </>
         ) : (
           <p className="text-lg text-white/85">{t("issue.clock.notSent")}</p>
