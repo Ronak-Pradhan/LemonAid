@@ -35,6 +35,32 @@ export function memoryBackend(): Backend {
   };
 }
 
+const RETRY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+/**
+ * rename() that rides out Windows briefly locking the target (a reader, the
+ * indexer or antivirus has it open): EPERM/EBUSY/EACCES are retried with a
+ * short backoff, like graceful-fs. Without it, saves failed with a 500 about
+ * one time in three on Windows dev machines.
+ */
+export async function renameWithRetry(
+  from: string,
+  to: string,
+  doRename: (a: string, b: string) => Promise<void> = rename,
+  baseDelayMs = 10,
+  tries = 8,
+): Promise<void> {
+  for (let i = 1; ; i++) {
+    try {
+      return await doRename(from, to);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code ?? "";
+      if (i >= tries || !RETRY_CODES.has(code)) throw err;
+      await new Promise((r) => setTimeout(r, baseDelayMs * i));
+    }
+  }
+}
+
 /** One file per key under `dir` (local dev; survives restarts). */
 export function fileBackend(dir: string): Backend {
   const file = (key: string) => path.join(dir, encodeURIComponent(key));
@@ -42,7 +68,7 @@ export function fileBackend(dir: string): Backend {
     await mkdir(dir, { recursive: true });
     const tmp = `${target}.${randomUUID()}.tmp`;
     await writeFile(tmp, data);
-    await rename(tmp, target);
+    await renameWithRetry(tmp, target);
   }
   async function readOrNull(target: string): Promise<Buffer | null> {
     try {

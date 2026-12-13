@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createStore, fileBackend, memoryBackend } from "./store.ts";
+import { createStore, fileBackend, memoryBackend, renameWithRetry } from "./store.ts";
 import { sampleIssue } from "./testing.ts";
 
 describe("store", () => {
@@ -39,5 +39,39 @@ describe("store", () => {
     const got = await store.getPhoto(key);
     expect(got?.contentType).toBe("image/jpeg");
     expect([...got!.bytes]).toEqual([1, 2, 3]);
+  });
+});
+
+describe("renameWithRetry", () => {
+  const busy = (code: string) => Object.assign(new Error(code), { code });
+
+  it("retries while Windows holds the target (EPERM, EBUSY, EACCES), then succeeds", async () => {
+    const codes = ["EPERM", "EBUSY", "EACCES"];
+    let calls = 0;
+    await renameWithRetry("a", "b", async () => {
+      if (calls < codes.length) throw busy(codes[calls++]);
+      calls++;
+    }, 0);
+    expect(calls).toBe(4);
+  });
+
+  it("gives up after the last try and rethrows", async () => {
+    let calls = 0;
+    const fail = async () => {
+      calls++;
+      throw busy("EPERM");
+    };
+    await expect(renameWithRetry("a", "b", fail, 0)).rejects.toMatchObject({ code: "EPERM" });
+    expect(calls).toBe(8);
+  });
+
+  it("does not retry other errors", async () => {
+    let calls = 0;
+    const fail = async () => {
+      calls++;
+      throw busy("ENOENT");
+    };
+    await expect(renameWithRetry("a", "b", fail, 0)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(calls).toBe(1);
   });
 });
