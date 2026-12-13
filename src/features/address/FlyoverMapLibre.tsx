@@ -12,10 +12,10 @@ maplibregl.setWorkerUrl(workerUrl);
 
 /*
   Fallback flyover (no key needed): OpenFreeMap "liberty" style, which carries
-  OpenStreetMap building heights as 3D extrusions, recoloured in the app's cool
-  blue and white. The flight starts over the city the moment the address is
-  geocoded, curves in, lands on the building, lights it in brand blue with a
-  pulsing ring at its base, drops the violation dots in, then circles slowly
+  OpenStreetMap building heights as 3D extrusions, recoloured in the app's warm
+  paper and stone. The flight starts over the city the moment the address is
+  geocoded, curves in, lands on the building, lights it in lemon with an ink
+  footprint and a pulsing ring at its base, drops the violation dots in, then circles slowly
   until someone touches the map. Reduced motion: no flight, orbit or pulse; it
   jumps to the final view. A paper placeholder covers the box until the first
   tiles have painted, so a cold load never shows an empty panel.
@@ -31,25 +31,55 @@ const LAND_WAIT_MS = 6000;
 const PULSE_MS = 2600;
 const DROP_MS = 520;
 
-/** The city in the palette: cool blue-greys derived from the DESIGN.md tokens (paper, rule, ink). */
+/**
+  The city in the iteration 3 palette: warm paper ground, sand blocks, soft stone
+  buildings, muted sage parks and a grey-green river, quiet warm-grey labels. The
+  searched building is the one lemon thing on the map; violation dots are brick.
+*/
 const TINT = {
-  ground: "#edf1f6",
-  block: "rgba(213, 221, 232, 0.55)",
-  park: "#dbe5e4",
-  water: "#bccfeb",
-  road: "#ffffff",
-  casing: "#d2d9e4",
-  casingMajor: "#b9c4d6",
-  rail: "#b3bece",
-  building: "#d3dcea",
-  boundary: "#a9b4c6",
-  label: "#3d4a63",
-  labelSoft: "#5b6880",
-  labelWater: "#45608e",
-  halo: "rgba(255, 255, 255, 0.92)",
+  ground: "#f1ebdf",
+  block: "rgba(228, 218, 200, 0.5)",
+  park: "#dfe2cc",
+  parkEdge: "#cdd2b4",
+  water: "#c6d3d0",
+  waterLabel: "#5b6f6b",
+  road: "#fbf8f2",
+  casing: "#e2d8c6",
+  casingMajor: "#cfc1a9",
+  rail: "#c7bba6",
+  building: "#e3d9c7",
+  buildingEdge: "#d3c6af",
+  boundary: "#b9ac95",
+  label: "#4f4a40",
+  labelSoft: "#7b7365",
+  halo: "rgba(250, 247, 239, 0.94)",
 };
-const OTHERS_OPACITY = 0.9;
-const OTHERS_DIMMED = 0.74;
+/** Building colour by height: low walk-ups in pale stone, towers a few shades deeper. */
+const STONE: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["coalesce", ["get", "render_height"], 10],
+  0, "#efebe3",
+  15, "#e8e2d7",
+  40, "#ddd5c7",
+  100, "#cfc5b3",
+  250, "#bfb39f",
+];
+/** The searched building: lemon walls, ink outline at the base. */
+const TARGET = { fill: "#ffd84d", deep: "#e8b80f", ink: "#14213d" };
+/** The same stone washed a third of the way towards paper: the neighbours step back once the building is lit. */
+const STONE_SOFT: ExpressionSpecification = [
+  "interpolate",
+  ["linear"],
+  ["coalesce", ["get", "render_height"], 10],
+  0, "#f2efe9",
+  15, "#eeeae2",
+  40, "#e7e1d7",
+  100, "#ddd6ca",
+  250, "#d2c9ba",
+];
+const OTHERS_OPACITY = 0.95;
+const OTHERS_DIMMED = 0.86;
 
 /** A design token from tokens.css, with the brief's value as fallback (MapLibre needs literal colours). */
 function token(name: string, fallback: string) {
@@ -74,7 +104,7 @@ export function hasWebGL() {
   }
 }
 
-type Anim = { pulse: number; drop: number };
+type Anim = { pulse: number; drop: number; glide: number };
 
 export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, onFail }: FlyoverProps) {
   const t = useT();
@@ -87,7 +117,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
   const reduced = useRef(reducedMotion);
   // Slow drift over the city while nothing is searched; ends on the first search or touch.
   const drift = useRef(!reducedMotion);
-  const anim = useRef<Anim>({ pulse: 0, drop: 0 });
+  const anim = useRef<Anim>({ pulse: 0, drop: 0, glide: 0 });
   const landed = useRef(false);
   const dots = useRef(0);
   const targetRef = useRef(target);
@@ -121,7 +151,15 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
       }
       if (dead) return;
       try {
-        m = new maplibregl.Map({ container: el, style, ...NYC, attributionControl: { compact: true }, canvasContextAttributes: { antialias: true } });
+        m = new maplibregl.Map({
+          container: el,
+          style,
+          ...NYC,
+          // Lets the camera aim at a tower's middle (no terrain, so the ground stays at 0 m).
+          centerClampedToGround: false,
+          attributionControl: { compact: true },
+          canvasContextAttributes: { antialias: true },
+        });
       } catch {
         cbs.current.onFail();
         return;
@@ -173,6 +211,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
       dead = true;
       cancelAnimationFrame(a.pulse);
       cancelAnimationFrame(a.drop);
+      cancelAnimationFrame(a.glide);
       m?.remove();
       map.current = null;
     };
@@ -184,17 +223,23 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
     let cancelled = false;
     let m: MLMap | null = null;
     let stopWaiting = () => {};
-    const stopOrbit = () => m?.stop();
+    const a = anim.current;
+    const stopOrbit = () => {
+      cancelAnimationFrame(a.glide);
+      m?.stop();
+    };
     drift.current = false;
     landed.current = false;
-    const a = anim.current;
 
     void ready.current.then(async (mm) => {
       if (cancelled) return;
       m = mm;
       cancelAnimationFrame(a.drop);
+      cancelAnimationFrame(a.glide);
+      // The flight starts from ground level again (a tower view aims above it; flyTo keeps that height).
+      if (mm.getCenterElevation()) mm.jumpTo({ elevation: 0 });
       mm.removeFeatureState({ source: "violations" });
-      dimOthers(mm, OTHERS_OPACITY);
+      dimOthers(mm, false);
       clearBuilding(mm);
       setTargetPoint(mm, [target.lon, target.lat], 16);
       startPulse(mm, a, reducedMotion);
@@ -204,24 +249,24 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
         if (cancelled) return;
         const hit = highlightBuilding(mm, target);
         if (hit) setTargetPoint(mm, hit.center, hit.radius);
-        dimOthers(mm, OTHERS_DIMMED);
+        dimOthers(mm, true);
         landed.current = true;
         startDrop(mm, a, dots.current, reducedMotion);
-        // Tall towers: pull the camera back so it is not inside the building.
+        // Tall towers: pull the camera back and aim at the tower's middle, not its base, so the
+        // whole lemon shaft stays in frame and the orbit turns around it.
         const height = hit?.height ?? 0;
-        const zoom = height > 150 ? 15.6 : height > 60 ? 16.4 : mm.getZoom();
+        const frame = height > 60 ? { zoom: height > 150 ? 15.8 : 16.5, pitch: 56, elevation: Math.min(height * 0.4, 140) } : null;
         cbs.current.onLanded();
         if (reducedMotion) {
-          mm.jumpTo({ zoom });
+          if (frame) mm.jumpTo(frame);
           return;
         }
-        const pull = zoom !== mm.getZoom();
-        if (pull) mm.easeTo({ zoom, duration: 900 });
+        if (frame) glide(mm, a, frame, 900);
         // One slow orbit; any touch or drag stops it.
         mm.once("mousedown", stopOrbit);
         mm.once("touchstart", stopOrbit);
         mm.once("wheel", stopOrbit);
-        setTimeout(() => !cancelled && mm.rotateTo(mm.getBearing() + 300, { duration: 26000, easing: (k) => k }), pull ? 950 : 0);
+        setTimeout(() => !cancelled && mm.rotateTo(mm.getBearing() + 300, { duration: 26000, easing: (k) => k }), frame ? 950 : 0);
       };
       // Land as soon as the building tiles are drawn (queryRenderedFeatures needs them). Not on
       // "idle": the pulse repaints every frame, so the map is never idle while it runs.
@@ -315,7 +360,7 @@ function MapPlaceholder({ show, label }: { show: boolean; label: string }) {
         <path d="M-20 228 C 90 170, 210 205, 420 92" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" opacity="0.55" />
       </svg>
       <p role="status" className="relative inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-sheet/90 px-4 py-2 font-semibold text-ink-2 shadow-card">
-        <MapPin aria-hidden className="size-5 text-info motion-safe:animate-pulse" />
+        <MapPin aria-hidden className="size-5 text-brick motion-safe:animate-pulse" />
         {label}
       </p>
     </div>
@@ -334,40 +379,49 @@ export function tintStyle(style: StyleSpecification): StyleSpecification {
     if (l.type === "symbol" && /^poi|shield|one_way/.test(id)) return [];
     if (id === "road_area_pattern") return [];
     const paint: Record<string, unknown> = { ...(l.paint ?? {}) };
+    let layout = l.layout as Record<string, unknown> | undefined;
     switch (l.type) {
       case "background":
         paint["background-color"] = TINT.ground;
         break;
       case "fill":
         if (id === "water") paint["fill-color"] = TINT.water;
-        else if (/park|grass|wood|wetland/.test(id)) paint["fill-color"] = TINT.park;
-        else if (id === "building") {
+        else if (/park|grass|wood|wetland/.test(id)) {
+          paint["fill-color"] = TINT.park;
+          paint["fill-outline-color"] = TINT.parkEdge;
+        } else if (id === "building") {
           paint["fill-color"] = TINT.building;
-          paint["fill-outline-color"] = TINT.casing;
+          paint["fill-outline-color"] = TINT.buildingEdge;
         } else paint["fill-color"] = TINT.block;
         break;
       case "line":
         if (/water/.test(id)) paint["line-color"] = TINT.water;
         else if (/rail/.test(id)) paint["line-color"] = TINT.rail;
         else if (/boundary/.test(id)) paint["line-color"] = TINT.boundary;
-        else if (/park/.test(id)) paint["line-color"] = TINT.park;
+        else if (/park/.test(id)) paint["line-color"] = TINT.parkEdge;
         else if (/casing/.test(id)) paint["line-color"] = /motorway|trunk|primary|secondary|link/.test(id) ? TINT.casingMajor : TINT.casing;
         else paint["line-color"] = TINT.road;
         break;
       case "fill-extrusion":
-        paint["fill-extrusion-color"] = TINT.building;
+        paint["fill-extrusion-color"] = STONE;
+        paint["fill-extrusion-vertical-gradient"] = true;
         paint["fill-extrusion-opacity"] = OTHERS_OPACITY;
         paint["fill-extrusion-opacity-transition"] = { duration: 900, delay: 0 };
+        paint["fill-extrusion-color-transition"] = { duration: 900, delay: 0 };
         break;
       case "symbol":
-        paint["text-color"] = /water/.test(id) ? TINT.labelWater : /highway|label_other/.test(id) ? TINT.labelSoft : TINT.label;
+        paint["text-color"] = /water/.test(id) ? TINT.waterLabel : /highway|label_other/.test(id) ? TINT.labelSoft : TINT.label;
         paint["text-halo-color"] = TINT.halo;
+        paint["text-halo-width"] = 1.4;
+        // Neighbourhood names in sentence case: no all-caps labels anywhere in the app.
+        if (layout?.["text-transform"] === "uppercase") layout = { ...layout, "text-transform": "none" };
         break;
     }
-    return [{ ...l, paint } as AnyLayer];
+    return [{ ...l, paint, ...(layout ? { layout } : {}) } as AnyLayer];
   });
-  // Softer, cooler light: walls read as pale blue-grey instead of dark grey.
-  return { ...style, layers, light: { anchor: "viewport", color: "#f4f7ff", intensity: 0.3, position: [1.2, 200, 35] } };
+  // Warm late-afternoon light from the south-west: sunlit faces read as pale stone, the
+  // sides in shade a few steps darker, so every block shows its form.
+  return { ...style, layers, light: { anchor: "viewport", color: "#fff8ec", intensity: 0.42, position: [1.25, 215, 42] } };
 }
 
 /* ---------- overlay layers ---------- */
@@ -383,21 +437,35 @@ export const DOT_STOPS: [open: number, px: number][] = [
 ];
 
 function addOverlayLayers(m: MLMap) {
-  const info = token("--color-info", "#1d4ed8");
-  const alert = token("--color-alert", "#b42318");
+  const lemon = token("--color-lemon", TARGET.fill);
+  const deep = token("--color-lemon-deep", TARGET.deep);
+  const ink = token("--color-ink", TARGET.ink);
+  const brick = token("--color-brick", "#a8432c");
   m.addSource("target-pt", { type: "geojson", data: EMPTY });
   m.addSource("target-bldg", { type: "geojson", data: EMPTY });
   m.addSource("violations", { type: "geojson", data: EMPTY });
   const flat = { "circle-pitch-alignment": "map", "circle-pitch-scale": "map" } as const;
-  m.addLayer({ id: "target-glow", type: "circle", source: "target-pt", paint: { ...flat, "circle-color": info, "circle-opacity": 0.2, "circle-blur": 1, "circle-radius": 0 } });
-  m.addLayer({ id: "target-outline-glow", type: "line", source: "target-bldg", paint: { "line-color": info, "line-width": 14, "line-blur": 10, "line-opacity": 0.35 } });
-  m.addLayer({ id: "target-outline", type: "line", source: "target-bldg", paint: { "line-color": info, "line-width": 2.5, "line-opacity": 0.9 } });
+  // Ground marks go under the city's extrusions, so nearby walls hide them instead of being washed over.
+  const under = m.getLayer("building-3d") ? "building-3d" : undefined;
+  const ground = (layer: Parameters<MLMap["addLayer"]>[0]) => m.addLayer(layer, under);
+  // Sunlight pooled on the ground around the building, then a dark ink footprint with a soft ink
+  // shadow, so the lemon walls stand on a crisp edge wherever their base is in view.
+  ground({ id: "target-glow", type: "circle", source: "target-pt", paint: { ...flat, "circle-color": lemon, "circle-opacity": 0.55, "circle-blur": 1, "circle-radius": 0 } });
+  ground({ id: "target-outline-glow", type: "line", source: "target-bldg", paint: { "line-color": ink, "line-width": 16, "line-blur": 12, "line-opacity": 0.32 } });
+  ground({ id: "target-outline", type: "line", source: "target-bldg", paint: { "line-color": ink, "line-width": 3, "line-opacity": 0.95 } });
+  // Each pulse ring is a lemon band with a thin ink edge, so it reads on the light ground.
   for (const id of ["target-ring-a", "target-ring-b"]) {
-    m.addLayer({
+    ground({
+      id: `${id}-edge`,
+      type: "circle",
+      source: "target-pt",
+      paint: { ...flat, "circle-opacity": 0, "circle-stroke-color": ink, "circle-stroke-width": 6, "circle-stroke-opacity": 0, "circle-radius": 0 },
+    });
+    ground({
       id,
       type: "circle",
       source: "target-pt",
-      paint: { ...flat, "circle-opacity": 0, "circle-stroke-color": info, "circle-stroke-width": 2.5, "circle-stroke-opacity": 0, "circle-radius": 0 },
+      paint: { ...flat, "circle-opacity": 0, "circle-stroke-color": deep, "circle-stroke-width": 3.5, "circle-stroke-opacity": 0, "circle-radius": 0 },
     });
   }
   m.addLayer({
@@ -405,14 +473,16 @@ function addOverlayLayers(m: MLMap) {
     type: "fill-extrusion",
     source: "target-bldg",
     paint: {
-      "fill-extrusion-color": info,
+      "fill-extrusion-color": lemon,
       "fill-extrusion-height": ["get", "height"],
       "fill-extrusion-base": ["get", "base"],
+      "fill-extrusion-vertical-gradient": true,
       "fill-extrusion-opacity": 1,
     },
   });
   const p: ExpressionSpecification = ["coalesce", ["feature-state", "p"], 0];
   const size: ExpressionSpecification = ["interpolate", ["linear"], ["get", "open"], ...DOT_STOPS.flat()];
+  // Under the lit building, so a cluster of dots never hides it.
   m.addLayer({
     id: "violations",
     type: "circle",
@@ -420,15 +490,15 @@ function addOverlayLayers(m: MLMap) {
     paint: {
       // Same size near and far, so dot size only ever means the violation count.
       "circle-pitch-scale": "viewport",
-      "circle-color": alert,
+      "circle-color": brick,
       // Pops in with a small overshoot: p * (1 + 0.35 sin(pi p)).
       "circle-radius": ["*", size, p, ["+", 1, ["*", 0.35, ["sin", ["*", ["pi"], p]]]]],
-      "circle-opacity": ["*", 0.88, ["min", 1, ["*", 2, p]]],
-      "circle-stroke-color": "#ffffff",
+      "circle-opacity": ["*", 0.92, ["min", 1, ["*", 2, p]]],
+      "circle-stroke-color": "#fffdf8",
       "circle-stroke-width": 2,
       "circle-stroke-opacity": ["min", 1, ["*", 2, p]],
     },
-  });
+  }, "target-3d");
 }
 
 const EARTH = 40075016.686;
@@ -449,6 +519,26 @@ function setTargetPoint(m: MLMap, center: [number, number], radius: number) {
   m.setPaintProperty("target-glow", "circle-radius", groundRadius(radius * 1.7, center[1], 10));
 }
 
+type Frame = { zoom: number; pitch: number; elevation: number };
+
+/**
+  Eases zoom, pitch and center elevation together. MapLibre's own easeTo leaves the
+  elevation alone without terrain, so this steps the camera with jumpTo each frame.
+*/
+function glide(m: MLMap, a: Anim, to: Frame, ms: number) {
+  cancelAnimationFrame(a.glide);
+  const from: Frame = { zoom: m.getZoom(), pitch: m.getPitch(), elevation: m.getCenterElevation() };
+  const t0 = performance.now();
+  const frame = (now: number) => {
+    const k = Math.min(1, (now - t0) / ms);
+    const e = 1 - (1 - k) ** 3;
+    const lerp = (key: keyof Frame) => from[key] + (to[key] - from[key]) * e;
+    m.jumpTo({ zoom: lerp("zoom"), pitch: lerp("pitch"), elevation: lerp("elevation") });
+    if (k < 1) a.glide = requestAnimationFrame(frame);
+  };
+  a.glide = requestAnimationFrame(frame);
+}
+
 /** Two rings that swell out from the building's base and fade, half a beat apart. Static under reduced motion. */
 function startPulse(m: MLMap, a: Anim, reducedMotion: boolean) {
   cancelAnimationFrame(a.pulse);
@@ -457,11 +547,14 @@ function startPulse(m: MLMap, a: Anim, reducedMotion: boolean) {
     if (!s) return;
     const e = 1 - (1 - phase) ** 3;
     m.setPaintProperty(id, "circle-radius", groundRadius(s.radius * (1 + 0.85 * e), s.center[1], 7 * (1 + e)), { validate: false });
-    m.setPaintProperty(id, "circle-stroke-opacity", 0.85 * (1 - phase) ** 1.4, { validate: false });
+    m.setPaintProperty(id, "circle-stroke-opacity", (1 - phase) ** 1.4, { validate: false });
+    m.setPaintProperty(`${id}-edge`, "circle-radius", groundRadius(s.radius * (1 + 0.85 * e), s.center[1], 7 * (1 + e)), { validate: false });
+    m.setPaintProperty(`${id}-edge`, "circle-stroke-opacity", 0.45 * (1 - phase) ** 1.4, { validate: false });
   };
   if (reducedMotion) {
     ring("target-ring-a", 0.3);
     m.setPaintProperty("target-ring-b", "circle-stroke-opacity", 0);
+    m.setPaintProperty("target-ring-b-edge", "circle-stroke-opacity", 0);
     return;
   }
   const t0 = performance.now();
@@ -536,8 +629,10 @@ function radiusMeters(poly: Poly, c: [number, number]) {
   return Math.min(70, Math.max(10, far));
 }
 
-function dimOthers(m: MLMap, opacity: number) {
-  if (m.getLayer("building-3d")) m.setPaintProperty("building-3d", "fill-extrusion-opacity", opacity);
+function dimOthers(m: MLMap, dimmed: boolean) {
+  if (!m.getLayer("building-3d")) return;
+  m.setPaintProperty("building-3d", "fill-extrusion-opacity", dimmed ? OTHERS_DIMMED : OTHERS_OPACITY);
+  m.setPaintProperty("building-3d", "fill-extrusion-color", dimmed ? STONE_SOFT : STONE);
 }
 
 function clearBuilding(m: MLMap) {
@@ -560,8 +655,10 @@ function highlightBuilding(m: MLMap, t: Target): { height: number; center: [numb
   const radius = radiusMeters(best.poly, center);
   // The lit copy stands a little proud of the city's own extrusion (about 0.6 m out, 0.5 m up),
   // so their walls never share a plane and flicker against each other.
+  // Outer ring only: OSM often maps a tower as a shell with a hole that a building part fills,
+  // which would light as a hollow wall; the whole footprint reads as one building.
   const grow = 1 + 0.6 / radius;
-  const proud = best.poly.map((ring) => ring.map(([x, y]) => [center[0] + (x - center[0]) * grow, center[1] + (y - center[1]) * grow]));
+  const proud = [best.poly[0].map(([x, y]) => [center[0] + (x - center[0]) * grow, center[1] + (y - center[1]) * grow])];
   (m.getSource("target-bldg") as GeoJSONSource | undefined)?.setData({
     type: "Feature",
     properties: { height: best.height + 0.5, base: best.base },
