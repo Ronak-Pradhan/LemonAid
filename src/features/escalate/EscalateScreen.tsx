@@ -67,7 +67,7 @@ function useStatus(issue: PublicIssue) {
 
 function Escalate({ issue }: { issue: PublicIssue }) {
   const t = useEscalateT();
-  const { lang } = useLang();
+  const { lang, t: tr } = useLang();
   const es = lang === "es";
   const [address, setAddress] = useState(issue.address);
   const [unit, setUnit] = useState(issue.unit);
@@ -173,7 +173,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
               className="min-h-12 rounded-md border border-rule bg-sheet px-3"
             >
               {CATEGORIES.map(c => (
-                <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                <option key={c} value={c}>{tr(`cat.${c}`)}</option>
               ))}
             </select>
           </label>
@@ -330,7 +330,7 @@ function Consent({
             ))}
           </ul>
         </Card>
-        <Card tone="wait" title={t("consent.you")}>
+        <Card title={t("consent.you")}>
           <ul className="space-y-2">
             {(["consent.you.1", "consent.you.2", "consent.you.3"] as const).map((k, i) => (
               <li key={k} className="flex items-start gap-2">

@@ -2,7 +2,7 @@ import type { PublicIssue } from "@shared/contract";
 import { StatusPill } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { LiveClock } from "./LiveClock.tsx";
-import { formatWhen } from "./time.ts";
+import { clockStop, formatWhen } from "./time.ts";
 
 /*
   The one bold element on the repair record: a dark board with the clock ticking in lemon.
@@ -25,7 +25,7 @@ export function ClockCard({ issue }: { issue: PublicIssue }) {
         </div>
         {issue.noticeSentAt ? (
           <>
-            <LiveClock from={issue.noticeSentAt} />
+            <LiveClock from={issue.noticeSentAt} until={clockStop(issue)} />
             <p className="text-white/80">
               {t("issue.clock.since")} {formatWhen(issue.noticeSentAt, lang)}
             </p>

@@ -14,7 +14,7 @@ const meta: Record<IssueStatus, { icon: LucideIcon; cls: string }> = {
   fixed_pending: { icon: Clock3, cls: "bg-wait-tint text-wait" },
   confirmed: { icon: CircleCheck, cls: "bg-ok-tint text-ok" },
   not_disputed: { icon: CircleCheck, cls: "bg-paper text-ink-2 border border-rule" },
-  escalated: { icon: Siren, cls: "bg-ink text-white" },
+  escalated: { icon: Siren, cls: "bg-ink text-white ring-1 ring-white/40" },
 };
 
 /** `label` lets a screen word the status for its reader (the landlord sees "You claimed it"). */

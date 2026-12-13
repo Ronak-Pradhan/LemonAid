@@ -18,6 +18,7 @@ import type {
   PublicIssue,
 } from "@shared/contract";
 import {
+  Badge,
   Card,
   CATEGORY_ICON,
   Skeleton,
@@ -29,6 +30,7 @@ import { api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { useIssue } from "../../lib/useIssue.ts";
 import { PhotoPair } from "../issue/Proof.tsx";
+import { precheckRows } from "../issue/precheckRows.ts";
 import { resizeImage } from "./resizeImage.ts";
 
 /** The pro's job page, opened from the landlord's link: /p/:id?t=<proToken>. Phone first: the pro is standing at the sink. */
@@ -37,7 +39,7 @@ export function ProJob() {
   const [params] = useSearchParams();
   const token = params.get("t") ?? undefined;
   const { issue, role, error, refetch } = useIssue(id, token);
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const [busy, setBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
@@ -93,7 +95,7 @@ export function ProJob() {
   return (
     <article className="mx-auto max-w-2xl space-y-6 lg:max-w-5xl">
       <header className="space-y-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-bold tracking-wider text-ink-2 uppercase">
+        <p className="flex flex-wrap items-center gap-2 font-semibold text-ink-2">
           <span className="rounded-md bg-ink px-2 py-0.5 text-lemon">
             {t("pro.job")}
           </span>
@@ -105,7 +107,7 @@ export function ProJob() {
         </p>
         <h1 className="flex items-start gap-3 text-3xl font-extrabold sm:text-4xl">
           <Icon aria-hidden className="mt-1 size-8 shrink-0" />{" "}
-          {problemOf(issue, t)}
+          {problemOf(issue, lang, t)}
         </h1>
         <p className="flex items-center gap-2 text-lg text-ink-2">
           <MapPin aria-hidden className="size-5 shrink-0" /> {issue.address},{" "}
@@ -198,9 +200,12 @@ export function ProJob() {
   );
 }
 
-function problemOf(issue: PublicIssue, t: (k: string) => string): string {
+/** The problem in the reader's language: the resident's own label if they share it, else English, else the category. */
+function problemOf(issue: PublicIssue, lang: string, t: (k: string) => string): string {
   const first = issue.detected[0];
-  return first?.label_en ?? first?.label ?? t(`cat.${issue.category}`);
+  if (first?.label && issue.lang === lang) return first.label;
+  if (lang === "en") return first?.label_en ?? first?.label ?? t(`cat.${issue.category}`);
+  return t(`cat.${issue.category}`);
 }
 
 /** The before photo with camera-frame corners: "stand here and shoot this". */
@@ -237,7 +242,7 @@ function Viewfinder({ src }: { src: string }) {
           aria-hidden
           className={`${corner} right-3 bottom-3 rounded-br-md border-r-4 border-b-4`}
         />
-        <span className="absolute top-4 left-1/2 -translate-x-1/2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-bold tracking-wide text-white uppercase">
+        <span className="absolute top-4 left-1/2 -translate-x-1/2 rounded-md bg-ink/85 px-2 py-0.5 text-sm font-semibold text-white">
           {t("issue.before")}
         </span>
       </div>
@@ -248,8 +253,8 @@ function Viewfinder({ src }: { src: string }) {
 
 function Tip({ icon: I, children }: { icon: typeof Camera; children: string }) {
   return (
-    <li className="flex items-start gap-2 rounded-[var(--radius-control)] bg-paper p-3 text-sm">
-      <I aria-hidden className="mt-0.5 size-4 shrink-0" /> {children}
+    <li className="flex items-start gap-2 rounded-[var(--radius-control)] bg-paper p-3">
+      <I aria-hidden className="mt-1 size-4 shrink-0" /> {children}
     </li>
   );
 }
@@ -276,7 +281,11 @@ function StatusLine({ issue }: { issue: PublicIssue }) {
   );
 }
 
-/** Before/after with the stamp, then the four checks the AI ran, each with a tick or a cross. */
+/**
+ * Before/after with the stamp, then the four checks, each with a tick or a cross.
+ * A failed check spans the row and carries the AI's sentence (or what to do), so
+ * the pro reads why it failed right under it; passed checks stay one line.
+ */
 function PrecheckCard({
   result,
   before,
@@ -286,13 +295,8 @@ function PrecheckCard({
   before: string;
   after?: string;
 }) {
-  const { t } = useLang();
-  const checks: [boolean, string][] = [
-    [result.sameSpot, "pro.check.spot"],
-    [result.problemGone, "pro.check.gone"],
-    [!result.reused, "pro.check.new"],
-    [result.fresh, "pro.check.fresh"],
-  ];
+  const { lang, t } = useLang();
+  const { rows, estimated } = precheckRows(result, lang);
   return (
     <section
       aria-live="polite"
@@ -304,49 +308,52 @@ function PrecheckCard({
           : "border-alert/40 bg-alert-tint",
       )}
     >
-      <h2 id="precheck" className="flex items-center gap-2 text-xl font-bold">
-        <Sparkles aria-hidden className="size-5" />{" "}
-        {result.pass ? t("pro.precheck.pass") : t("pro.precheck.fail")}
-      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="precheck" className="flex items-center gap-2 text-xl font-bold">
+          <Sparkles aria-hidden className="size-5" />{" "}
+          {result.pass ? t("pro.precheck.pass") : t("pro.precheck.fail")}
+        </h2>
+        {estimated && <Badge kind="estimated" />}
+      </div>
       <PhotoPair
         before={before || undefined}
         after={after}
         pass={result.pass}
       />
       <ul className="grid gap-2 sm:grid-cols-2">
-        {checks.map(([ok, k]) => (
-          <li
-            key={k}
-            className="flex items-center gap-2 rounded-[var(--radius-control)] bg-sheet px-3 py-2 font-semibold"
-          >
-            <span
+        {rows.map((r) => {
+          const detail = r.ok ? "" : (r.detail ?? (r.detailKey ? t(r.detailKey) : ""));
+          return (
+            <li
+              key={r.check}
               className={cx(
-                "grid size-6 shrink-0 place-items-center rounded-full text-white",
-                ok ? "bg-ok" : "bg-alert",
+                "flex items-start gap-2 rounded-[var(--radius-control)] bg-sheet px-3 py-2.5",
+                !r.ok && "ring-1 ring-alert/40 sm:col-span-2",
               )}
             >
-              {ok ? (
-                <Check aria-hidden className="size-4" strokeWidth={3} />
-              ) : (
-                <X aria-hidden className="size-4" strokeWidth={3} />
-              )}
-            </span>
-            <span>
-              <span className="sr-only">
-                {ok ? t("pro.check.yes") : t("pro.check.no")}:{" "}
+              <span
+                className={cx(
+                  "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-white",
+                  r.ok ? "bg-ok" : "bg-alert",
+                )}
+              >
+                {r.ok ? (
+                  <Check aria-hidden className="size-4" strokeWidth={3} />
+                ) : (
+                  <X aria-hidden className="size-4" strokeWidth={3} />
+                )}
               </span>
-              {t(k)}
-            </span>
-          </li>
-        ))}
+              <span className="min-w-0">
+                <span className="sr-only">
+                  {r.ok ? t("pro.check.yes") : t("pro.check.no")}:{" "}
+                </span>
+                <span className="font-semibold">{t(r.label)}</span>
+                {detail && <span className="mt-0.5 block text-ink-2">{detail}</span>}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      {result.reasons.length > 0 && (
-        <ul className="list-disc space-y-1 pl-6">
-          {result.reasons.map((r) => (
-            <li key={r}>{r}</li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

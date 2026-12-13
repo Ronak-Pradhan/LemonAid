@@ -91,7 +91,12 @@ export function createIssue(req: CreateIssueRequest, now: Date): RepairIssue {
   };
   return appendEvent(
     issue,
-    { actor: "tenant", kind: "created", text: `Resident opened a repair record for Apt ${req.unit}: ${problemLabel(issue)}.` },
+    {
+      actor: "tenant",
+      kind: "created",
+      text: `Resident opened a repair record for Apt ${req.unit}: ${problemLabel(issue)}.`,
+      params: { unit: req.unit },
+    },
     now,
   );
 }
@@ -154,7 +159,12 @@ export function claimIssue(issue: RepairIssue, role: Role, now: Date): RepairIss
   const attempts: Attempt[] = issue.attempts.length ? issue.attempts : [{ n: 1, startedAt: now.toISOString() }];
   return appendEvent(
     { ...issue, claimedAt: now.toISOString(), attempts, status: issue.status === "open" ? "claimed" : issue.status },
-    { actor: "landlord", kind: "claimed", text: `Landlord claimed the repair. Attempt ${attempts.length} started.` },
+    {
+      actor: "landlord",
+      kind: "claimed",
+      text: `Landlord claimed the repair. Attempt ${attempts.length} started.`,
+      params: { n: attempts.length },
+    },
     now,
   );
 }

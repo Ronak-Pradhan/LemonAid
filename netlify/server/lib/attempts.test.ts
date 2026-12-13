@@ -114,7 +114,7 @@ describe("attempt actions", () => {
     expect(failed.attempts[0].precheck?.reasons).toEqual(["Too old."]);
     expect(failed.events).toHaveLength(1);
     expect(failed.events[0].text).toBe(
-      "Pro added an after-photo for attempt 1. The AI pre-check did not pass: it was not taken in the last 10 minutes.",
+      "Pro added an after-photo for attempt 1. It did not pass the photo check: it was not taken in the last 10 minutes.",
     );
 
     const ok = recordAfterPhoto(failed, "landlord", { photoUrl: "/api/photos/y", precheck: passed }, at(2));

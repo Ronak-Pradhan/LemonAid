@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Check, Printer, ShieldCheck, X } from "lucide-react";
-import type { ProofAttempt, ProofOutcome, ProofPackage as Proof, ProofTone, Severity } from "@shared/contract";
+import type { IssueStatus, ProofAttempt, ProofOutcome, ProofPackage as Proof, ProofTone, Severity } from "@shared/contract";
 import { Badge, Button, Card, Skeleton, SkeletonLines, Wordmark, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useProofT } from "./proofStrings.ts";
@@ -36,6 +36,7 @@ const TONE: Record<ProofTone, { box: string; text: string }> = {
 };
 
 const SEVERITY: Record<Severity, string> = { high: "Serious", medium: "Needs repair", low: "Minor" };
+const FIXED_STATUSES: IssueStatus[] = ["fixed_pending", "confirmed", "not_disputed"];
 
 export function ProofPackage() {
   const { id = "" } = useParams();
@@ -118,13 +119,15 @@ export function ProofPackage() {
 
 /** The document itself: English, serif, record styling. */
 function ProofDocument({ proof }: { proof: Proof }) {
-  const lastFix = [...proof.attempts].reverse().find((a) => a.fixedAt)?.fixedAt;
+  // A fix the resident disputed is not "fixed": only a record that is fixed now shows when.
+  const fixedNow = FIXED_STATUSES.includes(proof.status);
+  const lastFix = fixedNow ? [...proof.attempts].reverse().find((a) => a.fixedAt)?.fixedAt : undefined;
   const facts: [string, string][] = [
     ["Reported", proof.reportedAt.et],
     ["Notice sent to landlord", proof.noticeSentAt?.et ?? "Not sent"],
     ["Landlord claimed it", proof.claimedAt?.et ?? "Not claimed"],
     ["Marked fixed", lastFix?.et ?? "Not yet"],
-    ["Notice to fix", proof.noticeToFix ?? "Not fixed yet"],
+    ["Time to fix", (fixedNow && proof.noticeToFix) || "Not fixed yet"],
     ["Repair attempts", String(proof.attempts.length)],
   ];
 
@@ -263,9 +266,9 @@ function AttemptBlock({ attempt: a, proof }: { attempt: ProofAttempt; proof: Pro
       </div>
       <div className="mt-2 grid gap-4 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="grid grid-cols-2 gap-2">
-          <Photo src={proof.beforePhotoUrl} label="Before" caption={`Reported ${proof.reportedAt.et}`} />
+          <Photo src={proof.beforePhotoUrl} label="Before" lead="Reported" time={proof.reportedAt.et} />
           {a.afterPhotoUrl ? (
-            <Photo src={a.afterPhotoUrl} label="After" caption={a.photoAt ? `${a.photoBy ? `By ${a.photoBy.toLowerCase()}, ` : ""}${a.photoAt.et}` : ""} />
+            <Photo src={a.afterPhotoUrl} label="After" lead={a.photoBy ? `By ${a.photoBy.toLowerCase()},` : ""} time={a.photoAt?.et} />
           ) : (
             <div className="grid aspect-[4/3] place-items-center rounded-[4px] border border-dashed border-rule-strong p-2 text-center font-sans text-sm text-ink-2">
               No after-photo yet
@@ -276,8 +279,12 @@ function AttemptBlock({ attempt: a, proof }: { attempt: ProofAttempt; proof: Pro
           {p ? (
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <p className={cx("font-bold", p.pass ? "text-ok" : "text-alert")}>AI pre-check {p.pass ? "passed" : "did not pass"}</p>
-                {p.estimated && <Badge kind="estimated" className="font-sans" />}
+                <p className={cx("font-bold", p.pass ? "text-ok" : "text-alert")}>{p.pass ? "Passed the photo check" : "Did not pass the photo check"}</p>
+                {p.estimated && (
+                  <Badge kind="estimated" className="font-sans">
+                    Estimated
+                  </Badge>
+                )}
               </div>
               <ul className="mt-1 grid gap-x-3 font-sans text-sm sm:grid-cols-1">
                 {p.checks.map((c) => (
@@ -319,13 +326,30 @@ function AttemptBlock({ attempt: a, proof }: { attempt: ProofAttempt; proof: Pro
   );
 }
 
-function Photo({ src, label, caption }: { src: string; label: string; caption: string }) {
+/** "Dec 13, 2026, 1:49 AM ET": may wrap after the date, never inside the date or the time. */
+function NoBreakTime({ et }: { et: string }) {
+  const m = /^(.*?\d{4},?) (.+)$/.exec(et);
+  if (!m) return <span className="tabular whitespace-nowrap">{et}</span>;
+  return (
+    <span className="tabular">
+      <span className="whitespace-nowrap">{m[1]}</span> <span className="whitespace-nowrap">{m[2]}</span>
+    </span>
+  );
+}
+
+/** A photo with its label and when it was taken; the time never breaks mid-time. */
+function Photo({ src, label, lead, time }: { src: string; label: string; lead?: string; time?: string }) {
   return (
     <figure className="min-w-0">
       <img src={src} alt={`${label} photo`} className="aspect-[4/3] w-full rounded-[4px] border border-rule bg-paper object-cover" />
       <figcaption className="mt-1 font-sans text-sm leading-snug">
         <span className="font-semibold">{label}</span>
-        {caption && <span className="block text-ink-2 tabular">{caption}</span>}
+        {time && (
+          <span className="block text-ink-2">
+            {lead && <>{lead} </>}
+            <NoBreakTime et={time} />
+          </span>
+        )}
       </figcaption>
     </figure>
   );
