@@ -1,0 +1,178 @@
+import { CircleCheck, ExternalLink, ImageOff, Quote, Timer, UserX } from "lucide-react";
+import type { ReactNode } from "react";
+import { Badge, CATEGORY_ICON, Card, Figure } from "../../../components/ui/index.ts";
+import { useLang } from "../../../lib/i18n.tsx";
+import type { AddressReport } from "../types.ts";
+
+/* The five cards, in the spec's order. Each one is a record block; only repair speed gets the lemon Figure. */
+
+const usd = (n: number, lang: string) => new Intl.NumberFormat(`${lang}-US`, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+
+function Source({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-info underline underline-offset-4">
+      {children} <ExternalLink aria-hidden className="size-4" />
+    </a>
+  );
+}
+
+export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+  const { t } = useLang();
+  const s = r.repairSpeed;
+  return (
+    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <Badge kind="demo" />}>
+      {s.confirmedRepairs > 0 ? (
+        <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={`${t("addr.speed.caption")} ${s.confirmedRepairs} ${t("addr.speed.repairs")}`} />
+      ) : (
+        <p className="text-ink-2">{t("addr.speed.none")}</p>
+      )}
+    </Card>
+  );
+}
+
+export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+  const { t } = useLang();
+  const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
+  const flags = reusedPhotoUrls.length > 0 || listerMatchesDeedOwner === false;
+  return (
+    <Card tone={flags ? "alert" : "ok"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
+      {!flags && (
+        <p className="flex items-start gap-2">
+          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" /> {t("addr.scam.none")}
+        </p>
+      )}
+      <ul className="space-y-3">
+        {reusedPhotoUrls.length > 0 && (
+          <li className="flex items-start gap-2">
+            <ImageOff aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
+            <div>
+              <p className="font-semibold">
+                {t("addr.scam.reused")} ({reusedPhotoUrls.length})
+              </p>
+              {reusedPhotoUrls.slice(0, 2).map((u) => (
+                <Source key={u} href={u}>{new URL(u).hostname}</Source>
+              ))}
+            </div>
+          </li>
+        )}
+        {listerMatchesDeedOwner === false && (
+          <li className="flex items-start gap-2">
+            <UserX aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
+            <p className="font-semibold">{t("addr.scam.owner")}</p>
+          </li>
+        )}
+      </ul>
+      {flags && <p className="mt-3 text-sm text-ink-2">{t("addr.scam.hint")}</p>}
+    </Card>
+  );
+}
+
+export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+  const { lang, t } = useLang();
+  const cats = [...r.city.categories].sort((a, b) => b.city.complaints_2y - a.city.complaints_2y).slice(0, 4);
+  const open = r.city.categories.reduce((n, c) => n + c.city.open_violations, 0);
+  return (
+    <Card tone="record" title={t("addr.city.title")} action={demo && <Badge kind="demo" />}>
+      {cats.length === 0 ? (
+        <p>{t("addr.city.none")}</p>
+      ) : (
+        <>
+          <p className="mb-3">
+            {t("addr.city.lead")} <strong className="tabular">{open}</strong> {t("addr.city.open")}
+          </p>
+          <ul className="divide-y divide-rule">
+            {cats.map((c) => {
+              const Icon = CATEGORY_ICON[c.category];
+              return (
+                <li key={c.category} className="flex items-center justify-between gap-3 py-2">
+                  <span className="flex items-center gap-2">
+                    <Icon aria-hidden className="size-5 shrink-0 text-ink-2" /> {t(`cat.${c.category}`)}
+                  </span>
+                  <span className="tabular text-right text-sm text-ink-2">
+                    <strong className="text-base text-ink">{c.city.complaints_2y}</strong> {t("addr.city.complaints")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {r.city.timeline[0] && (
+            <p className="mt-3 text-sm text-ink-2">
+              {t("addr.city.latest")} {new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(r.city.timeline[0].date))}: {r.city.timeline[0].text}
+            </p>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+  const { lang, t } = useLang();
+  return (
+    <Card title={t("addr.rent.title")} action={demo && <Badge kind="demo" />}>
+      {r.rent ? (
+        <>
+          <p className="tabular text-3xl font-extrabold">
+            {usd(r.rent.medianUsd, lang)} <span className="text-lg font-semibold text-ink-2">{t("addr.rent.month")}</span>
+          </p>
+          <p className="mt-1 text-ink-2">
+            {t("addr.rent.sample")} {r.rent.sampleSize} {t("addr.rent.listings")}
+          </p>
+          <div className="mt-1 flex flex-wrap gap-x-4">
+            {r.rent.sources.slice(0, 3).map((s) => (
+              <Source key={s} href={s}>{new URL(s).hostname}</Source>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p className="text-ink-2">{t("addr.rent.none")}</p>
+      )}
+    </Card>
+  );
+}
+
+export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+  const { t } = useLang();
+  return (
+    <Card title={t("addr.quotes.title")} action={demo && <Badge kind="demo" />}>
+      {r.quotes.length === 0 ? (
+        <p className="text-ink-2">{t("addr.quotes.none")}</p>
+      ) : (
+        <ul className="space-y-4">
+          {r.quotes.slice(0, 3).map((q) => (
+            <li key={q.sourceUrl + q.text} className="flex gap-3">
+              <Quote aria-hidden className="mt-1 size-5 shrink-0 text-ink-2" />
+              <div>
+                <blockquote className="text-lg">{q.text}</blockquote>
+                <Source href={q.sourceUrl}>{q.site}</Source>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-sm text-ink-2">{t("addr.quotes.note")}</p>
+    </Card>
+  );
+}
+
+export function RunLog({ r }: { r: AddressReport }) {
+  const { t } = useLang();
+  if (r.runLog.length === 0) return null;
+  return (
+    <details className="rounded-[var(--radius-control)] border border-rule bg-sheet px-4 py-2">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+        <Timer aria-hidden className="size-5" /> {t("addr.runlog")}
+      </summary>
+      <ul className="tabular pb-2 text-sm">
+        {r.runLog.map((l) => (
+          <li key={l.site} className="flex justify-between gap-3 py-1">
+            <span>{l.site}</span>
+            <span className={l.ok ? "text-ok" : "text-alert"}>
+              {(l.ms / 1000).toFixed(1)} s, {l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
