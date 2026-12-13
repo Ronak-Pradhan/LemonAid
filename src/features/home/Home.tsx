@@ -20,13 +20,13 @@ export function Home() {
     <div className="space-y-10 sm:space-y-20">
       <Hero />
 
-      <section className="relative overflow-hidden rounded-[24px] bg-info px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-[28px] bg-ink px-6 py-10 text-white shadow-[0_30px_80px_-30px_rgba(20,33,61,0.55)] sm:px-12 sm:py-16">
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
-          <p className="tabular text-7xl leading-none font-extrabold sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
+          <p className="font-[family-name:var(--font-display)] text-8xl leading-[0.85] font-medium whitespace-nowrap text-lemon italic sm:text-9xl lg:text-[10rem]">{t("home.proof.figure")}</p>
           <div>
-            <blockquote className="max-w-[34ch] text-2xl font-semibold text-balance sm:text-3xl">{t("home.proof")}</blockquote>
-            <p className="mt-3 max-w-[52ch] text-lg">{t("home.proof.after")}</p>
-            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            <blockquote className="max-w-[30ch] font-[family-name:var(--font-display)] text-3xl leading-tight font-medium text-balance sm:text-4xl">{t("home.proof")}</blockquote>
+            <p className="mt-4 max-w-[52ch] text-lg text-white/85">{t("home.proof.after")}</p>
+            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-medium text-lemon underline decoration-lemon/50 underline-offset-4 hover:decoration-lemon">
               {t("home.proof.source")}
             </a>
           </div>
@@ -34,7 +34,7 @@ export function Home() {
       </section>
 
       <section aria-labelledby="how-title" className="space-y-5">
-        <h2 id="how-title" className="text-3xl font-semibold sm:text-4xl">
+        <h2 id="how-title" className="font-[family-name:var(--font-display)] text-4xl font-medium sm:text-5xl">
           {t("home.how")}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -46,7 +46,7 @@ export function Home() {
             <ol className="grid gap-3">
               {(["home.steps.photo", "home.steps.letter", "home.steps.confirm"] as const).map((k, i) => (
                 <li key={k} className="grid grid-cols-[1.75rem_1fr] items-start gap-3 text-ink-2">
-                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-info-tint text-sm font-bold text-info">
+                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-lemon-soft text-sm font-bold text-ink">
                     {i + 1}
                   </span>
                   <span>{t(k)}</span>
@@ -67,26 +67,26 @@ function Hero() {
   return (
     <section className="relative -mt-6 flex flex-col items-center pt-8 text-center sm:-mt-10 sm:min-h-[calc(100dvh-4.25rem)] sm:pt-14">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-3xl sm:h-[min(44rem,88%)] rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.96),rgba(244,246,249,0.85)_55%,rgba(244,246,249,0))]" />
-      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
-        <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
+      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-ink/10 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-lemon ring-2 ring-lemon/30" />
         <span>
           {t("home.eyebrow2")} <LangWord />
         </span>
       </p>
       <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance sm:text-7xl lg:text-[5.5rem]">
-        <span className="text-info italic">{t("home.title.a")}</span> {t("home.title.b")}
+        <span className="highlight italic">{t("home.title.a")}</span> {t("home.title.b")}
       </h1>
       <p className="mt-5 max-w-[44ch] text-lg text-ink-2 sm:text-xl">{t("home.lede2")}</p>
       <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
         <Link
           to="/report"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-info px-7 text-lg font-bold whitespace-nowrap text-white shadow-[0_10px_30px_-10px_rgba(29,78,216,0.7)] transition-[background-color,transform] duration-150 hover:bg-[#1a45c2] active:scale-[0.98]"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-ink px-7 text-lg font-semibold whitespace-nowrap text-white shadow-[0_14px_34px_-12px_rgba(20,33,61,0.6)] transition-[background-color,transform] duration-150 hover:bg-[#22325a] active:scale-[0.98]"
         >
           <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
         </Link>
         <Link
           to="/address"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-info/30 bg-white/85 px-7 text-lg font-bold whitespace-nowrap text-info backdrop-blur transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border border-ink/15 bg-white/85 px-7 text-lg font-semibold whitespace-nowrap text-ink backdrop-blur transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
         >
           <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
         </Link>
@@ -124,7 +124,7 @@ function LangWord() {
     <>
       <span className="sr-only">{LANGS.map(name).join(", ")}</span>
       <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
-        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-info">
+        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-ink underline decoration-lemon decoration-2 underline-offset-4">
           {name(l)}
         </span>
       </span>
@@ -181,7 +181,7 @@ function AddressCard() {
   };
   return (
     <Card as="div" className="grid content-start gap-3 p-6 sm:p-7">
-      <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
+      <span className="grid size-12 place-items-center rounded-full border border-rule bg-paper text-ink">
         <Building2 aria-hidden className="size-6" />
       </span>
       <h3 className="text-2xl font-bold">{t("home.address.title")}</h3>

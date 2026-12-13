@@ -22,7 +22,7 @@ const BASE = 1.6;
 
 const WHITE = "#f7f9fc";
 const PALE = "#dbe6f7";
-const BLUE = "#1d4ed8";
+const BLUE = "#14213d";
 const SKY = "#9cbcf5";
 
 /** Faint brick courses so the white walls read as brick. */
@@ -52,8 +52,8 @@ function shadowTexture() {
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
   const r = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-  r.addColorStop(0, "rgba(29, 78, 216, 0.28)");
-  r.addColorStop(1, "rgba(29, 78, 216, 0)");
+  r.addColorStop(0, "rgba(255, 216, 77, 0.32)");
+  r.addColorStop(1, "rgba(255, 216, 77, 0)");
   g.fillStyle = r;
   g.fillRect(0, 0, 256, 256);
   return new THREE.CanvasTexture(c);
