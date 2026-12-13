@@ -112,6 +112,7 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
           <span className="inline-flex items-center gap-1 text-sm">
             <Radio aria-hidden className="size-4 text-ok" /> {t("issue.live")}
           </span>
+          {issue.demo && <Badge kind="demo" />}
         </div>
         <h1 className="text-3xl font-extrabold break-words sm:text-4xl">
           {issue.address}, {t("issue.apt")} {issue.unit}
