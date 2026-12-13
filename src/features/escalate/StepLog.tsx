@@ -16,6 +16,10 @@ const ICON: Record<StepKey, typeof Globe> = {
   contact: Hand,
   review: ShieldCheck,
   failed: CircleAlert,
+  portal: Globe,
+  page: ListChecks,
+  handoff: Hand,
+  filed: ShieldCheck,
 };
 
 /** A run-log row in the reader's language: the server's English line, or the step's template. */

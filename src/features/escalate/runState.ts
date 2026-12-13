@@ -6,7 +6,7 @@ import { intlLocale } from "../../lib/locale.ts";
  * records each step as an issue event whose text is `stepText` in
  * netlify/server/lib/string/run311.ts; keep TEXT_TO_STEP in sync with it.
  */
-export type StepKey = "started" | "open" | "problem" | "location" | "address" | "apartment" | "contact" | "review" | "failed";
+export type StepKey = "started" | "open" | "problem" | "location" | "address" | "apartment" | "contact" | "review" | "failed" | "portal" | "page" | "handoff" | "filed";
 
 const TEXT_TO_STEP: Record<string, StepKey> = {
   "Started the demo replay.": "started",
@@ -19,6 +19,11 @@ const TEXT_TO_STEP: Record<string, StepKey> = {
   "Handed contact entry to the tenant.": "contact",
   "Stopped at Review. Nothing was filed.": "review",
   "Session interrupted before Review.": "failed",
+  "Started the official NYC311 session.": "started",
+  "Opened the official NYC311 complaint form.": "portal",
+  "Filled in what LemonAid knows on this page.": "page",
+  "Handed the form to the tenant to check and submit.": "handoff",
+  "The tenant submitted the complaint to NYC311.": "filed",
 };
 
 const STEP_KEYS = new Set<string>(Object.values(TEXT_TO_STEP));
@@ -63,6 +68,9 @@ export type Phase = "consent" | "running" | "yourTurn" | "review" | "failed";
 export function phaseOf(issue: PublicIssue, rows: RunRow[], interrupted: boolean): Phase {
   if (!issue.escalation) return "consent";
   const keys = new Set(rows.map((r) => r.key));
+  // Real portal: after the handoff the live form is the tenant's until they submit.
+  if (keys.has("filed")) return "review";
+  if (keys.has("handoff")) return "yourTurn";
   if (issue.escalation.stoppedAt === "review" || keys.has("review")) return "review";
   if (keys.has("failed") || interrupted) return "failed";
   if (keys.has("contact")) return "yourTurn";

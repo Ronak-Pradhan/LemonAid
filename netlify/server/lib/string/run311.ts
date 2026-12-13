@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { CATEGORY_LABELS, type RepairIssue } from "../../../../shared/contract.ts";
 import { projectFile } from "../paths.ts";
+import { portalUrl, prefill311, webdriverBrowser, type PortalDetails } from "./portal311.ts";
 import capture from "../../../../fixtures/string/run311.json" with { type: "json" };
 
 export const recording = capture;
@@ -13,9 +14,13 @@ export const stepText = {
   apartment: "Filled in the apartment number.",
   contact: "Handed contact entry to the tenant.",
   review: "Stopped at Review. Nothing was filed.",
+  portal: "Opened the official NYC311 complaint form.",
+  page: "Filled in what LemonAid knows on this page.",
+  handoff: "Handed the form to the tenant to check and submit.",
+  filed: "The tenant submitted the complaint to NYC311.",
 } as const;
 type Step = keyof typeof stepText;
-type Progress = (step: Step) => Promise<void>;
+type Progress = (step: Step, params?: Record<string, string>) => Promise<void>;
 export const replayUrl = (id: string, runId: string) =>
   recording.liveViewUrl.replace("{id}", encodeURIComponent(id)).replace("{runId}", encodeURIComponent(runId));
 
@@ -84,6 +89,42 @@ export async function openLive311(issue: Pick<RepairIssue, "category" | "address
           }
         }
         throw Error("The tenant handoff expired.");
+      },
+    };
+  } catch (error) {
+    await close().catch(() => {});
+    throw error;
+  }
+}
+
+/** Whether String should drive the real portal instead of the practice copy. */
+export const portalEnabled = () => process.env.ENABLE_NYC311_PORTAL === "1";
+
+/**
+ * Real portal: String fills what LemonAid knows, never presses Submit, and
+ * hands the same live view to the tenant (takeover link) to finish.
+ */
+export async function openPortal311(details: PortalDetails, runId: string) {
+  const headers = { Authorization: "Bearer " + process.env.STRING_API_KEY };
+  const session = await request(sessions, "POST", { takeover: true, timeout: "10m", record: false }, { ...headers, "Idempotency-Key": runId });
+  const sessionUrl = sessions + "/" + encodeURIComponent(session.id);
+  const close = async () => { await request(sessionUrl, "DELETE", undefined, headers); };
+  try {
+    const driver = new URL(session.webDriverUrl);
+    if (driver.protocol !== "https:" || !driver.hostname.endsWith(".usestring.ai")) throw Error("Invalid driver URL.");
+    const endpoint = driver.href.replace(/\/$/, "") + "/session";
+    const created = await request(endpoint, "POST", { capabilities: { alwaysMatch: { browserName: "chrome" } } });
+    const tab = endpoint + "/" + encodeURIComponent(created.value.sessionId);
+    await request(tab + "/url", "POST", { url: portalUrl(details.category) });
+    const link = await request(sessionUrl + "/links", "POST", { type: "takeover", ttl: "9m" }, headers);
+    const viewer = new URL(link.url);
+    if (viewer.protocol !== "https:" || !viewer.hostname.endsWith(".usestring.ai")) throw Error("Invalid viewer URL.");
+    const browser = webdriverBrowser(tab, request);
+    return {
+      liveViewUrl: viewer.href,
+      close,
+      async run(progress: Progress) {
+        await prefill311(browser, details, progress);
       },
     };
   } catch (error) {

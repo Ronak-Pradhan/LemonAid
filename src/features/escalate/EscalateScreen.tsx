@@ -6,14 +6,22 @@ import { useLang } from "../../lib/i18n.tsx";
 import { Badge, Button, Card, Figure, Skeleton, SkeletonLines, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useIssue } from "../../lib/useIssue.ts";
+import { demoHeaders } from "../../lib/demoKey.ts";
 import { TOTAL_STEPS, cityPage, latestRun, phaseOf, type Phase } from "./runState.ts";
 import { StepLog } from "./StepLog.tsx";
 import { useEscalateT } from "./strings.ts";
+
+// The 311 heat form's own English options (netlify/server/lib/string/portal311.ts).
+const HEAT_KINDS = ["No Heat", "No Hot Water", "No Heat and No Hot Water"] as const;
+const HEAT_TIMES = ["9 AM - 12 PM", "12 PM - 4 PM", "4 PM - 9 PM", "9 PM - 11 PM", "11 PM - 9 AM", "All the time"] as const;
 
 // Shapes of netlify/server/routes/escalate.ts (T11 server, PR #26).
 type StartResponse = { runId: string; liveViewUrl: string };
 type Status = {
   mode: "replay" | "live";
+  portal?: boolean;
+  /** Presenter's local demo details (NYC311_DEMO in .env), served to localhost only. */
+  demo?: Partial<Record<"address" | "unit" | "firstName" | "lastName" | "phone" | "email" | "ownerFirstName" | "ownerLastName" | "ownerPhone" | "heatKind" | "heatTime", string>>;
   session?: { runId: string; stoppedAt?: "review"; liveViewUrl?: string; mode: "replay" | "live"; interrupted: boolean };
 };
 
@@ -50,7 +58,7 @@ export function EscalateScreen() {
 function useStatus(issue: PublicIssue) {
   const [status, setStatus] = useState<Status | null>(null);
   const refresh = useCallback(() => {
-    api<Status>(`/api/issues/${issue.id}/escalate`)
+    api<Status>(`/api/issues/${issue.id}/escalate`, { headers: demoHeaders() })
       .then(setStatus)
       .catch(() => {});
   }, [issue.id]);
@@ -71,6 +79,16 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const [address, setAddress] = useState(issue.address);
   const [unit, setUnit] = useState(issue.unit);
   const [category, setCategory] = useState(issue.category);
+  const [contact, setContact] = useState({ firstName: "", lastName: "", phone: "", email: "", ownerFirstName: "", ownerLastName: "", ownerPhone: "" });
+  // Heat complaints: the 311 form asks which problem and when. Guess the kind from the photo.
+  const [heatKind, setHeatKind] = useState<string>(() => {
+    const text = issue.detected.map((d) => (d.label_en ?? d.label) + " " + (d.evidence_en ?? "")).join(" ").toLowerCase();
+    const water = /hot water/.test(text);
+    const heat = /heat|radiator|cold apartment/.test(text.replace(/hot water/g, ""));
+    return water && heat ? HEAT_KINDS[2] : water ? HEAT_KINDS[1] : HEAT_KINDS[0];
+  });
+  const [heatTime, setHeatTime] = useState("");
+  const [demoFilled, setDemoFilled] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
@@ -81,11 +99,39 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const phase = phaseOf(issue, rows, Boolean(session?.interrupted));
   const mode = session?.mode ?? (issue.escalation?.runId.startsWith("live-") ? "live" : status?.mode ?? "replay");
   const closed = issue.status === "confirmed" || issue.status === "not_disputed";
+  const portal = Boolean(status?.portal);
+  // Demo: fill the form once from the presenter's local details, before any run starts.
+  const demo = status?.demo;
+  // React's "adjust state while rendering" pattern: runs once, when the status first carries demo details.
+  if (demo && !demoFilled && !issue.escalation) {
+    setDemoFilled(true);
+    if (demo.address) setAddress(demo.address);
+    if (demo.unit) setUnit(demo.unit);
+    setContact((c) => ({
+      ...c,
+      ...Object.fromEntries((["firstName", "lastName", "phone", "email", "ownerFirstName", "ownerLastName", "ownerPhone"] as const).filter((k) => demo[k]).map((k) => [k, demo[k]!])),
+    }));
+    if (demo.heatKind && (HEAT_KINDS as readonly string[]).includes(demo.heatKind)) setHeatKind(demo.heatKind);
+    if (demo.heatTime && (HEAT_TIMES as readonly string[]).includes(demo.heatTime)) setHeatTime(demo.heatTime);
+  }
+  const portalRun = rows.some((r) => r.key === "portal");
+  const handoff = rows.findLast((r) => r.key === "handoff");
+  const filed = issue.events.findLast((e) => e.kind === "string.step" && e.params?.step === "filed");
   const liveViewUrl = session?.liveViewUrl ?? (started?.runId === issue.escalation?.runId ? started?.liveViewUrl : undefined);
 
   const start = async (replay = false) => {
     if (!address.trim()) {
       setStartError(t("details.needAddress"));
+      return;
+    }
+    if (portal && !replay && (!contact.firstName.trim() || !contact.lastName.trim())) {
+      setStartError(t("contact.needFull"));
+      document.getElementById(contact.firstName.trim() ? "contact-lastName" : "contact-firstName")?.focus();
+      return;
+    }
+    if (portal && !replay && category === "heat_hot_water" && !heatTime) {
+      setStartError(t("heat.when.need"));
+      document.getElementById("heat-time")?.focus();
       return;
     }
 
@@ -95,7 +141,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       setStarted(
         await api<StartResponse>(`/api/issues/${issue.id}/escalate`, { method: "POST", json: {
           consent: true,
-          details: { address, unit, category },
+          details: { address, unit, category, ...(portal && !replay ? { contact, ...(category === "heat_hot_water" ? { heatKind, ...(heatTime ? { heatTime } : {}) } : {}) } : {}) },
           ...(replay ? { replay: true } : {}),
         } }),
       );
@@ -177,17 +223,85 @@ function Escalate({ issue }: { issue: PublicIssue }) {
         </div>
       </Card>
 
+      {portal && (phase === "consent" || phase === "failed") && (
+        <Card title={t("contact.title")}>
+          {demoFilled && <Badge kind="demo" className="mb-3 max-w-full">{t("demo.filled")}</Badge>}
+          <p className="mb-4 text-sm text-ink-2">{t("contact.lede")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["firstName", "lastName", "phone", "email"] as const).map((k) => {
+              const missing = startError === t("contact.needFull") && (k === "firstName" || k === "lastName") && !contact[k].trim();
+              return (
+                <label key={k} className="grid gap-1 font-semibold">
+                  {t(`contact.${k}`)}
+                  <input
+                    id={`contact-${k}`}
+                    value={contact[k]}
+                    type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                    autoComplete={k === "firstName" ? "given-name" : k === "lastName" ? "family-name" : k === "phone" ? "tel" : "email"}
+                    required={k === "firstName" || k === "lastName"}
+                    aria-invalid={missing || undefined}
+                    disabled={busy}
+                    onChange={(e) => setContact((c) => ({ ...c, [k]: e.target.value }))}
+                    className={cx("min-h-12 rounded-md border bg-sheet px-3", missing ? "border-alert" : "border-rule")}
+                  />
+                </label>
+              );
+            })}
+          </div>
+          <h3 className="mt-5 font-semibold">{t("owner.title")}</h3>
+          <p className="mb-2 text-sm text-ink-2">{t("owner.lede")}</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(["ownerFirstName", "ownerLastName", "ownerPhone"] as const).map((k) => (
+              <label key={k} className="grid gap-1 font-semibold">
+                {t(k === "ownerFirstName" ? "owner.firstName" : k === "ownerLastName" ? "owner.lastName" : "owner.phone")}
+                <input
+                  value={contact[k]}
+                  type={k === "ownerPhone" ? "tel" : "text"}
+                  autoComplete="off"
+                  disabled={busy}
+                  onChange={(e) => setContact((c) => ({ ...c, [k]: e.target.value }))}
+                  className="min-h-12 rounded-md border border-rule bg-sheet px-3"
+                />
+              </label>
+            ))}
+          </div>
+          {category === "heat_hot_water" && (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 font-semibold">
+                {t("heat.kind")}
+                <select value={heatKind} disabled={busy} onChange={(e) => setHeatKind(e.target.value)} className="min-h-12 rounded-md border border-rule bg-sheet px-3">
+                  {HEAT_KINDS.map((k, i) => (
+                    <option key={k} value={k}>{t((["heat.kind.heat", "heat.kind.water", "heat.kind.both"] as const)[i])}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 font-semibold">
+                {t("heat.when")}
+                <select id="heat-time" required aria-invalid={startError === t("heat.when.need") || undefined} value={heatTime} disabled={busy} onChange={(e) => setHeatTime(e.target.value)} className={cx("min-h-12 rounded-md border bg-sheet px-3", startError === t("heat.when.need") && !heatTime ? "border-alert" : "border-rule")}>
+                  <option value="">{t("heat.when.pick")}</option>
+                  {HEAT_TIMES.map((k) => (
+                    <option key={k} value={k}>{k === "All the time" ? t("heat.when.always") : k}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </Card>
+      )}
+
       {closed && phase === "consent" ? (
         <Card tone="ok">
           <p>{t("closed")}</p>
         </Card>
       ) : phase === "consent" ? (
-        <Consent onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live"} />
+        <Consent portal={portal} onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live" && !portal} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-4">
             <Progress phase={phase} done={rows.filter((r) => r.key && r.key !== "started" && r.key !== "failed").length} />
-            {(phase === "yourTurn" || phase === "review") && <HandOff issue={{ ...issue, category }} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
+            {portalRun && (phase === "yourTurn" || phase === "review") ? (
+              <PortalTurn reason={String(handoff && issue.events.findLast((e) => e.params?.step === "handoff")?.params?.reason || "stuck")} liveViewUrl={liveViewUrl} confirmation={filed ? String(filed.params?.confirmation ?? "") : null} />
+            ) : (phase === "yourTurn" || phase === "review") && <HandOff issue={{ ...issue, category }} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
             {phase === "failed" && (
               <Card tone="alert" title={t("failed.title")}>
                 <p>{t("failed.body")}</p>
@@ -195,7 +309,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                   <Button icon={<RotateCcw aria-hidden className="size-5" />} loading={busy} onClick={() => start()}>
                     {t("failed.again")}
                   </Button>
-                  {mode === "live" && (
+                  {mode === "live" && !portal && (
                     <Button variant="secondary" disabled={busy} onClick={() => start(true)}>
                       {t("failed.replay")}
                     </Button>
@@ -211,8 +325,8 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             <StepLog rows={rows} pending={phase === "running" ? "string" : phase === "yourTurn" ? "you" : null} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-6">
-            <Card title={t("session.title")}>
-              <p>{t("run.practice")}</p>
+            <Card title={t(portalRun ? "portal.session.title" : "session.title")}>
+              <p>{t(portalRun ? "portal.session.body" : "run.practice")}</p>
               {mode === "live" && liveViewUrl &&
                 phase !== "review" && phase !== "failed" && (
                   <a
@@ -221,13 +335,15 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                     rel="noreferrer"
                     className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline"
                   >
-                    {t("session.openTab")}
+                    {t(portalRun ? "portal.session.openTab" : "session.openTab")}
                     <ExternalLink aria-hidden className="size-4" />
                   </a>
                 )}
-              <p className="mt-3 text-sm text-ink-2">
-                {t("session.sample")}
-              </p>
+              {!portalRun && (
+                <p className="mt-3 text-sm text-ink-2">
+                  {t("session.sample")}
+                </p>
+              )}
             </Card>
           </div>
         </div>
@@ -297,6 +413,7 @@ function Progress({ phase, done }: { phase: Phase; done: number }) {
 }
 
 function Consent({
+  portal,
   onStart,
   onReplay,
   busy,
@@ -308,18 +425,19 @@ function Consent({
   busy: boolean;
   error: string;
   offerReplay: boolean;
+  portal: boolean;
 }) {
   const t = useEscalateT();
   const [agreed, setAgreed] = useState(false);
   const [nudge, setNudge] = useState(false);
   return (
     <div className="max-w-3xl space-y-5">
-      <p className="text-lg">{t("consent.lede")}</p>
+      <p className="text-lg">{t(portal ? "portal.lede" : "consent.lede")}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card title={t("consent.fills")}>
           <ul className="space-y-2">
-            {(["consent.fills.1", "consent.fills.2", "consent.fills.3", "consent.fills.4"] as const).map((k) => (
+            {(["consent.fills.1", "consent.fills.2", "consent.fills.3", "consent.fills.4", ...(portal ? (["portal.fills.5", "portal.fills.6"] as const) : [])] as const).map((k) => (
               <li key={k} className="flex items-start gap-2">
                 <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" />
                 {t(k)}
@@ -329,7 +447,7 @@ function Consent({
         </Card>
         <Card title={t("consent.you")}>
           <ul className="space-y-2">
-            {(["consent.you.1", "consent.you.2", "consent.you.3"] as const).map((k, i) => (
+            {(portal ? (["portal.you.1", "portal.you.2", "portal.you.3"] as const) : (["consent.you.1", "consent.you.2", "consent.you.3"] as const)).map((k, i) => (
               <li key={k} className="flex items-start gap-2">
                 {i === 2 ? <Hand aria-hidden className="mt-0.5 size-5 shrink-0" /> : <UserRound aria-hidden className="mt-0.5 size-5 shrink-0" />}
                 <span className={cx(i === 2 && "font-semibold")}>{t(k)}</span>
@@ -366,7 +484,7 @@ function Consent({
             aria-describedby={nudge ? "consent-nudge" : undefined}
             className="mt-0.5 size-6 shrink-0 accent-[var(--color-ink)]"
           />
-          <span className="font-semibold">{t("consent.check")}</span>
+          <span className="font-semibold">{t(portal ? "portal.check" : "consent.check")}</span>
         </label>
         {nudge && (
           <p id="consent-nudge" role="alert" className="text-alert">
@@ -374,11 +492,11 @@ function Consent({
           </p>
         )}
         <Button type="submit" size="lg" block className="sm:w-auto" loading={busy} icon={<Landmark aria-hidden className="size-5" />}>
-          {t("consent.start")}
+          {t(portal ? "portal.start" : "consent.start")}
         </Button>
         <p className="flex items-start gap-2 text-ink-2">
           <ShieldCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ok" />
-          {t("consent.private")}
+          {t(portal ? "portal.private" : "consent.private")}
         </p>
         {error && (
           <div role="alert" className="space-y-3 text-alert">
@@ -434,6 +552,35 @@ function HandOff({ issue, phase, mode, liveViewUrl }: { issue: PublicIssue; phas
         </a>
         <p className="text-sm text-ink-2">{t("handoff.newTab")}</p>
       </div>
+    </Card>
+  );
+}
+
+/** Real portal: the form is in the tenant's hands. Big link to the live view, why String stopped, and the 311 number once filed. */
+function PortalTurn({ reason, liveViewUrl, confirmation }: { reason: string; liveViewUrl?: string; confirmation: string | null }) {
+  const t = useEscalateT();
+  const why = (["review", "unknown_field", "address", "verification", "validation", "stuck"] as const).find((r) => r === reason) ?? "stuck";
+  if (confirmation !== null)
+    return (
+      <Card tone="ok">
+        <p className="font-semibold">{t("turn.filed")}</p>
+        {confirmation && <p className="tabular mt-1 text-2xl font-bold">{confirmation}</p>}
+      </Card>
+    );
+  return (
+    <Card title={t("turn.title")}>
+      <p>{t(`turn.why.${why}`)}</p>
+      {liveViewUrl && (
+        <a
+          href={liveViewUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-info px-5 text-lg font-bold text-white"
+        >
+          {t("turn.open")} <ExternalLink aria-hidden className="size-5" />
+        </a>
+      )}
+      <p className="mt-3 text-sm text-ink-2">{t("turn.hint")}</p>
     </Card>
   );
 }
