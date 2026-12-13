@@ -133,17 +133,6 @@ function IssueView({ issue, error, act }: Props) {
                 </Button>
               </div>
             )}
-            {!closed && issue.status !== "escalated" && issue.status !== "fixed_pending" && (
-              <div className="mt-4 space-y-2">
-                <Link
-                  to={`/escalate/${issue.id}`}
-                  className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-ink bg-sheet px-6 text-lg font-semibold hover:bg-paper"
-                >
-                  <Landmark aria-hidden className="size-5" /> {t("issue.file311")}
-                </Link>
-                <p className="text-sm text-ink-2">{t("issue.file311.hint")}</p>
-              </div>
-            )}
             {show311 && (
               <Link
                 to={`/escalate/${issue.id}`}
@@ -154,6 +143,18 @@ function IssueView({ issue, error, act }: Props) {
             )}
             {actError && <p role="alert" className="mt-3 text-alert">{actError}</p>}
           </Card>
+
+          {!closed && issue.status !== "escalated" && issue.status !== "fixed_pending" && (
+            <section className="space-y-2 border-t border-rule pt-4">
+              <p className="text-sm text-ink-2">{t("issue.file311.hint")}</p>
+              <Link
+                to={`/escalate/${issue.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-md px-1 font-semibold underline underline-offset-4 hover:bg-paper"
+              >
+                <Landmark aria-hidden className="size-5" /> {t("issue.file311")}
+              </Link>
+            </section>
+          )}
 
           {/* An agent-filed record: the landlord has no link until the resident sends it, so this comes first. */}
           {!landlordUrl && issue.landlordLinkPending && !closed && <LandlordLinkCard issueId={issue.id} onLink={setHandedLink} />}
