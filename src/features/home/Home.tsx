@@ -1,25 +1,34 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { Building2, Camera, Search } from "lucide-react";
+import { BadgeCheck, Building2, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
 import { Card } from "../../components/ui/index.ts";
 import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
 import { InkStreet } from "./InkStreet.tsx";
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
+/**
+ * A live seeded repair record (tenant view) visitors can open from the hero.
+ * Set VITE_EXAMPLE_RECORD at build time: an app path ("/issue/<id>") or a full URL.
+ * Unset: the link is hidden. The record itself carries the "Demo data" badge.
+ */
+const EXAMPLE_RECORD = ((import.meta.env.VITE_EXAMPLE_RECORD as string | undefined) ?? "").trim();
+
 /*
   Home: a light page with one white and blue walk-up fixed behind everything;
   it turns as you scroll. The hero holds the two actions; the "1 in 3" band
-  says why; "How it works" explains both flows without repeating the buttons.
+  says why; "How it works" explains both flows without repeating the buttons;
+  then the other side of the repair (landlords and pros) and a quiet line of
+  sources and tools.
 */
 export function Home() {
   const { t } = useLang();
   return (
-    <div className="space-y-12 sm:space-y-20">
+    <div className="space-y-10 sm:space-y-20">
       <Hero />
 
       <section className="relative overflow-hidden rounded-[28px] border border-rule bg-sheet px-6 py-10 shadow-[var(--shadow-card)] sm:px-12 sm:py-14">
-        <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-14">
+        <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
           <p className="font-[family-name:var(--font-display)] text-8xl leading-[0.85] font-medium whitespace-nowrap italic sm:text-9xl">
             <span className="ink-mark">{t("home.proof.figure")}</span>
           </p>
@@ -42,7 +51,7 @@ export function Home() {
             <span className="grid size-12 place-items-center rounded-full bg-lemon">
               <Camera aria-hidden className="size-6" />
             </span>
-            <h3 className="text-2xl font-medium">{t("home.report.title")}</h3>
+            <h3 className="text-2xl font-bold">{t("home.report.title")}</h3>
             <ol className="grid gap-3">
               {(["home.steps.photo", "home.steps.letter", "home.steps.confirm"] as const).map((k, i) => (
                 <li key={k} className="grid grid-cols-[1.75rem_1fr] items-start gap-3 text-ink-2">
@@ -57,7 +66,84 @@ export function Home() {
           <AddressCard />
         </div>
       </section>
+
+      <OtherSide />
+      <Credits />
     </div>
+  );
+}
+
+const SIDE = [
+  { key: "claim", Icon: Link2 },
+  { key: "clock", Icon: Timer },
+  { key: "photo", Icon: BadgeCheck },
+  { key: "proof", Icon: Printer },
+] as const;
+
+/** The two-sided story: what the landlord and the pro get from the tenant's link. */
+function OtherSide() {
+  const { t } = useLang();
+  return (
+    <section aria-labelledby="side-title" className="grid gap-6 rounded-[var(--radius-surface)] border border-rule/80 bg-sheet p-6 shadow-card sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-10">
+      <div className="lg:pt-1">
+        <h2 id="side-title" className="font-[family-name:var(--font-display)] text-4xl font-medium sm:text-5xl">
+          {t("home.side.title")}
+        </h2>
+        <p className="mt-3 max-w-[40ch] text-lg text-ink-2">{t("home.side.lede")}</p>
+      </div>
+      <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+        {SIDE.map(({ key, Icon }) => (
+          <li key={key} className="grid grid-cols-[2.75rem_1fr] items-start gap-x-4">
+            <span className="grid size-11 place-items-center rounded-full border border-rule bg-paper text-ink">
+              <Icon aria-hidden className="size-5" />
+            </span>
+            <span>
+              <span className="block text-lg font-bold">{t(`home.side.${key}.title`)}</span>
+              <span className="mt-1 block text-ink-2">{t(`home.side.${key}.body`)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Where the numbers come from and what it is built with: plain text, no logos. */
+function Credits() {
+  const { t } = useLang();
+  return (
+    <dl className="flex flex-col gap-x-12 gap-y-3 text-ink-2 sm:flex-row sm:flex-wrap">
+      <div className="sm:flex sm:flex-wrap sm:gap-x-2">
+        <dt className="font-semibold text-ink">{t("home.cred.data")}</dt>
+        <dd>{t("home.cred.sources")}</dd>
+      </div>
+      <div className="sm:flex sm:flex-wrap sm:gap-x-2">
+        <dt className="font-semibold text-ink">{t("home.cred.built")}</dt>
+        <dd>{t("home.cred.tools")}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Opens the live example record. App paths stay in the app; full URLs are plain links. */
+function ExampleLink() {
+  const { t } = useLang();
+  if (!EXAMPLE_RECORD) return null;
+  const cls =
+    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-rule-strong underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-ink";
+  const body = (
+    <>
+      <FileText aria-hidden className="size-5 shrink-0 text-ink" /> {t("home.example")}
+    </>
+  );
+  return EXAMPLE_RECORD.startsWith("/") ? (
+    <Link to={EXAMPLE_RECORD} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <a href={EXAMPLE_RECORD} className={cls}>
+      {body}
+    </a>
   );
 }
 
@@ -128,6 +214,7 @@ function Hero() {
           {link(copy.primary, PRIMARY_LINK)}
           {link(copy.secondary, SECONDARY_LINK)}
         </div>
+        <ExampleLink />
       </div>
       <div className="mt-10 w-full sm:mt-14">
         <InkStreet />
@@ -135,6 +222,7 @@ function Hero() {
     </section>
   );
 }
+
 
 /**
  * Language names in running text. Latin-script names follow the reader's language
@@ -220,7 +308,7 @@ function AddressCard() {
       <span className="grid size-12 place-items-center rounded-full border border-rule bg-paper text-ink">
         <Building2 aria-hidden className="size-6" />
       </span>
-      <h3 className="text-2xl font-medium">{t("home.address.title")}</h3>
+      <h3 className="text-2xl font-bold">{t("home.address.title")}</h3>
       <p className="text-ink-2">{t("home.address.body")}</p>
       <form role="search" onSubmit={submit} className="mt-1 flex items-center gap-2 rounded-[var(--radius-pill)] border border-rule-strong bg-paper p-1.5 pl-4 focus-within:border-ink">
         <label className="min-w-0 flex-1">
@@ -233,7 +321,7 @@ function AddressCard() {
             className="block min-h-11 w-full bg-transparent text-base placeholder:text-ink-2/70 focus:outline-none"
           />
         </label>
-        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-transform duration-150 hover:bg-[#22325a] active:scale-95">
+        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-[image:var(--metal-dark)] text-[#f4f1ea] transition-transform duration-150 hover:brightness-110 active:scale-95">
           <Search aria-hidden className="size-5" />
         </button>
       </form>

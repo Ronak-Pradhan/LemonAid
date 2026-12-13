@@ -4,6 +4,9 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  # Home "See an example record": a seeded demo record on production (tenant view only;
+  # it shows the "Demo data" badge). Reseed: node scripts/seed-demo.mjs <site> --until waiting
+  VITE_EXAMPLE_RECORD = "/issue/SxqY5CIPNJcWoYOM"
 
 [dev]
   command = "vite"
