@@ -2,7 +2,6 @@
 @import "@fontsource-variable/jost";
 @import "@fontsource-variable/cormorant-garamond";
 @import "@fontsource-variable/cormorant-garamond/wght-italic.css";
-@import "@fontsource-variable/source-serif-4";
 
 /*
   LemonAid 2 tokens. One source of truth: Tailwind utilities (bg-paper, text-ink,
@@ -34,7 +33,7 @@
   /* Type */
   --font-sans: "Jost Variable", system-ui, sans-serif;
   --font-display: "Cormorant Garamond Variable", Georgia, serif; /* h1, h2 */
-  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-serif: "Jost Variable", system-ui, sans-serif; /* letters use the body face too */
 
   /* Radii: hierarchy, not one radius for everything */
   --radius-control: 10px;  /* buttons, inputs */
@@ -64,8 +63,8 @@
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
-  /* Display serif for page titles and section heads; h3 and below stay Jost. */
-  h1, h2 {
+  /* Display serif for page titles only; everything else is Jost. */
+  h1 {
     font-family: var(--font-display);
     font-variant-numeric: lining-nums;
     letter-spacing: -0.01em;
@@ -136,4 +135,9 @@
 @keyframes word-in {
   from { transform: translateY(60%); opacity: 0; }
   to { transform: none; opacity: 1; }
+}
+
+/* One title weight on every page (beats per-page font-bold utilities). */
+h1 {
+  font-weight: 600;
 }

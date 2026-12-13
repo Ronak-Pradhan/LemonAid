@@ -19,7 +19,6 @@
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",
     "@fontsource-variable/jost": "^5.3.1",
-    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@netlify/blobs": "^11.1.13",
     "@netlify/server": "^0.2.1",
     "express": "^5.3.0",
