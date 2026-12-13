@@ -1,11 +1,12 @@
 import type { Server } from "node:http";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { IssueSocketMessage, PublicIssue, RepairIssue } from "../../../shared/contract.ts";
+import { clockState } from "./clock.ts";
 
-/** Strips the secret tokens before anything leaves the server. */
-export function toPublic(issue: RepairIssue): PublicIssue {
+/** Strips the secret tokens before anything leaves the server and adds the repair clock (T10). */
+export function toPublic(issue: RepairIssue, now: Date = new Date()): PublicIssue {
   const { landlordToken: _l, proToken: _p, ...rest } = issue;
-  return rest;
+  return { ...rest, clock: clockState(issue, now) };
 }
 
 /**

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { projectFile } from "./paths.ts";
 
-export type Integration = "ai" | "bilt" | "whop" | "string" | "maps";
+export type Integration = "ai" | "bilt" | "whop" | "string" | "maps" | "weather";
 
 const KEY_FOR: Record<Integration, string[]> = {
   ai: ["OPENAI_API_KEY", "GEMINI_API_KEY", "NETLIFY_AI_GATEWAY_KEY"],
@@ -10,12 +10,14 @@ const KEY_FOR: Record<Integration, string[]> = {
   whop: ["WHOP_API_KEY"],
   string: ["STRING_API_KEY"],
   maps: ["VITE_GOOGLE_MAPS_KEY"],
+  weather: [], // Open-Meteo needs no key: real unless MOCK_WEATHER=1
 };
 
-/** True when MOCK_<NAME>=1 or none of the integration's keys is set. */
+/** True when MOCK_<NAME>=1 or none of the integration's keys is set (key-less ones: only MOCK_<NAME>=1). */
 export function isMock(name: Integration): boolean {
   if (process.env[`MOCK_${name.toUpperCase()}`] === "1") return true;
-  return !KEY_FOR[name].some((k) => Boolean(process.env[k]));
+  const keys = KEY_FOR[name];
+  return keys.length > 0 && !keys.some((k) => Boolean(process.env[k]));
 }
 
 // fixtures/ sits at the repo root; resolve it from this file so it works locally
