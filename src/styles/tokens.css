@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/source-serif-4";
+
+/*
+  LemonAid 2 tokens. One source of truth: Tailwind utilities (bg-paper, text-ink,
+  bg-lemon, ...) are generated from these. Components never use raw hex.
+*/
+@theme {
+  /* Base */
+  --color-paper: #f4f6f9;      /* page */
+  --color-sheet: #ffffff;      /* raised surfaces */
+  --color-ink: #14213d;        /* text, primary actions */
+  --color-ink-2: #3d4a63;      /* secondary text, 9.0:1 on paper */
+  --color-rule: #c9d1de;       /* borders and dividers */
+  --color-rule-strong: #8a96ab;
+
+  /* Brand: lemon highlighter. Only behind the key number on a screen. */
+  --color-lemon: #ffd84d;
+  --color-lemon-soft: #fff3c2;
+
+  /* Status (information, not decoration). Each passes 4.5:1 on its tint. */
+  --color-ok: #1e7a4c;
+  --color-ok-tint: #e3f3ea;
+  --color-wait: #8a4b00;
+  --color-wait-tint: #fdf0dc;
+  --color-alert: #b42318;
+  --color-alert-tint: #fde7e5;
+  --color-info: #1d4ed8;
+  --color-info-tint: #e4ebfc;
+
+  /* Type */
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+
+  /* Radii: hierarchy, not one radius for everything */
+  --radius-control: 10px;  /* buttons, inputs */
+  --radius-surface: 14px;  /* sheets and record blocks */
+  --radius-pill: 999px;    /* status pills only */
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%; /* 16px body */
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    line-height: 1.5;
+  }
+  h1, h2, h3 {
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-info);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Lemon highlighter mark: a hand-laid band behind the text, not a box. */
+@utility highlight {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 0 38%,
+    var(--color-lemon) 38% 92%,
+    transparent 92%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding-inline: 0.12em;
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
