@@ -13,11 +13,14 @@ export function useNow(everyMs = 30_000, running = true) {
 }
 
 /**
- * When the repair clock stops: a closed record (confirmed or not disputed) stops
- * at the fix that closed it, the same moment the landlord view shows. Open records
- * keep running (undefined).
+ * When the repair clock (and the abatement meter) stops: a closed record (confirmed
+ * or not disputed) stops at the fix that closed it, the same moment the landlord view
+ * shows. A fix waiting for the resident (fixed_pending) pauses at that fix; a dispute
+ * starts the next attempt and the clock runs again from the letter. Open records keep
+ * running (undefined).
  */
 export function clockStop(issue: Pick<PublicIssue, "status" | "attempts" | "events">): string | undefined {
+  if (issue.status === "fixed_pending") return issue.attempts.at(-1)?.fixedAt;
   if (issue.status !== "confirmed" && issue.status !== "not_disputed") return undefined;
   const fixedAt = issue.attempts.at(-1)?.fixedAt;
   if (fixedAt) return fixedAt;

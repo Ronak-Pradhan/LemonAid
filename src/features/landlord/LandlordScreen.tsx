@@ -160,6 +160,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
   const showDue = due !== null && !closed && issue.status !== "fixed_pending";
   const overdue = showDue && now > due;
   const stop = clockStop(issue);
+  const paused = issue.status === "fixed_pending" && Boolean(stop);
 
   return (
     <section aria-labelledby="ll-clock-title" className="relative overflow-hidden rounded-[var(--radius-surface)] bg-ink p-4 text-white sm:p-5">
@@ -179,6 +180,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
           <>
             <LiveClock from={issue.noticeSentAt} until={stop} />
             <p className="text-white/80">{stop ? t("ll.clock.fixedIn") : `${t("ll.clock.since")} ${formatWhen(issue.noticeSentAt, lang)}`}</p>
+            {paused && <p className="font-semibold">{t("ll.clock.paused")}</p>}
           </>
         )}
         <div className="space-y-3 border-t border-white/15 pt-4">
@@ -391,22 +393,25 @@ function Exposure({ issue }: { issue: PublicIssue }) {
   const rent = issue.monthlyRentUsd;
   const from = issue.noticeSentAt;
   const closed = isClosed(issue);
+  // Same stop as the tenant's meter: paused at a fix waiting for the resident.
+  const pausedAt = issue.status === "fixed_pending" ? clockStop(issue) : undefined;
 
   useEffect(() => {
     if (!rent || !from) return;
     let alive = true;
+    const to = pausedAt ? `&to=${encodeURIComponent(pausedAt)}` : "";
     const load = () =>
-      api<AbatementEstimate>(`/api/abatement?category=${issue.category}&rent=${rent}&from=${encodeURIComponent(from)}`).then(
+      api<AbatementEstimate>(`/api/abatement?category=${issue.category}&rent=${rent}&from=${encodeURIComponent(from)}${to}`).then(
         (e) => alive && (setEst(e), setFailed(false)),
         () => alive && setFailed(true),
       );
     load();
-    const timer = setInterval(load, 10 * 60_000);
+    const timer = pausedAt ? undefined : setInterval(load, 10 * 60_000);
     return () => {
       alive = false;
       clearInterval(timer);
     };
-  }, [issue.category, rent, from]);
+  }, [issue.category, rent, from, pausedAt]);
 
   if (closed) return null;
   return (
@@ -414,7 +419,7 @@ function Exposure({ issue }: { issue: PublicIssue }) {
       {!rent || !from ? (
         <p className="text-ink-2">{t(rent ? "ll.exposure.notSent" : "ll.exposure.noRent")}</p>
       ) : est ? (
-        <ExposureBody est={est} rent={rent} />
+        <ExposureBody est={est} rent={rent} paused={Boolean(pausedAt)} />
       ) : failed ? (
         <p className="text-ink-2">{t("ll.exposure.label")}</p>
       ) : (
@@ -429,7 +434,7 @@ function Exposure({ issue }: { issue: PublicIssue }) {
   range counts up with the daily rate under it. The tenant's "Keep paying rent."
   is advice to the resident, so the landlord's label leaves it out.
 */
-function ExposureBody({ est, rent }: { est: AbatementEstimate; rent: number }) {
+function ExposureBody({ est, rent, paused }: { est: AbatementEstimate; rent: number; paused: boolean }) {
   const { lang, t } = useLandlordT();
   const low = useCountUp(est.lowUsd);
   const high = useCountUp(est.highUsd);
@@ -438,13 +443,22 @@ function ExposureBody({ est, rent }: { est: AbatementEstimate; rent: number }) {
   return (
     <div className="space-y-2">
       {est.days < 1 ? (
-        <Figure size="md" mark={false} value={`${dayLow} - ${dayHigh}`} unit={t("issue.meter.perDay")} caption={t("issue.meter.startsTomorrow")} />
+        <Figure size="md" mark={false} value={`${dayLow} - ${dayHigh}`} unit={t("issue.meter.perDay")} caption={t(paused ? "ll.exposure.paused" : "issue.meter.startsTomorrow")} />
       ) : (
         <>
-          <Figure size="md" mark={false} value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`} caption={`${est.days} ${t(est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`} />
-          <p className="tabular font-semibold text-alert">
-            + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
-          </p>
+          <Figure
+            size="md"
+            mark={false}
+            value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`}
+            caption={`${est.days} ${t(paused ? (est.days === 1 ? "ll.exposure.dayToFix" : "ll.exposure.daysToFix") : est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`}
+          />
+          {paused ? (
+            <p className="font-semibold">{t("ll.exposure.paused")}</p>
+          ) : (
+            <p className="tabular font-semibold text-alert">
+              + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
+            </p>
+          )}
         </>
       )}
       <p className="text-sm text-ink-2">{t("ll.exposure.label")}</p>

@@ -18,6 +18,14 @@ export function listingUrl(raw: string) {
   return url && rentalSites.some(domain => onSite(url, domain)) ? url : null;
 }
 
+/** The street address a listing URL spells out ("/building/2800-creston-avenue-bronx"), or null. */
+export function addressFromListingUrl(url: URL): string | null {
+  const slug = url.pathname.split("/").find(part => /^\d+[a-z]?-[a-z]+-[a-z]/i.test(part));
+  if (!slug) return null;
+  const address = slug.replace(/[-_]+/g, " ").trim();
+  return address.length <= 200 && /^\d+[a-z]?\s+[a-z0-9 ]+$/i.test(address) ? address : null;
+}
+
 async function request(endpoint: "search" | "fetch", payload: object, signal: AbortSignal) {
   const response = await fetch("https://request.usestring.ai/v1/" + endpoint, {
     method: "POST", signal, headers: {
