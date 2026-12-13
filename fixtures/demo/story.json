@@ -4,6 +4,8 @@
   "unit": "4B",
   "lang": "es",
   "monthlyRentUsd": 2100,
+  "problem": "leak under the kitchen sink",
+  "fix": "the new valve, no leak",
   "detected": [
     {
       "category": "plumbing",

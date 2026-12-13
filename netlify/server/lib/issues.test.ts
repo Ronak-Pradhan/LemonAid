@@ -22,7 +22,7 @@ const request: CreateIssueRequest = {
   beforePhotoUrl: "/api/photos/before-key",
 };
 
-const pass: PrecheckResult = { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: [] };
+const pass: PrecheckResult = { sameSpot: true, problemGone: true, pass: true, reasons: [] };
 
 let store: Store;
 let publish: Mock<(issue: RepairIssue) => void>;
@@ -57,10 +57,10 @@ describe("repair record", () => {
     const { res, saved } = await created();
     expect(saved.id).toMatch(/^[A-Za-z0-9_-]{16,}$/);
     expect(saved.landlordToken).toMatch(/^[A-Za-z0-9_-]{32,}$/);
-    expect(saved.proToken).not.toBe(saved.landlordToken);
+    expect(saved).not.toHaveProperty("proToken");
     expect(res.tenantUrl).toBe(`/issue/${saved.id}`);
     expect(res.landlordUrl).toBe(`/l/${saved.id}?t=${saved.landlordToken}`);
-    expect(res.proUrl).toBe(`/p/${saved.id}?t=${saved.proToken}`);
+    expect(Object.keys(res).sort()).toEqual(["issue", "landlordUrl", "tenantUrl"]);
     expect(saved).toMatchObject({ category: "mold_leak", hpdClass: "B", status: "open", attempts: [], stopgaps: [] });
     expect(hpdClassFor("heat_hot_water", "medium")).toBe("C");
     expect(hpdClassFor("other", "medium")).toBe("A");
@@ -69,7 +69,6 @@ describe("repair record", () => {
   it("claim requires landlordToken", async () => {
     const { svc, saved } = await created();
     await expect(svc.claim(saved.id)).rejects.toMatchObject({ status: 403 });
-    await expect(svc.claim(saved.id, saved.proToken)).rejects.toMatchObject({ status: 403 });
     await expect(svc.claim(saved.id, "guess")).rejects.toMatchObject({ status: 403 });
     expect((await store.getIssue(saved.id))!.status).toBe("open");
 
@@ -88,10 +87,9 @@ describe("repair record", () => {
       [
         "after-photo",
         () =>
-          svc.afterPhoto(saved.id, saved.proToken, {
+          svc.afterPhoto(saved.id, saved.landlordToken, {
             bytes: new Uint8Array([1, 2, 3]),
             contentType: "image/jpeg",
-            capturedAt: now.toISOString(),
           }),
       ],
       ["still-leaking", () => svc.stillLeaking(saved.id)],
@@ -101,7 +99,6 @@ describe("repair record", () => {
           svc.afterPhoto(saved.id, saved.landlordToken, {
             bytes: new Uint8Array([4, 5, 6]),
             contentType: "image/jpeg",
-            capturedAt: now.toISOString(),
           }),
       ],
       ["confirm", () => svc.confirm(saved.id)],
@@ -143,10 +140,9 @@ describe("repair record", () => {
   it("get resolves the 72-hour window when someone opens the page later, and saves it", async () => {
     const { svc, saved } = await created();
     await svc.claim(saved.id, saved.landlordToken);
-    await svc.afterPhoto(saved.id, saved.proToken, {
+    await svc.afterPhoto(saved.id, saved.landlordToken, {
       bytes: new Uint8Array([1]),
       contentType: "image/jpeg",
-      capturedAt: now.toISOString(),
     });
     now = new Date(now.getTime() + 73 * 3600 * 1000);
     publish.mockClear();
@@ -160,18 +156,16 @@ describe("repair record", () => {
 
   it("tokens never appear in responses", async () => {
     const { svc, res, saved } = await created();
-    const secrets = [saved.landlordToken, saved.proToken];
+    const secrets = [saved.landlordToken];
     const responses: unknown[] = [
       res.issue,
       await svc.get(saved.id),
       await svc.get(saved.id, saved.landlordToken),
-      await svc.get(saved.id, saved.proToken),
       await svc.notice(saved.id),
       await svc.claim(saved.id, saved.landlordToken),
-      await svc.afterPhoto(saved.id, saved.proToken, {
+      await svc.afterPhoto(saved.id, saved.landlordToken, {
         bytes: new Uint8Array([7]),
         contentType: "image/jpeg",
-        capturedAt: now.toISOString(),
       }),
       await svc.stillLeaking(saved.id),
     ];
@@ -183,7 +177,37 @@ describe("repair record", () => {
     }
     // The only place a token leaves the server is the share link made for it.
     expect(issueLinks(saved).landlordUrl).toContain(saved.landlordToken);
-    expect(JSON.stringify({ ...res, landlordUrl: "", proUrl: "" })).not.toContain(saved.landlordToken);
+    expect(JSON.stringify({ ...res, landlordUrl: "" })).not.toContain(saved.landlordToken);
+  });
+
+  it("only the landlord's link can send the after-photo; the resident's cannot", async () => {
+    const { svc, saved } = await created();
+    await svc.claim(saved.id, saved.landlordToken);
+    const photo = { bytes: new Uint8Array([5, 5]), contentType: "image/jpeg" };
+    await expect(svc.afterPhoto(saved.id, undefined, photo)).rejects.toMatchObject({ status: 403 });
+    await expect(svc.afterPhoto(saved.id, "guess", photo)).rejects.toMatchObject({ status: 403 });
+    expect((await store.getIssue(saved.id))!.attempts[0].afterPhotoUrl).toBeUndefined();
+
+    const res = await svc.afterPhoto(saved.id, saved.landlordToken, photo);
+    expect(res.role).toBe("landlord");
+    expect(res.issue.status).toBe("fixed_pending");
+    expect(res.issue.events.at(-1)).toMatchObject({ actor: "landlord", kind: "attempt.after_photo" });
+    expect(res.issue.events.at(-1)!.text).toMatch(/^Landlord sent the after-photo for attempt 1\. It passed/);
+  });
+
+  it("an old record's pro link no longer works, and its token never leaves the server", async () => {
+    const { svc, saved } = await created();
+    const legacy = { ...saved, proToken: "old-pro-token-123456789012345678" } as RepairIssue;
+    await store.putIssue(legacy);
+    await expect(svc.get(saved.id, "old-pro-token-123456789012345678")).rejects.toMatchObject({ status: 403 });
+    await svc.claim(saved.id, saved.landlordToken);
+    await expect(
+      svc.afterPhoto(saved.id, "old-pro-token-123456789012345678", { bytes: new Uint8Array([1]), contentType: "image/jpeg" }),
+    ).rejects.toMatchObject({ status: 403 });
+    for (const r of [await svc.get(saved.id), await svc.get(saved.id, saved.landlordToken)]) {
+      expect(JSON.stringify(r)).not.toContain("old-pro-token");
+      expect(r.issue).not.toHaveProperty("proToken");
+    }
   });
 
   it("rejects a bad create request with a plain message", async () => {

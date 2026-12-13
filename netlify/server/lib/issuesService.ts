@@ -17,7 +17,7 @@ import {
   resolveStatus,
   type ColdNightSince,
 } from "./attempts.ts";
-import { hasPhotoHash, precheck as realPrecheck, rememberPhotoHash, sha256Hex } from "./ai/precheck.ts";
+import { precheck as realPrecheck } from "./ai/precheck.ts";
 import { settlePayOnProof } from "./bilt/payOnProof.ts";
 import { backdateIssue } from "./demo.ts";
 import {
@@ -44,7 +44,7 @@ export type IssueServiceDeps = {
   verifyResident?: (unit: string) => Promise<VerifiedResident | null>;
 };
 
-export type AfterPhotoUpload = { bytes: Uint8Array; contentType: string; capturedAt: string };
+export type PhotoUpload = { bytes: Uint8Array; contentType: string };
 
 /** Who carried out an action for the resident. "mcp" = an AI agent through the MCP server (Bilt P6). */
 export type ActionOptions = { via?: "mcp" };
@@ -168,7 +168,7 @@ export function createIssueService(deps: IssueServiceDeps) {
     },
 
     /** The resident adds the photo of the problem to a record filed without one (an agent filed it from text). */
-    async beforePhoto(id: string, token: string | undefined, upload: Omit<AfterPhotoUpload, "capturedAt">): Promise<IssueResponse> {
+    async beforePhoto(id: string, token: string | undefined, upload: PhotoUpload): Promise<IssueResponse> {
       const store = await deps.getStore();
       const check = (issue: RepairIssue, role: Role) => {
         requireRole(role, ["tenant"], "Only the resident can add the photo of the problem.");
@@ -177,7 +177,6 @@ export function createIssueService(deps: IssueServiceDeps) {
       const first = await load(store, id);
       check(first, roleFor(first, token));
       const saved = await store.putPhoto(upload.bytes, upload.contentType);
-      await rememberPhotoHash(store.backend, sha256Hex(upload.bytes), saved.url, clock());
       return mutate(id, token, (current, role, now) => {
         check(current, role);
         return appendEvent(
@@ -201,7 +200,7 @@ export function createIssueService(deps: IssueServiceDeps) {
       return mutate(id, token, claimIssue);
     },
 
-    async afterPhoto(id: string, token: string | undefined, upload: AfterPhotoUpload): Promise<IssueResponse> {
+    async afterPhoto(id: string, token: string | undefined, upload: PhotoUpload): Promise<IssueResponse> {
       const store = await deps.getStore();
       const issue = await load(store, id);
       const role = roleFor(issue, token);
@@ -215,11 +214,9 @@ export function createIssueService(deps: IssueServiceDeps) {
         before?.bytes ?? new Uint8Array(),
         upload.bytes,
         { category: issue.category, detected: issue.detected },
-        { capturedAt: upload.capturedAt, lang: issue.lang },
-        { now: clock, isKnownPhoto: (sha) => hasPhotoHash(store.backend, sha) },
+        { lang: issue.lang },
       );
       const saved = await store.putPhoto(upload.bytes, upload.contentType);
-      await rememberPhotoHash(store.backend, sha256Hex(upload.bytes), saved.url, clock());
 
       return mutate(id, token, (current, r, now) =>
         recordAfterPhoto(current, r, { photoUrl: saved.url, precheck: result }, now),

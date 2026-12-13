@@ -6,20 +6,22 @@ import { roleFor } from "./issues.ts";
 import { forRole } from "./roleView.ts";
 
 /**
- * What leaves the server for one role: the secret tokens stripped, the resident's
- * private 311 prep removed for the landlord and pro (roleView.ts), plus the repair clock (T10).
+ * What leaves the server for one role: the secret token stripped (and an old
+ * record's dead pro token), the resident's private 311 prep removed for the
+ * landlord (roleView.ts), plus the repair clock (T10).
  */
 export function toPublic(issue: RepairIssue, now: Date = new Date(), role: Role = "tenant"): PublicIssue {
-  const { landlordToken: _l, proToken: _p, ...rest } = forRole(issue, role);
-  return { ...rest, clock: clockState(forRole(issue, role), now) };
+  const view = forRole(issue, role) as RepairIssue & { proToken?: string };
+  const { landlordToken: _l, proToken: _legacy, ...rest } = view;
+  return { ...rest, clock: clockState(view, now) };
 }
 
-/** The role a socket's link token gives; a token that matches nothing gets the most limited view. */
-function socketRole(issue: RepairIssue, token: string | null): Role {
+/** The role a socket's link token gives; null for a token that matches nothing (it gets no updates, like the HTTP API's 403). */
+function socketRole(issue: RepairIssue, token: string | null): Role | null {
   try {
     return roleFor(issue, token ?? undefined);
   } catch {
-    return "pro";
+    return null;
   }
 }
 
@@ -59,6 +61,7 @@ export function createHub() {
       for (const ws of rooms.get(issue.id) ?? []) {
         if (ws.readyState !== ws.OPEN) continue;
         const role = socketRole(issue, tokens.get(ws) ?? null);
+        if (!role) continue;
         if (!data.has(role)) {
           const msg: IssueSocketMessage = { type: "issue.updated", issue: toPublic(issue, new Date(), role) };
           data.set(role, JSON.stringify(msg));

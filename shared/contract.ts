@@ -118,8 +118,12 @@ export type ApiError = { error: string };
 // Part 2: LemonAid 2 (repair record, proof, clock, integrations)
 // ---------------------------------------------------------------------------
 
-export type Party = "tenant" | "landlord" | "pro";
+// The record is only between the resident and the landlord (Dec 13: the pro role and
+// its /p/ link were removed; the landlord sends the after-photo).
+export type Party = "tenant" | "landlord";
 export type Role = Party;
+/** Records from before Dec 13 may still carry events by the landlord's pro. Screens show them as such. */
+export type LegacyActor = "pro";
 export type HpdClass = "A" | "B" | "C";
 
 export type IssueStatus =
@@ -133,12 +137,16 @@ export type IssueStatus =
 export type PrecheckResult = {
   sameSpot: boolean;
   problemGone: boolean;
-  reused: boolean;
-  fresh: boolean;
-  pass: boolean;
+  pass: boolean; // sameSpot && problemGone
   reasons: string[]; // plain English, failed checks first; old clients and the proof package show these
   /** Polish (tenant group): the model's own sentence per check, by language code ("en" always, plus the resident's language). Missing on old records. */
   details?: { sameSpot?: PrecheckDetail; problemGone?: PrecheckDetail };
+  /**
+   * Legacy (records before Dec 13): the photo reuse and freshness checks, now
+   * removed. Old records may carry them; screens show them only when they failed.
+   */
+  reused?: boolean;
+  fresh?: boolean;
 };
 export type PrecheckDetail = { en: string } & Partial<Record<string, string>>;
 
@@ -153,7 +161,7 @@ export type Attempt = {
 
 export type IssueEvent = {
   at: string; // ISO
-  actor: Party | "system";
+  actor: Party | "system" | LegacyActor;
   kind: string; // e.g. "created", "notice.sent", "claimed", "attempt.after_photo", "string.step"
   text: string; // plain English line for the timeline (fallback when a client cannot localize)
   /** Polish (tenant group): values clients need to localize `kind` (attempt n, pass, failed checks, item, step). */
@@ -185,8 +193,7 @@ export type RepairIssue = {
   detected: DetectedIssue[];
   beforePhotoUrl: string;
   noticeSentAt?: string;
-  landlordToken: string; // server only: never sent to clients
-  proToken: string; // server only: never sent to clients
+  landlordToken: string; // server only: never sent to clients. (Old records may also hold a dead proToken; toPublic strips it.)
   claimedAt?: string;
   attempts: Attempt[];
   events: IssueEvent[];
@@ -199,7 +206,7 @@ export type RepairIssue = {
    * times into the past (seeded demo story). Screens show the "Demo data" badge.
    */
   demo?: boolean;
-  /** Bilt P4 (pay on proof, prototype): the landlord's payment to the pro, held at booking. Never gates the status. */
+  /** Bilt P4 (pay on proof, prototype): the landlord's payment to their pro, held at booking. Never gates the status. */
   payOnProof?: PayOnProof;
   /**
    * Bilt P6: an AI agent filed this record through MCP, which never hands out the
@@ -213,7 +220,7 @@ export type RepairIssue = {
  * What every client sees: the issue without the secret tokens, plus the repair
  * clock (T10) computed by the server when the issue was sent.
  */
-export type PublicIssue = Omit<RepairIssue, "landlordToken" | "proToken"> & { clock?: ClockState };
+export type PublicIssue = Omit<RepairIssue, "landlordToken"> & { clock?: ClockState };
 
 // GET /api/issues/:id?t=<token>  (no token = tenant view)
 export type IssueResponse = { issue: PublicIssue; role: Role };
@@ -232,7 +239,6 @@ export type CreateIssueResponse = {
   issue: PublicIssue;
   tenantUrl: string;
   landlordUrl: string;
-  proUrl: string;
 };
 
 // POST /api/photos  (multipart/form-data: image: File) -> stored photo
@@ -246,7 +252,7 @@ export type IssueSocketMessage = { type: "issue.updated"; issue: PublicIssue };
 export type AbatementEstimate = { lowUsd: number; highUsd: number; days: number; lowPct: number; highPct: number; basis: string; sources: string[]; label: string };
 
 // T10 (repair clock, F2). Computed on the server, never stored. Strings are plain
-// English (landlord view, pro page, proof export); the tenant screen localizes
+// English (landlord view, proof export); the tenant screen localizes
 // from hpdClass and status. Deadlines are always "Our target: ...", never the law.
 export type ClockState = {
   sinceNoticeHours: number; // 0 until the letter is sent
@@ -258,9 +264,9 @@ export type ClockState = {
 };
 
 // T13 (landlord view). Landlord-token routes in netlify/server/routes/landlord.ts.
-// GET /api/issues/:id/pro-link?t=<landlordToken> -> the job link the landlord forwards to their pro.
-export type ProLinkResponse = { proUrl: string };
-// POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs an event; never changes status.
+// The landlord sends the after-photo: POST /api/issues/:id/after-photo?t=<landlordToken> (multipart image).
+// POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs that the landlord booked a pro
+// (Bilt prototype); the pro gets no link or account. Never changes status.
 export type BookProRequest = { pro?: { name: string; license?: string }; payOnProof?: { amountUsd: number } };
 export const BOOK_PRO_EVENT = "pro.booked";
 
@@ -288,7 +294,7 @@ export const STOPGAP_PAID_EVENT = "stopgap.paid";
 /** Mock-mode checkout session ids start with this, so screens can label them honestly. */
 export const MOCK_STOPGAP_SESSION_PREFIX = "mock_";
 
-// T17 (proof package, F3 export). GET /api/issues/:id/proof[?t=<landlord or pro token>]
+// T17 (proof package, F3 export). GET /api/issues/:id/proof[?t=<landlord token>]
 // One record, free, readable by anyone holding a valid link for the issue. Never
 // carries link tokens. Every time is New York time, already formatted with "ET",
 // so the screen, print and any later bulk export (Whop, T16) show the same text.
@@ -300,7 +306,7 @@ export type ProofAttempt = {
   n: number;
   startedAt: ProofTime;
   afterPhotoUrl?: string;
-  photoBy?: string; // "Landlord" or "Pro"
+  photoBy?: string; // "Landlord" (old records: "Landlord's pro")
   photoAt?: ProofTime; // when the after-photo shown was added
   precheck?: { pass: boolean; estimated: boolean; checks: { label: string; ok: boolean }[]; reasons: string[] };
   rejected: { at: ProofTime; text: string }[]; // earlier after-photos in this attempt that did not pass
@@ -336,19 +342,19 @@ export type ProofPackage = {
 };
 
 // Bilt P4 (pay on proof, prototype of Bilt Checkout's planned authorize-and-capture).
-// The landlord's payment to the pro is held at booking and released when the resident
+// The landlord's payment to their pro is held at booking and released when the resident
 // confirms or 72 hours pass undisputed. A dispute keeps it held for the next attempt;
 // cancelling the booking voids it. Repair status never depends on payment (decision 8).
 // No money moves. Landlord-token routes in netlify/server/routes/landlord.ts.
 export type PayOnProofState = "held" | "released" | "voided";
 export type PayOnProof = {
-  /** The pro's quote. Stripped from the resident's view (the price is between landlord and pro). */
+  /** The pro's quote. Stripped from the resident's view (the price is between the landlord and their pro). */
   amountUsd?: number;
   state: PayOnProofState;
   heldAt: string;
   releasedAt?: string;
   voidedAt?: string;
-  pro?: string;
+  pro?: string; // the booked pro's name, text only (no pro account)
 };
 /** Largest quote the prototype accepts. */
 export const PAY_ON_PROOF_MAX_USD = 25_000;

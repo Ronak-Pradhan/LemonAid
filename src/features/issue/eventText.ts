@@ -14,6 +14,7 @@ import { evText } from "./eventStrings.ts";
 type Tr = (key: string) => string;
 type Params = NonNullable<IssueEvent["params"]>;
 
+/** notReused and fresh only appear on old records (those checks were removed on Dec 13). */
 const FAILED_CHECKS = new Set(["sameSpot", "problemGone", "notReused", "fresh"]);
 const ITEMS = new Set(["space_heater", "leak_tray"]);
 /** Old records only carry the English label inside the text. */
@@ -55,6 +56,7 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
       if (n === null) return null;
       const pass = typeof p.pass === "boolean" ? p.pass : !/did not pass|rejected/i.test(e.text);
       const est = p.estimated === true || /estimated/i.test(e.text) ? tx("ev.estimated") : "";
+      // "pro" = an old record's after-photo from the landlord's pro.
       const who = tx(`ev.who.${["tenant", "landlord", "pro"].includes(e.actor) ? e.actor : "system"}`);
       if (pass) return tx("ev.photo.pass", { who, n, est });
       const why = typeof p.failed === "string" ? p.failed.split(",").filter((c) => FAILED_CHECKS.has(c)).map((c) => tx(`ev.failed.${c}`)) : [];
@@ -92,21 +94,19 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
     }
     // Bilt P4 (pay on proof) and P6 (agent-filed records).
     case "pay.held":
-      return "El dueño retiene con Bilt el pago al técnico hasta que el residente confirme el arreglo (prototipo, no se mueve dinero).";
+      return tx("ev.payHeld");
     case "pay.kept": {
       const n = num(p, "n", e.text);
-      return n === null ? null : `El residente dice que sigue mal, así que Bilt mantiene el pago retenido para el intento ${n}.`;
+      return n === null ? null : tx("ev.payKept", { n });
     }
     case "pay.released":
-      return p.how === "not_disputed"
-        ? "Pasaron 72 horas sin disputa. Bilt liberó el pago retenido al técnico (prototipo, no se movió dinero)."
-        : "El residente confirmó el arreglo. Bilt liberó el pago retenido al técnico (prototipo, no se movió dinero).";
+      return tx(p.how === "not_disputed" ? "ev.payReleased.notDisputed" : "ev.payReleased");
     case "pay.voided":
-      return "Bilt anuló el pago retenido. No se movió dinero.";
+      return tx("ev.payVoided");
     case "pro.booking_cancelled":
-      return "El dueño canceló la reserva del técnico.";
+      return tx("ev.bookingCancelled");
     case "before_photo.added":
-      return "El residente agregó una foto del problema.";
+      return tx("ev.beforePhoto");
     case "stopgap.sent":
     case "stopgap.paid": {
       const key = typeof p.item === "string" ? p.item : Object.entries(ITEM_BY_LABEL).find(([label]) => e.text.includes(label))?.[1];
@@ -129,8 +129,12 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
   }
 }
 
-/** The timeline line for `e` in `lang`. English is the server text; other languages are rebuilt from kind + params. */
+/**
+ * The timeline line for `e` in `lang`. English is the server text; other languages
+ * are rebuilt from kind + params. An old record's line by the landlord's pro is
+ * rebuilt in English too, so it says whose pro it was.
+ */
 export function eventText(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): string {
-  if (lang === "en") return e.text;
+  if (lang === "en" && e.actor !== "pro") return e.text;
   return localized(e, issue, lang, t) ?? e.text;
 }

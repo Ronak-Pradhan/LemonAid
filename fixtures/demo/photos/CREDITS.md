@@ -1,12 +1,14 @@
 # Demo photo credits
 
-All three photos come from Wikimedia Commons, by Tomwsulcer, released under CC0 (public domain dedication, no attribution required; credited anyway). Re-saved as smaller JPEGs with all EXIF and camera data removed. No people, no addresses.
+The three plumbing photos come from Wikimedia Commons, by Tomwsulcer, released under CC0 (public domain dedication, no attribution required; credited anyway). Re-saved as smaller JPEGs with all EXIF and camera data removed. No people, no addresses.
 
 | File | Source | Change |
 |---|---|---|
 | `before-leak-under-sink.jpg` | [Kitchen renovation leaky valve beneath kitchen sink](https://commons.wikimedia.org/wiki/File:Kitchen_renovation_leaky_valve_beneath_kitchen_sink.JPG) | Re-saved, EXIF removed |
 | `after-attempt1-new-valve.jpg` | [Kitchen renovation replacing valve beneath sink with two compression fitting pipes detached](https://commons.wikimedia.org/wiki/File:Kitchen_renovation_replacing_valve_beneath_sink_with_two_compression_fitting_pipes_detached.JPG) | 4:3 crop around the new valve (692x519), thread tape tinted gray, re-saved |
 | `after-attempt2-valve-closeup.jpg` | Same source as attempt 1 | Tighter 4:3 crop on the new valve and its handle (613x460), thread tape tinted gray, re-saved |
+
+The two heat photos (`heat-before-65f.jpg`, 65F on the thermostat; `heat-after-69f.jpg`, 69F) were taken by the team on a real apartment thermostat for `scripts/seed-demo.mjs --story heat`. Re-saved as JPEGs at most 1200 px on the long side, EXIF removed. No people, no addresses.
 
 Why the edits: the after photos are 4:3 because every screen shows photos at 4:3, so viewers see what the model saw. The new valve's thread tape is green in the source, and the model sometimes read it as the green corrosion from the before photo (2 of 10 runs before the tint), so it is tinted gray like ordinary white tape. Nothing else in the photos is changed.
 
@@ -18,7 +20,7 @@ Why the edits: the after photos are 4:3 because every screen shows photos at 4:3
 |---|---|---|
 | `after-attempt1-new-valve.jpg` (should pass) | 10 pass, 0 fail, 0 error; median 3.9 s | 0 pass, 10 fail, 0 error; median 2.1 s |
 | `after-attempt2-valve-closeup.jpg` (should pass) | 10 pass, 0 fail, 0 error; median 4.3 s | 0 pass, 10 fail, 0 error; median 2.1 s |
-| `before-leak-under-sink.jpg` re-sent (should fail) | 0 pass, 10 fail, 0 error; median 1.8 s | 0 pass, 10 fail, 0 error; median 1.7 s |
+| `before-leak-under-sink.jpg` re-sent (should fail; the seed's rejected photo) | 0 pass, 10 fail, 0 error; median 1.8 s | 0 pass, 10 fail, 0 error; median 1.7 s |
 | A different sink (Commons, not in the repo; should fail) | 0 pass, 10 fail, 0 error; median 2.4 s | 0 pass, 10 fail, 0 error; median 2.1 s |
 
 `claude-haiku-5-5` is the default: every verdict right, about 4 s on a repair photo. `claude-sonnet-5-5` (and `claude-opus-5-5`, 0 of 4 on attempt 2 in a short probe) reads the new valve as a different fixture (a single-outlet valve with one copper line, where the before photo shows a corroded dual-outlet valve) and says it is not the same spot, although the prompt allows a part replaced in the same place.
@@ -33,7 +35,7 @@ How the request was tuned, all with `claude-haiku-5-5` on the two repair photos 
 |---|---|---|---|
 | `after-attempt1-new-valve.jpg` | 9 | 0 | 1 |
 | `after-attempt2-valve-closeup.jpg` | 8 | 0 | 2 |
-| `before-leak-under-sink.jpg` re-sent (the seeded "reused photo") | 0 | 9 | 1 |
+| `before-leak-under-sink.jpg` re-sent (the seed's rejected photo) | 0 | 9 | 1 |
 | A different sink (Commons, not in the repo) | 0 | 9 | 1 |
 
-An earlier 10-run round on the same photos, with the prompt worded "is the reported problem still visible", gave 10/10 and 10/10 passes and 9/9 fails for the re-sent before photo. The seeded "reused photo" also fails the exact checks every time (same bytes as a stored photo, captured two days earlier), whatever the model says.
+An earlier 10-run round on the same photos, with the prompt worded "is the reported problem still visible", gave 10/10 and 10/10 passes and 9/9 fails for the re-sent before photo. Since Dec 13 the pre-check has no freshness or reuse checks: the seed's rejected photo (the before photo sent as "after") fails on the model's verdict alone, because the problem is still visible.

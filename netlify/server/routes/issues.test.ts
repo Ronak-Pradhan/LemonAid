@@ -18,11 +18,9 @@ async function start() {
     getStore: async () => store,
     hub: { publish },
     coldNightSince: async () => false,
-    precheck: async (_b, _a, _c, meta) => ({
+    precheck: async () => ({
       sameSpot: true,
       problemGone: true,
-      reused: false,
-      fresh: Boolean(meta.capturedAt),
       pass: true,
       reasons: ["ok"],
     }),
@@ -37,7 +35,7 @@ async function start() {
 }
 
 describe("issues routes", () => {
-  it("keeps the resident's 311 practice run off the landlord and pro links", async () => {
+  it("keeps the resident's 311 practice run off the landlord link", async () => {
     const { base, store } = await start();
     const created = await fetch(`${base}/issues`, {
       method: "POST",
@@ -51,7 +49,7 @@ describe("issues routes", () => {
 
     const view = async (q: string) => ((await (await fetch(`${base}/issues/${c.issue.id}${q}`)).json()) as IssueResponse).issue;
     expect((await view("")).events.some((e) => e.kind === "string.step")).toBe(true);
-    for (const link of [c.landlordUrl, c.proUrl]) {
+    for (const link of [c.landlordUrl]) {
       const issue = await view(`?t=${link.split("?t=")[1]}`);
       expect(issue.events.some((e) => e.kind.startsWith("string."))).toBe(false);
       expect(issue.escalation).toBeUndefined();
@@ -79,15 +77,16 @@ describe("issues routes", () => {
 
     const form = new FormData();
     form.append("image", new Blob([new Uint8Array([0xff, 0xd8, 9])], { type: "image/jpeg" }), "after.jpg");
-    form.append("capturedAt", new Date().toISOString());
-    const proToken = c.proUrl.split("?t=")[1];
-    const res = await fetch(`${base}/issues/${c.issue.id}/after-photo?t=${proToken}`, { method: "POST", body: form });
+    // The resident's link cannot send the after-photo; the landlord's can (no capture time needed).
+    const asTenant = await fetch(`${base}/issues/${c.issue.id}/after-photo`, { method: "POST", body: form });
+    expect(asTenant.status).toBe(403);
+    expect(((await asTenant.json()) as { error: string }).error).toMatch(/landlord/);
+    const res = await fetch(`${base}/issues/${c.issue.id}/after-photo?t=${landlord}`, { method: "POST", body: form });
     const text = await res.text();
     expect(res.status).toBe(200);
     expect(text).not.toContain(saved.landlordToken);
-    expect(text).not.toContain(saved.proToken);
     const body = JSON.parse(text) as IssueResponse;
-    expect(body.role).toBe("pro");
+    expect(body.role).toBe("landlord");
     expect(body.issue.status).toBe("fixed_pending");
     expect(body.issue.attempts[0].afterPhotoUrl).toMatch(/^\/api\/photos\//);
 
@@ -95,13 +94,16 @@ describe("issues routes", () => {
     expect(wrong.status).toBe(403);
   });
 
-  it("after-photo without a photo or capture time is a 400", async () => {
+  it("after-photo without a photo is a 400; without a capture time it is judged like any photo", async () => {
     const { base } = await start();
     const noPhoto = await fetch(`${base}/issues/x/after-photo?t=y`, { method: "POST", body: new FormData() });
     expect(noPhoto.status).toBe(400);
+    const notImage = new FormData();
+    notImage.append("image", new Blob(["hello"], { type: "text/plain" }), "a.txt");
+    expect((await fetch(`${base}/issues/x/after-photo?t=y`, { method: "POST", body: notImage })).status).toBe(400);
     const form = new FormData();
     form.append("image", new Blob([new Uint8Array([1])], { type: "image/jpeg" }), "a.jpg");
     const noTime = await fetch(`${base}/issues/x/after-photo?t=y`, { method: "POST", body: form });
-    expect(noTime.status).toBe(400);
+    expect(noTime.status).toBe(404); // reaches the record lookup: no capture time required any more
   });
 });

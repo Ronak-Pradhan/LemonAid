@@ -20,8 +20,6 @@ export type ColdNightSince = (since: string) => Promise<boolean>;
 export const DISPUTE_WINDOW_HOURS = 72;
 const DISPUTE_WINDOW_MS = DISPUTE_WINDOW_HOURS * 3600 * 1000;
 
-const PARTY_NAME: Record<Role, string> = { tenant: "Resident", landlord: "Landlord", pro: "Pro" };
-
 /**
  * Brings a stored issue up to date for `now`. A fix pending for 72 hours with no
  * dispute closes as "not disputed" (never "confirmed"). Heat and hot water also
@@ -50,7 +48,7 @@ export async function resolveStatus(
 
 /** Throws unless `role` may upload an after-photo right now. Run before the pre-check. */
 export function assertCanUploadAfterPhoto(issue: RepairIssue, role: Role): void {
-  requireRole(role, ["landlord", "pro"], "Only the landlord or the pro can add the after-photo.");
+  requireRole(role, ["landlord"], "Only the landlord's link can send the after-photo.");
   if (CLOSED_STATUSES.includes(issue.status)) throw new ActionError(409, "This repair is already closed.");
   const attempt = currentAttempt(issue);
   if (!attempt) throw new ActionError(409, "The landlord needs to claim this repair before adding an after-photo.");
@@ -65,9 +63,9 @@ export function assertCanUploadAfterPhoto(issue: RepairIssue, role: Role): void 
 }
 
 /**
- * Records an after-photo and its pre-check on the current attempt. A pass marks
- * the attempt fixed and starts the resident's 72 hours; a fail keeps the status
- * and keeps the reasons so the pro can retake the photo.
+ * Records the landlord's after-photo and its pre-check on the current attempt. A
+ * pass marks the attempt fixed and starts the resident's 72 hours; a fail keeps
+ * the status and keeps the reasons so the landlord can retake the photo.
  */
 export function recordAfterPhoto(
   issue: RepairIssue,
@@ -77,7 +75,6 @@ export function recordAfterPhoto(
 ): RepairIssue {
   assertCanUploadAfterPhoto(issue, role);
   const n = currentAttempt(issue)!.n;
-  const who = PARTY_NAME[role];
   const p = input.precheck;
   const isEstimated = p.reasons.includes(AI_UNAVAILABLE);
   const estimated = isEstimated ? " (estimated: the AI check was unavailable)" : "";
@@ -91,7 +88,7 @@ export function recordAfterPhoto(
       {
         actor: role,
         kind: "attempt.after_photo",
-        text: `${who} added an after-photo for attempt ${n}. It passed the photo check${estimated}. Fixed, pending the resident: they have 72 hours to say it is still broken.`,
+        text: `Landlord sent the after-photo for attempt ${n}. It passed the photo check${estimated}. Fixed, pending the resident: they have 72 hours to say it is still broken.`,
         params: { n, pass: true, estimated: isEstimated },
       },
       now,
@@ -109,7 +106,7 @@ export function recordAfterPhoto(
     {
       actor: role,
       kind: "attempt.after_photo",
-      text: `${who} added an after-photo for attempt ${n}. It did not pass the photo check${estimated}: ${why.join("; ") || "see the reasons"}.`,
+      text: `Landlord sent the after-photo for attempt ${n}. It did not pass the photo check${estimated}: ${why.join("; ") || "see the reasons"}.`,
       params: { n, pass: false, estimated: isEstimated, failed: failed.map(([, check]) => check).join(",") },
     },
     now,

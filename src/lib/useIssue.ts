@@ -5,7 +5,7 @@ import { createIssueConnection } from "./issueConnection.ts";
 
 /**
  * Live view of one repair issue. The token decides the role (none = tenant,
- * landlord link token, pro link token). Every screen on the same issue updates
+ * landlord link token). Every screen on the same issue updates
  * together; a dropped socket refetches on reconnect.
  */
 export function useIssue(id: string, token?: string) {
@@ -28,7 +28,7 @@ export function useIssue(id: string, token?: string) {
   useEffect(() => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const conn = createIssueConnection({
-      // The link token tells the server which role's view to push (landlord and pro never get the 311 prep).
+      // The link token tells the server which role's view to push (the landlord never gets the 311 prep).
       url: `${proto}://${location.host}/ws?issue=${encodeURIComponent(id)}${token ? `&t=${encodeURIComponent(token)}` : ""}`,
       onOpen: () => void refetch(),
       onIssue: setIssue,

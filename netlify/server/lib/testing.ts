@@ -14,7 +14,6 @@ export function sampleIssue(overrides: Partial<RepairIssue> = {}): RepairIssue {
     detected: [],
     beforePhotoUrl: "/api/photos/before",
     landlordToken: `land-${id}`,
-    proToken: `pro-${id}`,
     attempts: [],
     events: [],
     stopgaps: [],

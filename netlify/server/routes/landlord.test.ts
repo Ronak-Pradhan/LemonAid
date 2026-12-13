@@ -6,7 +6,7 @@ import { createLandlordRouter } from "./landlord.ts";
 import { createIssueService } from "../lib/issuesService.ts";
 import { createStore, memoryBackend } from "../lib/store.ts";
 import { sampleIssue } from "../lib/testing.ts";
-import type { IssueResponse, ProLinkResponse } from "../../../shared/contract.ts";
+import type { IssueResponse } from "../../../shared/contract.ts";
 
 let server: Server | undefined;
 afterEach(() => new Promise<void>((done) => (server ? server.close(() => done()) : done())));
@@ -47,7 +47,6 @@ describe("POST /api/issues/:id/book-pro", () => {
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).not.toContain(issue.landlordToken);
-    expect(text).not.toContain(issue.proToken);
     const body = JSON.parse(text) as IssueResponse;
     expect(body.role).toBe("landlord");
     expect(body.issue.status).toBe("claimed");
@@ -61,9 +60,9 @@ describe("POST /api/issues/:id/book-pro", () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses the resident, the pro and a wrong token with 403 and changes nothing", async () => {
+  it("refuses the resident and a wrong token with 403 and changes nothing", async () => {
     const { base, store, issue, publish } = await start();
-    for (const q of ["", `?t=${issue.proToken}`, "?t=nope"]) {
+    for (const q of ["", "?t=nope"]) {
       const res = await book(`${base}/book-pro${q}`);
       expect(res.status).toBe(403);
       expect(((await res.json()) as { error: string }).error).toBeTruthy();
@@ -97,22 +96,10 @@ describe("POST /api/issues/:id/book-pro", () => {
   });
 });
 
-describe("GET /api/issues/:id/pro-link", () => {
-  it("gives the landlord the pro job link and nobody else", async () => {
+describe("the removed pro link", () => {
+  it("GET /api/issues/:id/pro-link no longer exists", async () => {
     const { base, issue } = await start();
-    const ok = await fetch(`${base}/pro-link?t=${issue.landlordToken}`);
-    expect(ok.status).toBe(200);
-    expect(((await ok.json()) as ProLinkResponse).proUrl).toBe(`/p/${issue.id}?t=${issue.proToken}`);
-    for (const q of ["", `?t=${issue.proToken}`, "?t=nope"]) {
-      const res = await fetch(`${base}/pro-link${q}`);
-      expect(res.status).toBe(403);
-      expect(await res.text()).not.toContain(issue.proToken);
-    }
-  });
-
-  it("unknown issue is a 404", async () => {
-    const { base } = await start();
-    const res = await fetch(`${base.replace(/issues\/[^/]+$/, "issues/missing")}/pro-link?t=x`);
+    const res = await fetch(`${base}/pro-link?t=${issue.landlordToken}`);
     expect(res.status).toBe(404);
   });
 });

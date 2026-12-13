@@ -18,7 +18,7 @@ function twoAttempts(overrides: Partial<RepairIssue> = {}): RepairIssue {
         n: 1,
         startedAt: "2026-12-12T16:00:00.000Z",
         afterPhotoUrl: "/api/photos/a1",
-        precheck: { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: ["Same pipe and cabinet.", "No water visible."] },
+        precheck: { sameSpot: true, problemGone: true, pass: true, reasons: ["Same pipe and cabinet.", "No water visible."] },
         fixedAt: "2026-12-12T17:00:00.000Z",
         outcome: "still_leaking",
       },
@@ -26,7 +26,7 @@ function twoAttempts(overrides: Partial<RepairIssue> = {}): RepairIssue {
         n: 2,
         startedAt: "2026-12-12T20:00:00.000Z",
         afterPhotoUrl: "/api/photos/a2",
-        precheck: { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: ["Same pipe.", "Dry now."] },
+        precheck: { sameSpot: true, problemGone: true, pass: true, reasons: ["Same pipe.", "Dry now."] },
         fixedAt: "2026-12-13T14:00:00.000Z",
         outcome: "confirmed",
       },
@@ -37,6 +37,7 @@ function twoAttempts(overrides: Partial<RepairIssue> = {}): RepairIssue {
       ev("2026-12-12T16:00:00.000Z", "landlord", "claimed", "Landlord claimed the repair. Attempt 1 started."),
       ev("2026-12-12T16:10:00.000Z", "landlord", "stopgap.sent", "Landlord sent a leak tray through Bilt Checkout. Waiting for the payment to clear."),
       ev("2026-12-12T16:12:00.000Z", "system", "stopgap.paid", "Payment confirmed by Bilt Checkout for a leak tray."),
+      // Attempt 1 is an old record (before Dec 13): its photos came from the landlord's pro.
       ev("2026-12-12T16:40:00.000Z", "pro", "attempt.after_photo", "Pro added an after-photo for attempt 1. The AI pre-check did not pass: it does not show the same spot as the before photo."),
       ev("2026-12-12T17:00:00.000Z", "pro", "attempt.after_photo", "Pro added an after-photo for attempt 1. The AI pre-check passed."),
       ev("2026-12-12T20:00:00.000Z", "tenant", "attempt.still_leaking", "Resident says the problem is still there after attempt 1. Attempt 2 started."),
@@ -114,7 +115,7 @@ describe("proof package", () => {
     expect(proof.attempts).toHaveLength(2);
     const [a1, a2] = proof.attempts;
     expect(a1.afterPhotoUrl).toBe("/api/photos/a1");
-    expect(a1.photoBy).toBe("Pro");
+    expect(a1.photoBy).toBe("Landlord's pro");
     expect(a1.rejected).toHaveLength(1);
     expect(a1.rejected[0].text).toContain("did not pass");
     expect(a1.outcome!.label).toBe("Disputed by the resident");
@@ -150,7 +151,7 @@ describe("proof package", () => {
             n: 1,
             startedAt: "2026-12-12T16:00:00.000Z",
             afterPhotoUrl: "/api/photos/a1",
-            precheck: { sameSpot: false, problemGone: true, reused: false, fresh: true, pass: false, reasons: ["Different room.", "AI check unavailable, estimated"] },
+            precheck: { sameSpot: false, problemGone: true, pass: false, reasons: ["Different room.", "AI check unavailable, estimated"] },
           },
         ],
       },
@@ -162,6 +163,7 @@ describe("proof package", () => {
     expect(p.checks[0]).toEqual({ label: "Same spot as the before photo", ok: false });
     expect(proof.result.tone).not.toBe("ok");
   });
+
   it("leaves the 311 practice run out: no steps, one line only if the resident escalated", () => {
     const steps = [
       ev("2026-12-13T15:00:00.000Z", "system", "string.started", "Started the live practice session."),

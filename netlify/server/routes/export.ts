@@ -1,6 +1,6 @@
 // Proof export (T17, F3). One record's proof package is free and readable by
-// anyone holding a valid link for the issue: the resident (no token), the
-// landlord or the pro (?t=). A wrong token is refused. The package never carries
+// anyone holding a valid link for the issue: the resident (no token) or the
+// landlord (?t=). A wrong token is refused. The package never carries
 // tokens. Bulk export for landlords (gated by Whop, T16) reuses buildProofPackage.
 import { Router, type Request, type RequestHandler } from "express";
 import type { ProofPackage } from "../../../shared/contract.ts";

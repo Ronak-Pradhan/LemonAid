@@ -130,7 +130,7 @@ function nextAction(issue: RepairIssue): string {
       if (attempt?.precheck && !attempt.precheck.pass) {
         return `Retake the after-photo for attempt ${attempt.n}: it did not pass the photo check.`;
       }
-      return `The landlord or pro fixes it and takes a live after-photo for attempt ${attempt?.n ?? 1}.`;
+      return `The landlord gets it fixed and sends the after-photo for attempt ${attempt?.n ?? 1}.`;
     case "fixed_pending": {
       const until = attempt?.fixedAt ? ` (until ${when(Date.parse(attempt.fixedAt) + DISPUTE_HOURS * HOUR_MS)})` : "";
       const heat = issue.category === "heat_hot_water" ? " For heat, it closes only after a night at or below 55F outside." : "";

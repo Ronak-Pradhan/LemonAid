@@ -5,6 +5,7 @@
 import type {
   Attempt,
   IssueEvent,
+  LegacyActor,
   ProofAttempt,
   ProofOutcome,
   ProofPackage,
@@ -20,7 +21,7 @@ import { clockState, duration } from "./clock.ts";
 import { isPracticeRun } from "./roleView.ts";
 
 /** Anything the package is built from. Tokens are not part of it, so they cannot leak into it. */
-export type ProofSource = Omit<RepairIssue, "landlordToken" | "proToken">;
+export type ProofSource = Omit<RepairIssue, "landlordToken">;
 
 export const CONFIRMED_LABEL = "Confirmed by the resident";
 export const NOT_DISPUTED_LABEL = "Not disputed within 72 hours";
@@ -46,7 +47,8 @@ export function formatEt(iso: string): string {
 
 const time = (iso: string): ProofTime => ({ iso, et: formatEt(iso) });
 
-const ACTOR: Record<Role | "system", string> = { tenant: "Resident", landlord: "Landlord", pro: "Pro", system: "LemonAid" };
+/** Old records (before Dec 13) may carry events by the landlord's pro. */
+const ACTOR: Record<Role | "system" | LegacyActor, string> = { tenant: "Resident", landlord: "Landlord", pro: "Landlord's pro", system: "LemonAid" };
 
 const STOPGAP_ITEM: Record<Stopgap["item"], string> = { space_heater: "Space heater", leak_tray: "Leak tray" };
 
@@ -157,14 +159,14 @@ function actorOf(e: IssueEvent): string {
   return e.params?.via === VIA_MCP ? `${who}, through an AI agent (MCP)` : who;
 }
 
-/** P4: one line about the held payment. No amount: the price is between the landlord and the pro. */
+/** P4: one line about the held payment. No amount: the price is between the landlord and their pro. */
 export function payOnProofLine(issue: Pick<ProofSource, "payOnProof">): string | undefined {
   const p = issue.payOnProof;
   if (!p) return undefined;
   const lead = "Pay on proof (Prototype of a Bilt capability, no money moved):";
-  if (p.state === "released" && p.releasedAt) return `${lead} the landlord's payment to the pro was held from ${formatEt(p.heldAt)} and released on ${formatEt(p.releasedAt)}, after the repair closed.`;
+  if (p.state === "released" && p.releasedAt) return `${lead} the landlord's payment to their pro was held from ${formatEt(p.heldAt)} and released on ${formatEt(p.releasedAt)}, after the repair closed.`;
   if (p.state === "voided") return `${lead} held from ${formatEt(p.heldAt)}, voided when the landlord cancelled the booking${p.voidedAt ? ` on ${formatEt(p.voidedAt)}` : ""}.`;
-  return `${lead} the landlord's payment to the pro has been held since ${formatEt(p.heldAt)}, until the resident confirms the fix or 72 hours pass without a dispute.`;
+  return `${lead} the landlord's payment to their pro has been held since ${formatEt(p.heldAt)}, until the resident confirms the fix or 72 hours pass without a dispute.`;
 }
 
 /** The only trace of the resident's 311 practice run in a document either side can forward. */
@@ -213,7 +215,7 @@ function resultOf(issue: ProofSource, attempts: ProofAttempt[]): ProofOutcome {
 
 export function buildProofPackage(issue: ProofSource, now: Date): ProofPackage {
   // clockState reads no tokens; empty ones keep its RepairIssue signature.
-  const clock = clockState({ ...issue, landlordToken: "", proToken: "" }, now);
+  const clock = clockState({ ...issue, landlordToken: "" }, now);
   const english = issue.lang.startsWith("en");
   const attempts = issue.attempts.map((a, i) => attemptOf(issue, a, issue.attempts[i + 1]));
   const lastFix = issue.attempts.at(-1)?.fixedAt;

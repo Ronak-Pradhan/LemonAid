@@ -27,7 +27,7 @@ function seeded(): RepairIssue {
       { at: ago(0.1), actor: "tenant", kind: "created", text: "Created." },
       { at: ago(0.09), actor: "tenant", kind: "notice.sent", text: "Letter sent." },
       { at: ago(0.05), actor: "landlord", kind: "claimed", text: "Claimed." },
-      { at: ago(0.02), actor: "pro", kind: "attempt.after_photo", text: "Passed." },
+      { at: ago(0.02), actor: "landlord", kind: "attempt.after_photo", text: "Passed." },
     ],
   });
 }

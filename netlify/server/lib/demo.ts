@@ -16,8 +16,7 @@ const shiftOpt = (iso: string | undefined, ms: number) => (iso === undefined ? u
  * claimedAt, each event, each attempt's startedAt and fixedAt, and the
  * pay-on-proof hold times (P4). Order is
  * kept because every time moves by the same amount. Photos keep no capture
- * time on the record (the after-photo's capturedAt is only used by the
- * pre-check), so there is nothing else to move. Marks the record demo: true.
+ * time on the record, so there is nothing else to move. Marks the record demo: true.
  */
 export function backdateIssue(issue: RepairIssue, hours: number): RepairIssue {
   const ms = Math.round(hours * 3600 * 1000);

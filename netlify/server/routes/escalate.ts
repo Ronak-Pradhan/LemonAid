@@ -43,7 +43,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
   const starting = new Map<string, Promise<Session>>();
   const active = new Map<string, Session>();
 
-  // T2 identifies landlord and pro links by the presence of a token.
+  // T2 identifies the landlord link by the presence of a token.
   router.use(endpoint, (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if ("t" in req.query || req.body?.token || req.body?.t) {

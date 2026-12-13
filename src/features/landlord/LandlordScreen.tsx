@@ -1,23 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import { useParams, useSearchParams } from "react-router";
-import {
-  Bot,
-  Building,
-  Camera,
-  CalendarClock,
-  Check,
-  CircleCheck,
-  CircleX,
-  Copy,
-  Handshake,
-  HardHat,
-  Link2Off,
-  Radio,
-  Share2,
-  Siren,
-  User,
-} from "lucide-react";
-import type { AbatementEstimate, Attempt, HpdClass, IssueResponse, Party, ProLinkResponse, PublicIssue } from "@shared/contract";
+import { Bot, Building, Camera, CalendarClock, CircleCheck, CircleX, Handshake, HardHat, Link2Off, Radio, Siren, User } from "lucide-react";
+import type { AbatementEstimate, Attempt, HpdClass, IssueResponse, LegacyActor, Party, PublicIssue } from "@shared/contract";
 import { Badge, Button, CATEGORY_ICON, Card, Figure, SEVERITY_CLASS, Skeleton, SkeletonLines, StatusPill, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { resizeImage } from "../../lib/resizeImage.ts";
@@ -32,7 +16,7 @@ import { PhotoPair } from "../issue/Proof.tsx";
 import { useCountUp } from "../issue/useCountUp.ts";
 import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
 import { ProofLink } from "../issue/ProofLink.tsx";
-import { BookPro } from "./BookPro.tsx";
+import { BookPro, bookedThisAttempt } from "./BookPro.tsx";
 import { PayHold } from "./PayOnProof.tsx";
 import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
@@ -46,7 +30,17 @@ type Act = (action: string, body?: unknown) => Promise<unknown>;
 
 const isClosed = (issue: PublicIssue) => issue.status === "confirmed" || issue.status === "not_disputed";
 
-/** /l/:id?t=<landlordToken>: the landlord claims and fixes the repair. No account. */
+/** The current attempt is open for the landlord's after-photo (claimed, not fixed yet, not closed). */
+function canUploadNow(issue: PublicIssue): boolean {
+  const current = issue.attempts.at(-1);
+  return !!current && !current.fixedAt && !current.outcome && !isClosed(issue);
+}
+
+/**
+ * /l/:id?t=<landlordToken>: the landlord claims the repair, gets it fixed (their
+ * own crew, or a licensed pro booked through Bilt, prototype) and sends the
+ * after-photo. No account. The record is only between the resident and the landlord.
+ */
 export function LandlordScreen() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
@@ -99,6 +93,13 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
   const closed = isClosed(issue);
   const working = !!issue.claimedAt && !closed;
   const { stopgap: Stopgap, register: Register } = LANDLORD_PANELS;
+  // Order of the landlord's actions: before the claim, "Claim" leads and booking
+  // sits right under it. Once claimed, booking a licensed pro through Bilt comes
+  // first, then the after-photo. After the fix, the next step leads again.
+  const uploading = working && canUploadNow(issue);
+  const booked = bookedThisAttempt(issue).length > 0;
+  const book = !closed && <BookPro issue={issue} act={act} primary={uploading} />;
+  const next = <NextStep issue={issue} token={token} act={act} refetch={refetch} photoPrimary={booked} />;
 
   return (
     // Bottom padding keeps the last rows clear of the fixed "Powered by Netlify" badge (bottom right).
@@ -126,13 +127,24 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
       <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
         {/* Rail first in the DOM so phones see the clock and the next step first. */}
         <aside className="space-y-4 lg:col-start-2 lg:row-start-1">
+          {uploading ? (
+            <>
+              {book}
+              {next}
+            </>
+          ) : (
+            <>
+              {next}
+              {book}
+            </>
+          )}
           <ClockPanel issue={issue} />
-          <NextStep issue={issue} token={token} act={act} refetch={refetch} />
           <Exposure issue={issue} />
-          {working && <BookPro issue={issue} act={act} />}
-          {!working && issue.payOnProof && (
-            <Card as="section" aria-label={t("pop.title")}>
+          {closed && issue.payOnProof && (
+            <Card as="section" aria-label={t("pop.title")} className="space-y-3">
+              <Badge kind="prototype" />
               <PayHold hold={issue.payOnProof} />
+              <p className="text-sm text-ink-2">{t("ck.noMoney")}</p>
             </Card>
           )}
           {working && Stopgap && <Stopgap issue={issue} token={token} act={act} />}
@@ -210,13 +222,17 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
   );
 }
 
-function NextStep({ issue, token, act, refetch }: ViewProps) {
+function NextStep({ issue, token, act, refetch, photoPrimary }: ViewProps & { photoPrimary: boolean }) {
   const { lang, t } = useLandlordT();
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
+  // The photo being checked, shown in the After tile while the AI compares it.
+  const [preview, setPreview] = useState<string | null>(null);
   const current = issue.attempts.at(-1);
   const previous = issue.attempts.at(-2);
   const rejected = current?.precheck && !current.precheck.pass ? current.precheck : null;
+
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview]);
 
   const claim = async () => {
     setBusy("claim");
@@ -234,30 +250,30 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
     const file = e.target.files?.[0];
     e.target.value = ""; // the same button can take another photo
     if (!file) return;
-    // lastModified is when the camera took it; an old gallery photo fails the freshness check.
-    const capturedAt = new Date(file.lastModified || Date.now()).toISOString();
     setBusy("photo");
     setErr("");
+    setPreview(URL.createObjectURL(file));
     try {
       const photo = await resizeImage(file, 1600);
       const form = new FormData();
       form.append("image", photo, "after.jpg");
-      form.append("capturedAt", capturedAt);
       await api<IssueResponse>(`/api/issues/${encodeURIComponent(issue.id)}/after-photo?t=${encodeURIComponent(token)}`, { method: "POST", body: form });
       await refetch();
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy("");
+      setPreview(null);
     }
   }
 
-  const canUpload = !!current && !current.fixedAt && !current.outcome && !isClosed(issue);
+  const canUpload = canUploadNow(issue);
+  const checking = busy === "photo";
   const fixedBy = issue.status === "fixed_pending" && current?.fixedAt ? new Date(Date.parse(current.fixedAt) + DISPUTE_WINDOW_MS).toISOString() : null;
   const tone = issue.status === "fixed_pending" ? "wait" : isClosed(issue) ? "ok" : "plain";
 
   return (
-    <Card tone={tone} title={t("ll.next")}>
+    <Card tone={tone} title={canUpload ? t("ll.upload.title") : t("ll.next")}>
       {issue.status === "open" && !issue.claimedAt && (
         <div className="space-y-4">
           <p>{t("ll.open.body")}</p>
@@ -269,15 +285,22 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
 
       {canUpload && (
         <div className="space-y-4">
-          {previous?.outcome === "still_leaking" && !current.afterPhotoUrl && (
+          {previous?.outcome === "still_leaking" && !current?.afterPhotoUrl && (
             <p className="rounded-[var(--radius-control)] bg-alert-tint p-3 font-semibold text-alert">
-              {t("ll.retryAttempt", { n: previous.n, m: current.n })}
+              {t("ll.retryAttempt", { n: previous.n, m: current!.n })}
             </p>
           )}
           {issue.status === "escalated" && <p>{t("ll.escalated.body")}</p>}
-          {rejected ? (
-            <div className="rounded-[var(--radius-control)] bg-alert-tint p-3 text-alert" role="status">
-              <p className="flex items-center gap-2 font-semibold">
+          {!rejected && issue.status !== "escalated" && <p>{t("ll.claimed.body")}</p>}
+          {/* Before and after side by side: the after tile is empty, the photo being checked, or the rejected one with its stamp. */}
+          <PhotoPair
+            before={issue.beforePhotoUrl || undefined}
+            after={preview ?? (rejected ? current?.afterPhotoUrl : undefined)}
+            pass={rejected && !preview ? false : undefined}
+          />
+          {rejected && !checking && (
+            <div className="rounded-[var(--radius-control)] bg-alert-tint p-3" role="status">
+              <p className="flex items-center gap-2 font-semibold text-alert">
                 <CircleX aria-hidden className="size-5 shrink-0" /> {t("ll.rejected")}
               </p>
               <ul className="mt-2 space-y-2">
@@ -287,23 +310,25 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
                     <CheckLine key={r.check} row={r} />
                   ))}
               </ul>
-              <p className="mt-2 text-ink">{t("ll.rejected.body")}</p>
+              <p className="mt-2">{t("ll.rejected.body")}</p>
             </div>
-          ) : (
-            issue.status !== "escalated" && <p>{t("ll.claimed.body")}</p>
           )}
-          <PhotoButton busy={busy === "photo"} again={!!rejected} onChange={onPhoto} />
-          <p className="text-sm text-ink-2">{t("ll.upload.hint")}</p>
-          <div className="flex items-center gap-3 text-sm text-ink-2" aria-hidden>
-            <span className="h-px flex-1 bg-rule" />
-            {t("ll.or")}
-            <span className="h-px flex-1 bg-rule" />
-          </div>
-          <ProLink issueId={issue.id} token={token} />
+          <PhotoButton busy={checking} again={!!rejected} primary={photoPrimary || !!rejected} onChange={onPhoto} />
+          <p className="text-sm text-ink-2" aria-live="polite">
+            {checking ? t("ll.uploading.note") : t("ll.upload.hint")}
+          </p>
         </div>
       )}
 
-      {fixedBy && <p>{t("ll.fixed.body", { when: formatWhen(fixedBy, lang) })}</p>}
+      {fixedBy && current && (
+        <div className="space-y-3">
+          <PhotoPair before={issue.beforePhotoUrl || undefined} after={current.afterPhotoUrl} pass />
+          <p className="flex items-start gap-2 font-semibold text-ok">
+            <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" /> {t("ll.upload.passed")}
+          </p>
+          <p>{t("ll.fixed.body", { when: formatWhen(fixedBy, lang) })}</p>
+        </div>
+      )}
       {issue.status === "confirmed" && (
         <>
           <p className="flex items-start gap-2">
@@ -322,75 +347,30 @@ function NextStep({ issue, token, act, refetch }: ViewProps) {
   );
 }
 
-function PhotoButton({ busy, again, onChange }: { busy: boolean; again: boolean; onChange: (e: ChangeEvent<HTMLInputElement>) => void }) {
+/**
+ * The after-photo picker. On phones it offers the camera (or a photo already
+ * taken: the check judges what the photo shows, not when it was taken).
+ */
+function PhotoButton({ busy, again, primary, onChange }: { busy: boolean; again: boolean; primary: boolean; onChange: (e: ChangeEvent<HTMLInputElement>) => void }) {
   const { t } = useLandlordT();
   return (
     <label
       className={cx(
-        "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-button)] bg-ink px-6 text-lg font-semibold text-white",
-        "transition-colors duration-150 hover:bg-[#22325a] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
+        "inline-flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-button)] px-6 text-lg font-semibold",
+        "transition-colors duration-150 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
+        primary ? "bg-ink text-white hover:bg-[#22325a]" : "border-2 border-ink bg-sheet text-ink hover:bg-paper",
         busy && "pointer-events-none opacity-55",
       )}
     >
-      {busy ? <Spinner /> : <Camera aria-hidden className="size-5" />}
+      {busy ? <Spinner light={primary} /> : <Camera aria-hidden className="size-5" />}
       <span>{busy ? t("ll.uploading") : again ? t("ll.uploadAgain") : t("ll.upload")}</span>
-      <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy} onChange={onChange} />
-      <span aria-live="polite" className="sr-only">
-        {busy ? t("ll.uploading") : ""}
-      </span>
+      <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={onChange} />
     </label>
   );
 }
 
-function Spinner() {
-  return <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />;
-}
-
-/** The pro's job link, fetched with the landlord token (never shown to the resident). */
-function ProLink({ issueId, token }: { issueId: string; token: string }) {
-  const { t } = useLandlordT();
-  const [url, setUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    api<ProLinkResponse>(`/api/issues/${encodeURIComponent(issueId)}/pro-link?t=${encodeURIComponent(token)}`).then(
-      (r) => alive && setUrl(new URL(r.proUrl, location.origin).toString()),
-      () => alive && setUrl(null),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [issueId, token]);
-
-  if (!url) return null;
-  const canShare = typeof navigator.share === "function";
-  return (
-    <div className="space-y-3">
-      <div className="flex items-start gap-3">
-        <HardHat aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
-        <div>
-          <p className="font-semibold">{t("ll.pro.title")}</p>
-          <p className="text-ink-2">{t("ll.pro.body")}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          className="flex-auto whitespace-nowrap"
-          icon={copied ? <Check aria-hidden className="size-5" /> : <Copy aria-hidden className="size-5" />}
-          onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true))}
-        >
-          {copied ? t("ll.pro.copied") : t("ll.pro.copy")}
-        </Button>
-        {canShare && (
-          <Button variant="secondary" className="flex-auto whitespace-nowrap" icon={<Share2 aria-hidden className="size-5" />} onClick={() => navigator.share({ url }).catch(() => {})}>
-            {t("ll.pro.share")}
-          </Button>
-        )}
-      </div>
-    </div>
-  );
+function Spinner({ light }: { light: boolean }) {
+  return <span aria-hidden className={cx("size-5 animate-spin rounded-full border-2 motion-reduce:animate-none", light ? "border-white/40 border-t-white" : "border-ink/30 border-t-ink")} />;
 }
 
 /** F4 landlord side: the tenant's abatement estimate (same figure as the tenant's meter), framed as exposure. */
@@ -600,7 +580,8 @@ function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: s
   );
 }
 
-const ACTOR_ICON: Record<Party | "system", typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
+/** "pro": an old record's event by the landlord's pro. */
+const ACTOR_ICON: Record<Party | "system" | LegacyActor, typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
 
 function Activity({ issue }: { issue: PublicIssue }) {
   const { lang, t } = useLandlordT();
