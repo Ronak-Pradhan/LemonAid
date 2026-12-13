@@ -25,7 +25,7 @@ const defaults: Partial<Record<Kind, string>> = {
 export function Badge({ kind = "neutral", children, className }: { kind?: Kind; children?: ReactNode; className?: string }) {
   const icon = kind === "prototype" || kind === "demo" ? <FlaskConical aria-hidden className="size-4" /> : kind === "estimated" ? <Info aria-hidden className="size-4" /> : null;
   return (
-    <span className={cx("inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium", kinds[kind], className)}>
+    <span className={cx("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 text-sm font-medium", kinds[kind], className)}>
       {icon}
       {children ?? defaults[kind]}
     </span>
