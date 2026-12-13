@@ -28,12 +28,13 @@ export function useIssue(id: string, token?: string) {
   useEffect(() => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const conn = createIssueConnection({
-      url: `${proto}://${location.host}/ws?issue=${encodeURIComponent(id)}`,
+      // The link token tells the server which role's view to push (landlord and pro never get the 311 prep).
+      url: `${proto}://${location.host}/ws?issue=${encodeURIComponent(id)}${token ? `&t=${encodeURIComponent(token)}` : ""}`,
       onOpen: () => void refetch(),
       onIssue: setIssue,
     });
     return () => conn.close();
-  }, [id, refetch]);
+  }, [id, token, refetch]);
 
   /** POST /api/issues/:id/<action>; the socket delivers the new state to everyone. */
   const act = useCallback(

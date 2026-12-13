@@ -85,7 +85,7 @@ export function createIssueService(deps: IssueServiceDeps) {
       const current = await resolveStatus(loaded, now, deps.coldNightSince);
       const next = (await action(current, role, now)) ?? current;
       await save(store, loaded, next);
-      return { issue: toPublic(next, now), role };
+      return { issue: toPublic(next, now, role), role };
     });
   }
 

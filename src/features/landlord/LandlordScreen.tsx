@@ -183,7 +183,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
         )}
         <div className="space-y-3 border-t border-white/15 pt-4">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={issue.status} label={issue.status === "claimed" ? t("ll.status.claimed") : undefined} />
+            <StatusPill status={issue.status} label={issue.status === "claimed" || issue.status === "escalated" ? t(`ll.status.${issue.status}`) : undefined} />
             <span className="inline-flex min-h-8 items-center rounded-[var(--radius-pill)] bg-white/10 px-3 text-sm font-semibold">
               {t("issue.class")} {hpdClass} {t("issue.ifCited")}
             </span>
