@@ -1,63 +1,93 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { ArrowRight, Building2, Camera, KeyRound, Search } from "lucide-react";
+import { ArrowRight, Building2, Camera, Hand, KeyRound, Search } from "lucide-react";
 import { LANGS, useLang } from "../../lib/i18n.tsx";
 import { PlayDemo } from "./PlayDemo.tsx";
+import { hasWebGL3D } from "./webgl.ts";
+
+const Building3D = lazy(() => import("./Building3D.tsx").then((m) => ({ default: m.Building3D })));
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
 /*
-  Hero: promise and two actions on the left, a live example record on the right
-  (clock ticking, two attempt stamps). Then the "1 in 3" band, then the two paths.
+  Not a normal landing page: a full-bleed night scene with a 3D NYC walk-up you
+  can spin and click, problem apartments pinned with live cards. Then the
+  playable record, the "1 in 3" band and the two paths.
 */
 export function Home() {
   const { t } = useLang();
+  const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
   return (
-    <div className="space-y-14 sm:space-y-20">
-      <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-        <div className="animate-[rise-in_600ms_var(--ease-out)_both]">
-          <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-rule bg-sheet px-3 py-1.5 text-sm font-semibold text-ink-2">
-            <span aria-hidden className="size-2 shrink-0 rounded-full bg-ok" />
-            <span>
-              {t("home.eyebrow2")} <LangWord />
-            </span>
-          </p>
-          <h1 className="mt-5 text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
-            <span className="highlight">{t("home.title.a")}</span> {t("home.title.b")}
-          </h1>
-          <p className="mt-5 max-w-[46ch] text-lg text-ink-2 sm:text-xl">{t("home.lede2")}</p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/report"
-              className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-ink px-6 text-lg font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <Camera aria-hidden className="size-5 text-lemon" /> {t("home.report.cta")}
-              <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/address"
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-6 text-lg font-bold transition-transform hover:-translate-y-0.5 active:translate-y-0"
-            >
-              <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
-            </Link>
+    <div className="space-y-16 sm:space-y-24">
+      <section className="relative -mt-6 ml-[calc(50%-50vw)] w-screen overflow-hidden bg-ink text-white sm:-mt-10">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_60%,rgba(255,216,77,0.16),transparent_55%),radial-gradient(ellipse_at_10%_0%,rgba(122,162,255,0.18),transparent_50%)]" />
+        <div className="relative mx-auto grid lg:min-h-[calc(100dvh-4.25rem)] max-w-6xl px-4 sm:px-6 lg:flex lg:items-center">
+          <div className="pointer-events-none relative z-10 pt-10 pb-2 sm:pt-14 lg:max-w-[34rem] lg:self-center lg:py-20">
+            <p className="pointer-events-auto inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-white/20 bg-white/5 px-3 py-1.5 text-sm font-semibold text-white/85 backdrop-blur">
+              <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#4ade80]" />
+              <span>
+                {t("home.eyebrow2")} <LangWord />
+              </span>
+            </p>
+            <h1 className="mt-5 text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
+              <span className="text-lemon">{t("home.title.a")}</span> {t("home.title.b")}
+            </h1>
+            <p className="mt-5 max-w-[42ch] text-lg text-white/80 sm:text-xl">{t("home.lede2")}</p>
+            <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row">
+              <Link
+                to="/report"
+                className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-lemon px-6 text-lg font-bold text-ink transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              >
+                <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
+                <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                to="/address"
+                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-white/70 px-6 text-lg font-bold text-white transition-transform hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-0"
+              >
+                <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
+              </Link>
+            </div>
           </div>
+        </div>
+        <div className="relative h-[440px] sm:h-[520px] lg:absolute lg:inset-0 lg:h-auto">
+          {gl ? (
+            <Suspense fallback={null}>
+              <Building3D />
+            </Suspense>
+          ) : null}
+          <p className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-[var(--radius-pill)] bg-white/10 px-3 py-1.5 text-sm whitespace-nowrap text-white/85 backdrop-blur lg:left-auto lg:right-6 lg:translate-x-0">
+            <Hand aria-hidden className="size-4" /> {t("hero3d.hint")}
+          </p>
+        </div>
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[5] hidden w-[58%] bg-gradient-to-r from-ink via-ink/85 to-transparent lg:block" />
+        <ul className="sr-only">
+          <li>{t("issue.apt")} 4B: {t("hero3d.pin.4B")}</li>
+          <li>{t("issue.apt")} 6A: {t("hero3d.pin.6A")}</li>
+          <li>{t("issue.apt")} 2C: {t("hero3d.pin.2C")}</li>
+        </ul>
+      </section>
+
+      <section className="grid items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+        <div>
+          <p className="text-sm font-bold tracking-wider text-ink-2 uppercase">{t("home.play.kicker")}</p>
+          <h2 className="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">{t("home.play.title")}</h2>
+          <p className="mt-4 max-w-[46ch] text-lg text-ink-2">{t("home.play.body")}</p>
           <p className="mt-5 flex items-start gap-2 text-ink-2">
             <KeyRound aria-hidden className="mt-0.5 size-5 shrink-0" />
             {t("home.landlord")}
           </p>
         </div>
-
         <PlayDemo />
       </section>
 
-      <section className="relative overflow-hidden rounded-[24px] bg-ink px-6 py-10 text-white sm:px-10 sm:py-14">
-        <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-lemon/20 blur-3xl" />
+      <section className="relative overflow-hidden rounded-[24px] bg-lemon px-6 py-10 text-ink sm:px-10 sm:py-14">
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
-          <p className="tabular text-7xl leading-none font-extrabold text-lemon sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
+          <p className="tabular text-7xl leading-none font-extrabold sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
           <div>
             <blockquote className="max-w-[34ch] text-2xl font-semibold text-balance sm:text-3xl">{t("home.proof")}</blockquote>
-            <p className="mt-3 max-w-[52ch] text-lg text-white/80">{t("home.proof.after")}</p>
-            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center text-white/80 underline underline-offset-4 hover:text-white">
+            <p className="mt-3 max-w-[52ch] text-lg">{t("home.proof.after")}</p>
+            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
               {t("home.proof.source")}
             </a>
           </div>
@@ -97,7 +127,7 @@ function LangWord() {
     <>
       <span className="sr-only">{LANGS.map((x) => x.native).join(", ")}</span>
       <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
-        <span key={l.code} lang={l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-ink">
+        <span key={l.code} lang={l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-lemon">
           {l.native}
         </span>
       </span>
