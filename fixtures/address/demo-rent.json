@@ -1,0 +1,9 @@
+{
+  "_note": "Demo asking rent used when String is not keyed, or when the live source fails and this ZIP has an entry. The run log marks it 'demo data'. ms is the replayed timing.",
+  "byZip": {
+    "10036": { "ms": 1450, "value": { "medianUsd": 4350, "sampleSize": 48, "sources": ["https://streeteasy.com/for-rent/hells-kitchen", "https://www.realtor.com/apartments/10036"] } },
+    "11218": { "ms": 1380, "value": { "medianUsd": 2650, "sampleSize": 31, "sources": ["https://streeteasy.com/for-rent/kensington", "https://www.realtor.com/apartments/11218"] } },
+    "10458": { "ms": 1420, "value": { "medianUsd": 2300, "sampleSize": 27, "sources": ["https://streeteasy.com/for-rent/fordham", "https://www.realtor.com/apartments/10458"] } }
+  },
+  "default": { "ms": 1400, "value": { "medianUsd": 3400, "sampleSize": 40, "sources": ["https://streeteasy.com/for-rent/nyc"] } }
+}

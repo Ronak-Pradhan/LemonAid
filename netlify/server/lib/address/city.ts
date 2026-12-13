@@ -35,23 +35,39 @@ export async function buildingZip(building: BuildingInfo, signal: AbortSignal) {
   return /^\d{5}$/.test(result[0]?.zipcode) ? result[0].zipcode : null;
 }
 
-export async function matchesDeedOwner(bbl: string, lister: string, signal: AbortSignal) {
+// "Demo, L.L.C." and "DEMO LLC" are the same party; so are "The Orion Owner Corp." and "ORION OWNER CORP".
+const COMPANY_WORDS = /\b(LLC|L L C|INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LTD|LP|L P|THE)\b/g;
+export function normalizeParty(value: string) {
+  return value.toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(COMPANY_WORDS, " ").replace(/\s+/g, "");
+}
+
+/** Grantees on the latest full deed for the tax lot (ACRIS), or null when ACRIS can't say. */
+export async function deedGrantees(bbl: string, signal: AbortSignal): Promise<string[] | null> {
   if (!/^[1-4]\d{9}$/.test(bbl)) return null; // ACRIS covers four boroughs.
   const legals = await rows<{ document_id: string }>("8h5j-fqxa", {
     borough: bbl[0], block: String(Number(bbl.slice(1, 6))), lot: String(Number(bbl.slice(6))),
-    $select: "distinct document_id", $limit: "101",
+    $select: "distinct document_id", $limit: "301",
   }, signal);
-  if (!legals.length || legals.length > 100 || legals.some(row => !/^[A-Z0-9]+$/i.test(row.document_id))) return null;
+  if (!legals.length || legals.length > 300 || legals.some(row => !/^[A-Z0-9_]+$/i.test(row.document_id))) return null;
   const ids = legals.map(row => "'" + row.document_id + "'").join(",");
   const deeds = await rows<{ document_id: string; percent_trans?: string }>("bnx9-e6tj", {
     $select: "document_id,percent_trans", $where: "doc_type like 'DEED%' AND document_id in (" + ids + ")",
     $order: "recorded_datetime DESC,document_id DESC", $limit: "1",
   }, signal);
-  if (!deeds.length || Number(deeds[0].percent_trans) !== 100) return null;
+  // Older deeds often record 0 or nothing; only a partial share is unusable.
+  const share = Number(deeds[0]?.percent_trans ?? 0);
+  if (!deeds.length || (share > 0 && share < 100)) return null;
   const parties = await rows<{ name?: string }>("636b-3b5g", {
     document_id: deeds[0].document_id, party_type: "2", $select: "name",
   }, signal);
-  const normalize = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  const names = parties.map(row => normalize(row.name ?? "")).filter(Boolean);
-  return names.length && normalize(lister) ? names.includes(normalize(lister)) : null;
+  const names = parties.map(row => row.name?.trim() ?? "").filter(Boolean);
+  return names.length ? names : null;
+}
+
+/** Whether the lister is a grantee on the latest deed; null when it can't be checked. */
+export async function matchesDeedOwner(bbl: string, lister: string, signal: AbortSignal) {
+  const who = normalizeParty(lister);
+  if (!who) return null;
+  const grantees = await deedGrantees(bbl, signal);
+  return grantees ? grantees.some(name => normalizeParty(name) === who) : null;
 }
