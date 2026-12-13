@@ -5,7 +5,33 @@ import { projectFile } from "../lib/paths.ts";
 import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
 import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
-import type { RepairIssue } from "../../../shared/contract.ts";
+import { CATEGORIES, type RepairIssue } from "../../../shared/contract.ts";
+
+type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category">;
+
+function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | null {
+  if (raw === undefined) {
+    return { address: issue.address, unit: issue.unit, category: issue.category };
+  }
+  if (!raw || typeof raw !== "object") return null;
+
+  const d = raw as Record<string, unknown>;
+
+  if (
+    typeof d.address !== "string" ||
+    !d.address.trim() ||
+    d.address.length > 200 ||
+    typeof d.unit !== "string" ||
+    d.unit.length > 40 ||
+    !CATEGORIES.includes(d.category as RepairIssue["category"])
+  ) return null;
+
+  return {
+    address: d.address.trim(),
+    unit: d.unit.trim(),
+    category: d.category as RepairIssue["category"],
+  };
+}
 
 // projectFile, not process.cwd(): the Netlify bundle runs from another directory.
 const fixtureDir = projectFile("fixtures/string");
@@ -50,10 +76,10 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     res.sendFile(frame.screenshot, { root: fixtureDir, cacheControl: false });
   });
 
-  async function start(issue: RepairIssue, replay: boolean): Promise<Session> {
+  async function start(issue: RepairIssue, replay: boolean, details: ComplaintDetails): Promise<Session> {
     const store = await storeFor();
     const runId = (replay ? "replay-" : "live-") + randomUUID();
-    const live = replay ? undefined : await openLive311(issue, runId);
+    const live = replay ? undefined : await openLive311(details, runId);
     const session = { runId, liveViewUrl: live?.liveViewUrl ?? replayUrl(issue.id, runId) };
 
     // Reload before each write so a long-running handoff preserves intervening edits.
@@ -94,6 +120,15 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     if (req.body?.consent !== true) return void res.status(400).json({ error: "Your consent is required to start." });
     const issue = await (await storeFor()).getIssue(String(req.params.id));
     if (!issue) return void res.status(404).json({ error: "Repair record not found." });
+    const details = complaintDetails(req.body.details, issue);
+    if (!details) {
+      return void res.status(400).json({ error: "Check the complaint address, apartment and problem." });
+    }
+
+    if (issue.status === "confirmed" || issue.status === "not_disputed") {
+      return void res.status(409).json({ error: "This repair is already closed." });
+    }
+
     const current = active.get(issue.id);
     if (current) return void res.json(current);
     if (issue.escalation?.stoppedAt === "review") {
@@ -103,7 +138,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     }
     let pending = starting.get(issue.id);
     if (!pending) {
-      pending = start(issue, isMock("string") || req.body.replay === true);
+      pending = start(issue, isMock("string") || req.body.replay === true, details);
       starting.set(issue.id, pending);
     }
     try {

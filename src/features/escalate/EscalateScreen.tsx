@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Check, ExternalLink, Hand, Landmark, Radio, RotateCcw, ShieldCheck, UserRound } from "lucide-react";
-import type { PublicIssue } from "@shared/contract";
+import { CATEGORIES, CATEGORY_LABELS, type PublicIssue } from "@shared/contract";
+import { useLang } from "../../lib/i18n.tsx";
 import { Badge, Button, Card, Figure, Skeleton, SkeletonLines, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useIssue } from "../../lib/useIssue.ts";
-import { LiveView } from "./LiveView.tsx";
 import { TOTAL_STEPS, cityPage, latestRun, phaseOf, type Phase } from "./runState.ts";
 import { StepLog } from "./StepLog.tsx";
 import { useEscalateT } from "./strings.ts";
@@ -58,11 +58,21 @@ function useStatus(issue: PublicIssue) {
   const stopped = issue.escalation?.stoppedAt;
   const lastKind = issue.events.at(-1)?.kind;
   useEffect(refresh, [refresh, runId, stopped, lastKind]);
+  useEffect(() => {
+    const timer = setInterval(refresh, 2000);
+    return () => clearInterval(timer);
+  }, [refresh]);
   return { status, refresh };
 }
 
 function Escalate({ issue }: { issue: PublicIssue }) {
   const t = useEscalateT();
+  const { lang } = useLang();
+  const es = lang === "es";
+  const [address, setAddress] = useState(issue.address);
+  const [unit, setUnit] = useState(issue.unit);
+  const [category, setCategory] = useState(issue.category);
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
   const [started, setStarted] = useState<StartResponse | null>(null);
@@ -75,11 +85,20 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const liveViewUrl = session?.liveViewUrl ?? (started?.runId === issue.escalation?.runId ? started?.liveViewUrl : undefined);
 
   const start = async (replay = false) => {
+    if (!address.trim()) {
+      setStartError(es ? "Escribe una dirección." : "Enter a building address.");
+      return;
+    }
+
     setBusy(true);
     setStartError("");
     try {
       setStarted(
-        await api<StartResponse>(`/api/issues/${issue.id}/escalate`, { method: "POST", json: { consent: true, ...(replay ? { replay: true } : {}) } }),
+        await api<StartResponse>(`/api/issues/${issue.id}/escalate`, { method: "POST", json: {
+          consent: true,
+          details: { address, unit, category },
+          ...(replay ? { replay: true } : {}),
+        } }),
       );
       refresh();
     } catch (e) {
@@ -115,6 +134,86 @@ function Escalate({ issue }: { issue: PublicIssue }) {
         </h1>
       </header>
 
+      <Card title={es ? "Datos de la queja" : "Confirm complaint details"}>
+        <p className="mb-4 text-sm text-ink-2">
+          {es
+            ? "Corrige los datos antes de iniciar. Esta práctica no presenta una queja."
+            : "Correct these details before starting. This rehearsal does not file a complaint."}
+        </p>
+
+        <div className="grid gap-3">
+          <label className="grid gap-1 font-semibold">
+            {es ? "Dirección" : "Building address"}
+            <input
+              value={address}
+              maxLength={200}
+              disabled={busy || (phase !== "consent" && phase !== "failed")}
+              onChange={e => setAddress(e.target.value)}
+              className="min-h-12 rounded-md border border-rule bg-sheet px-3"
+            />
+          </label>
+
+          <label className="grid gap-1 font-semibold">
+            {es ? "Apartamento" : "Apartment"}
+            <input
+              value={unit}
+              maxLength={40}
+              disabled={busy || (phase !== "consent" && phase !== "failed")}
+              onChange={e => setUnit(e.target.value)}
+              className="min-h-12 rounded-md border border-rule bg-sheet px-3"
+            />
+          </label>
+
+          <label className="grid gap-1 font-semibold">
+            {es ? "Problema" : "Problem"}
+            <select
+              value={category}
+              disabled={busy || (phase !== "consent" && phase !== "failed")}
+              onChange={e => setCategory(e.target.value as PublicIssue["category"])}
+              className="min-h-12 rounded-md border border-rule bg-sheet px-3"
+            >
+              {CATEGORIES.map(c => (
+                <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  `Address: ${address}\\nApartment: ${unit}\\nProblem: ${CATEGORY_LABELS[category]}`
+                );
+                setCopied(true);
+              } catch {
+                setStartError(es ? "No se pudo copiar." : "Clipboard unavailable.");
+              }
+            }}
+          >
+            {copied ? (es ? "Copiado" : "Copied") : (es ? "Copiar datos" : "Copy complaint details")}
+          </Button>
+
+          <a
+            href={cityPage(category)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold underline"
+          >
+            {es ? "Abrir NYC311 oficial" : "Open official NYC311"}
+            <ExternalLink aria-hidden className="size-4" />
+          </a>
+        </div>
+
+        <p className="mt-3 text-sm text-ink-2">
+          {es
+            ? "Introduce los datos en el sitio oficial y envía la queja tú mismo."
+            : "Transfer the details to the official city form and submit it yourself."}
+        </p>
+      </Card>
+
       {closed && phase === "consent" ? (
         <Card tone="ok">
           <p>{t("closed")}</p>
@@ -125,7 +224,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-4">
             <Progress phase={phase} done={rows.filter((r) => r.key && r.key !== "started" && r.key !== "failed").length} />
-            {(phase === "yourTurn" || phase === "review") && <HandOff issue={issue} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
+            {(phase === "yourTurn" || phase === "review") && <HandOff issue={{ ...issue, category }} phase={phase} mode={mode} liveViewUrl={liveViewUrl} />}
             {phase === "failed" && (
               <Card tone="alert" title={t("failed.title")}>
                 <p>{t("failed.body")}</p>
@@ -149,7 +248,26 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             <StepLog rows={rows} pending={phase === "running" ? "string" : phase === "yourTurn" ? "you" : null} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-6">
-            <LiveView mode={mode} url={liveViewUrl} version={rows.length} />
+            <Card title={es ? "Sesión de práctica" : "String practice session"}>
+              <p>{t("run.practice")}</p>
+              {mode === "live" && liveViewUrl &&
+                phase !== "review" && phase !== "failed" && (
+                  <a
+                    href={liveViewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline"
+                  >
+                    {es ? "Abrir práctica en otra pestaña" : "Open practice in a separate tab"}
+                    <ExternalLink aria-hidden className="size-4" />
+                  </a>
+                )}
+              <p className="mt-3 text-sm text-ink-2">
+                {es
+                  ? "Usa datos de ejemplo durante la práctica."
+                  : "Use sample contact details during the rehearsal."}
+              </p>
+            </Card>
           </div>
         </div>
       )}
