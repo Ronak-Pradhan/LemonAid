@@ -233,3 +233,10 @@ export type ClockState = {
   hpdClass: HpdClass;
   ifCitedText: string; // always says "if cited"
 };
+
+// T13 (landlord view). Landlord-token routes in netlify/server/routes/landlord.ts.
+// GET /api/issues/:id/pro-link?t=<landlordToken> -> the job link the landlord forwards to their pro.
+export type ProLinkResponse = { proUrl: string };
+// POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs an event; never changes status.
+export type BookProRequest = { pro?: { name: string; license?: string } };
+export const BOOK_PRO_EVENT = "pro.booked";
