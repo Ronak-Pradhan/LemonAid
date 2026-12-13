@@ -8,6 +8,7 @@ import { useIssue } from "../../lib/useIssue.ts";
 import { DEMO_ISSUE } from "../report/demo.ts";
 import { ClockCard } from "./ClockCard.tsx";
 import { MeterCard } from "./MeterCard.tsx";
+import { ProofLink } from "./ProofLink.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { VerifiedBadge } from "./VerifiedBadge.tsx";
 import { formatWhen } from "./time.ts";
@@ -162,6 +163,7 @@ function IssueView({ issue, error, act, demo }: Props) {
           </Card>
 
           <MeterCard issue={issue} />
+          {!demo && <ProofLink issueId={issue.id} />}
 
           {landlordUrl && !closed && <ShareCard url={landlordUrl} />}
         </aside>

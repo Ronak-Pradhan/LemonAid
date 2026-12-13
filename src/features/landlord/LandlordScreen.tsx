@@ -23,6 +23,7 @@ import { resizeImage } from "../../lib/resizeImage.ts";
 import { useIssue } from "../../lib/useIssue.ts";
 import { elapsed, formatUsd, formatWhen, useNow } from "../issue/time.ts";
 import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
+import { ProofLink } from "../issue/ProofLink.tsx";
 import { BookPro } from "./BookPro.tsx";
 import { LANDLORD_PANELS } from "./slots.ts";
 import { useLandlordT } from "./strings.ts";
@@ -127,6 +128,7 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
           {working && <BookPro issue={issue} act={act} />}
           {working && Stopgap && <Stopgap issue={issue} token={token} act={act} />}
           {Register && <Register issue={issue} token={token} act={act} />}
+          <ProofLink issueId={issue.id} />
         </aside>
 
         <section aria-labelledby="record" className="space-y-6 lg:col-start-1 lg:row-start-1">
