@@ -1,0 +1,23 @@
+{
+  "issues": [
+    {
+      "category": "mold_leak",
+      "label": "बाथरूम की छत पर फफूंद",
+      "severity": "high",
+      "evidence": "शावर के ऊपर छत के कोने में काले धब्बों वाली फफूंद फैल रही है, साथ में पानी के दाग हैं।",
+      "confidence": 0.91,
+      "label_en": "Mold on bathroom ceiling",
+      "evidence_en": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining."
+    },
+    {
+      "category": "plumbing",
+      "label": "शायद पानी टपक रहा है",
+      "severity": "medium",
+      "evidence": "लाइट के चारों ओर भूरे पानी का गोल दाग है, जिससे लगता है कि ऊपर वाले अपार्टमेंट से पानी आ रहा है।",
+      "confidence": 0.68,
+      "label_en": "Possible active leak",
+      "evidence_en": "Brown water stain ring around the light fixture suggests water coming from the unit above."
+    }
+  ],
+  "summary": "फ़ोटो में बाथरूम की छत पर फफूंद और ऊपर से पानी टपकने के निशान दिखते हैं। दोनों को ठीक करवाना मकान मालिक की ज़िम्मेदारी है।"
+}

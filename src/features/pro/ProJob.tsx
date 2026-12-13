@@ -123,7 +123,7 @@ export function ProJob() {
               aria-hidden
               className="mt-0.5 size-5 shrink-0 text-alert"
             />
-            {t("pro.retry")} {attempt.n}.
+            {t("pro.retry").replace("{n}", String(attempt.n))}
           </p>
         </Card>
       )}

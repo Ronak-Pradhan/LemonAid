@@ -1,0 +1,23 @@
+{
+  "issues": [
+    {
+      "category": "mold_leak",
+      "label": "浴室天花板发霉",
+      "severity": "high",
+      "evidence": "淋浴上方的天花板角落有深色霉斑在扩散，并有水渍。",
+      "confidence": 0.91,
+      "label_en": "Mold on bathroom ceiling",
+      "evidence_en": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining."
+    },
+    {
+      "category": "plumbing",
+      "label": "可能有漏水",
+      "severity": "medium",
+      "evidence": "灯具周围有一圈棕色水渍，看起来是楼上的水渗下来。",
+      "confidence": 0.68,
+      "label_en": "Possible active leak",
+      "evidence_en": "Brown water stain ring around the light fixture suggests water coming from the unit above."
+    }
+  ],
+  "summary": "照片显示浴室天花板有霉，还有楼上漏水的迹象。这两个问题都应由房东负责修理。"
+}

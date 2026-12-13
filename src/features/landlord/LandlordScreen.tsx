@@ -23,6 +23,7 @@ import { api } from "../../lib/api.ts";
 import { resizeImage } from "../../lib/resizeImage.ts";
 import { useIssue } from "../../lib/useIssue.ts";
 import { clockStop, formatUsd, formatWhen, perDayUsd, useNow } from "../issue/time.ts";
+import { formatNumber, pluralForm } from "../../lib/locale.ts";
 import { eventText } from "../issue/eventText.ts";
 import { precheckRows, type CheckRow } from "../issue/precheckRows.ts";
 import { LiveClock } from "../issue/LiveClock.tsx";
@@ -179,7 +180,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
         ) : (
           <>
             <LiveClock from={issue.noticeSentAt} until={stop} />
-            <p className="text-white/80">{stop ? t("ll.clock.fixedIn") : `${t("ll.clock.since")} ${formatWhen(issue.noticeSentAt, lang)}`}</p>
+            <p className="text-white/80">{stop ? t("ll.clock.fixedIn") : t("ll.clock.since", { when: formatWhen(issue.noticeSentAt, lang) })}</p>
             {paused && <p className="font-semibold">{t("ll.clock.paused")}</p>}
           </>
         )}
@@ -440,6 +441,7 @@ function ExposureBody({ est, rent, paused }: { est: AbatementEstimate; rent: num
   const high = useCountUp(est.highUsd);
   const dayLow = formatUsd(perDayUsd(rent, est.lowPct), lang);
   const dayHigh = formatUsd(perDayUsd(rent, est.highPct), lang);
+  const days = pluralForm(lang, est.days) === "one" ? "day" : "days";
   return (
     <div className="space-y-2">
       {est.days < 1 ? (
@@ -450,13 +452,13 @@ function ExposureBody({ est, rent, paused }: { est: AbatementEstimate; rent: num
             size="md"
             mark={false}
             value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`}
-            caption={`${est.days} ${t(paused ? (est.days === 1 ? "ll.exposure.dayToFix" : "ll.exposure.daysToFix") : est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`}
+            caption={t(`ll.exposure.${days}${paused ? "ToFix" : ""}`, { n: formatNumber(est.days, lang) })}
           />
           {paused ? (
             <p className="font-semibold">{t("ll.exposure.paused")}</p>
           ) : (
             <p className="tabular font-semibold text-alert">
-              + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
+              {t("issue.meter.eachDay", { range: `${dayLow} - ${dayHigh}` })}
             </p>
           )}
         </>

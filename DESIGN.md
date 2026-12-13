@@ -65,7 +65,7 @@ If they disagree, this brief wins, then `frontend-design`.
 - Touch targets at least 44px (`min-h-11`); main action on a screen 56px (`Button size="lg"`).
 - Visible focus (global `:focus-visible` ring); `prefers-reduced-motion` respected globally (the 3D flight is skipped too).
 - Every state designed: loading (`Skeleton`, `SkeletonLines` with a spoken label), empty (say good news like good news), error (what happened and what to do next, no apologies).
-- Language: all UI strings go through `useT()` (`src/lib/i18n.tsx`, keys `screen.thing`). English and Spanish complete; zh, hi, bn fall back to English per key. Spanish runs about 20% longer: check it.
+- Language: all UI strings go through `useT()` (`src/lib/i18n.tsx`, keys `screen.thing`) or a feature dictionary next to the screen. All five languages (en, es, zh, hi, bn) are complete in every dictionary; `src/lib/i18n.test.ts` fails if a key or a `{placeholder}` is missing. Numbers, dates, money and plurals go through `src/lib/locale.ts` (Intl with the language's locale). Spanish runs about 20% longer and Hindi and Bengali need taller lines (handled in `tokens.css`): check them.
 
 ## Words
 

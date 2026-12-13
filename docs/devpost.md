@@ -29,7 +29,7 @@ The people this hurts most are newcomers reading in a second language, who often
 
 ## What it does
 
-A tenant takes a photo of the problem. LemonAid names it, rates how serious it is, and explains the tenant's rights with links to official sources. Rights and the letter to the landlord come in five languages (English, Spanish, Chinese, Hindi, Bengali), and the app screens are in English and Spanish. The letter is written in English plus the tenant's language. Sending it starts the repair clock and an estimated rent abatement range based on past NYC court decisions, labeled "Not legal advice. Keep paying rent."
+A tenant takes a photo of the problem. LemonAid names it, rates how serious it is, and explains the tenant's rights with links to official sources. Every screen, the rights and the letter to the landlord come in five languages (English, Spanish, Chinese, Hindi, Bengali). The letter is written in English plus the tenant's language. Sending it starts the repair clock and an estimated rent abatement range based on past NYC court decisions, labeled "Not legal advice. Keep paying rent."
 
 The landlord gets a link, with no account and no app. They claim the repair and see the same clock, with the same abatement estimate shown as their exposure. They pick a licensed plumber from NYC Department of Buildings license records and send the plumber a job link. Tenant, landlord and plumber screens update live the moment anyone acts.
 
@@ -99,7 +99,7 @@ String does two jobs in LemonAid. First, escalation: when a repair keeps failing
 
 ### Best UI/UX (Vert)
 
-The main user is a newcomer reading in a second language on a phone, and a landlord who will never install an app. So the app is mobile-first, the screens work in English and Spanish, and rights and letters come in five languages. The repair screen answers three questions at a glance: how long since the landlord was told, what happens next, and what the tenant may be owed. Status words never overclaim: "Fixed, waiting for the resident", "Not disputed" and "Confirmed by the resident" are always different. Design rules we follow: phone and desktop layouts with no sideways scrolling, body text at 16px or more, 44px touch targets, visible focus, 4.5:1 contrast, and reduced motion respected. On the address check, the 3D map puts city records on the actual building and the blocks around it.
+The main user is a newcomer reading in a second language on a phone, and a landlord who will never install an app. So the app is mobile-first, and every screen, right and letter comes in five languages. The repair screen answers three questions at a glance: how long since the landlord was told, what happens next, and what the tenant may be owed. Status words never overclaim: "Fixed, waiting for the resident", "Not disputed" and "Confirmed by the resident" are always different. Design rules we follow: phone and desktop layouts with no sideways scrolling, body text at 16px or more, 44px touch targets, visible focus, 4.5:1 contrast, and reduced motion respected. On the address check, the 3D map puts city records on the actual building and the blocks around it.
 
 ### Forward Deployed Challenge (Peri)
 

@@ -4,6 +4,7 @@ import { Card, cx } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { seconds, type RunRow, type StepKey } from "./runState.ts";
 import { useEscalateT } from "./strings.ts";
+import { evText } from "../issue/eventStrings.ts";
 
 const ICON: Record<StepKey, typeof Globe> = {
   started: Play,
@@ -16,6 +17,11 @@ const ICON: Record<StepKey, typeof Globe> = {
   review: ShieldCheck,
   failed: CircleAlert,
 };
+
+/** A run-log row in the reader's language: the server's English line, or the step's template. */
+function stepLine(r: RunRow, lang: string): string {
+  return lang === "en" || !r.key ? r.text : evText(lang, `ev.step.${r.key}`);
+}
 
 /** The run log: every step String took, with its time, as it arrives. */
 export function StepLog({ rows, pending }: { rows: RunRow[]; pending: "string" | "you" | null }) {
@@ -74,7 +80,7 @@ export function StepLog({ rows, pending }: { rows: RunRow[]; pending: "string" |
                   failed && "font-semibold text-alert",
                 )}
               >
-                {lang === "es" ? r.textEs : r.text}
+                {stepLine(r, lang)}
               </p>
               {i > 0 && <span className="tabular shrink-0 pt-1 text-sm text-ink-2">{seconds(r.ms, lang)}</span>}
             </li>
