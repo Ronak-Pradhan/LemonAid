@@ -3,16 +3,15 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type {
   Attempt,
-  Category,
   CreateIssueRequest,
   CreateIssueResponse,
   DetectedIssue,
-  HpdClass,
   IssueEvent,
   RepairIssue,
   Role,
 } from "../../../shared/contract.ts";
 import { CATEGORIES, CATEGORY_LABELS } from "../../../shared/contract.ts";
+import { hpdClassFor } from "./clock.ts";
 
 /** A refused action. `status` is the HTTP status; `message` is shown to the user as is. */
 export class ActionError extends Error {
@@ -21,23 +20,6 @@ export class ActionError extends Error {
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
-  }
-}
-
-/** Starting HPD class by category until the repair clock (T10) refines it with severity. */
-export function defaultHpdClass(category: Category): HpdClass {
-  switch (category) {
-    case "heat_hot_water":
-    case "lead_paint":
-    case "safety_structural":
-      return "C";
-    case "mold_leak":
-    case "pests":
-    case "plumbing":
-    case "electrical":
-      return "B";
-    default:
-      return "A";
   }
 }
 
@@ -97,7 +79,7 @@ export function createIssue(req: CreateIssueRequest, now: Date): RepairIssue {
     lang: req.lang,
     ...(req.monthlyRentUsd ? { monthlyRentUsd: req.monthlyRentUsd } : {}),
     category,
-    hpdClass: defaultHpdClass(category),
+    hpdClass: hpdClassFor(category, req.detected[0]?.severity ?? "medium"),
     detected: req.detected,
     beforePhotoUrl: req.beforePhotoUrl,
     landlordToken: randomId(24),

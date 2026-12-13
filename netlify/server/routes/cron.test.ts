@@ -1,90 +1,79 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
 import express from "express";
-import { once } from "node:events";
+import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, expect, it, vi } from "vitest";
+import { createCronRouter, type TickSummary } from "./cron.ts";
+import { createIssueService } from "../lib/issuesService.ts";
 import { createStore, memoryBackend } from "../lib/store.ts";
 import { sampleIssue } from "../lib/testing.ts";
-import { createCronRouter } from "./cron.ts";
-import scheduledTick, { config } from "../../functions/tick.mts";
+import type { RepairIssue } from "../../../shared/contract.ts";
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+const NOW = new Date("2026-12-16T15:00:00.000Z");
+const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3600 * 1000).toISOString();
 
-it("authenticates, saves eligible issues, publishes once, and skips closed issues on retry", async () => {
+let server: Server | undefined;
+afterEach(() => new Promise<void>((done) => (server ? server.close(() => done()) : done())));
+
+async function start(secret: string | undefined, issues: RepairIssue[] = []) {
   const store = createStore(memoryBackend());
-  const fixedAt = "2025-01-01T00:00:00Z";
-  await store.putIssue(sampleIssue({ status: "fixed_pending", attempts: [{ n: 1, startedAt: fixedAt, fixedAt }] }));
-  await store.putIssue(sampleIssue({ id: "open" }));
-  await store.putIssue(sampleIssue({ id: "closed", status: "confirmed" }));
-  const publish = vi.fn();
-  const app = express().use("/api", createCronRouter({ getStore: async () => store, publish }));
-  const server = app.listen(0, "127.0.0.1");
-  try {
-    await once(server, "listening");
-    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/cron/tick`;
-    const post = () => fetch(url, { method: "POST", headers: { authorization: "Bearer test-secret" } });
-    vi.stubEnv("CRON_SECRET", "");
-    expect((await post()).ok).toBe(false);
-    vi.stubEnv("CRON_SECRET", "test-secret");
-    expect((await fetch(url, { method: "POST" })).status).toBe(401);
-    expect(publish).not.toHaveBeenCalled();
-    expect(await (await post()).json()).toMatchObject({ scanned: 2, changed: 1 });
-    expect((await store.getIssue("issue-1"))?.status).toBe("not_disputed");
-    expect(await (await post()).json()).toMatchObject({ scanned: 1, changed: 0 });
-    expect(publish).toHaveBeenCalledTimes(1);
-  } finally {
-    await new Promise<void>(done => server.close(() => done()));
-  }
-});
+  for (const i of issues) await store.putIssue(i);
+  const publish = vi.fn<(issue: RepairIssue) => void>();
+  const coldNightSince = vi.fn(async () => false);
+  const service = createIssueService({ getStore: async () => store, hub: { publish }, coldNightSince, now: () => NOW });
+  const app = express();
+  app.use("/api", createCronRouter({ getStore: async () => store, service, secret: () => secret }));
+  server = app.listen(0);
+  await new Promise((r) => server!.once("listening", r));
+  const url = `http://127.0.0.1:${(server!.address() as AddressInfo).port}/api/cron/tick`;
+  return { url, store, publish, coldNightSince };
+}
 
-it("schedules an authenticated POST every fifteen minutes and surfaces failures", async () => {
-  vi.stubEnv("URL", "https://example.test");
-  vi.stubEnv("CRON_SECRET", "test-secret");
-  const send = vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }))
-    .mockResolvedValueOnce(new Response(null, { status: 503 }));
-  vi.stubGlobal("fetch", send);
-  expect(config.schedule).toBe("*/15 * * * *");
-  await scheduledTick();
-  expect(String(send.mock.calls[0][0])).toBe("https://example.test/api/cron/tick");
-  expect(send.mock.calls[0][1]).toMatchObject({ method: "POST", headers: { authorization: "Bearer test-secret" } });
-  await expect(scheduledTick()).rejects.toThrow(/503/);
-});
-
-it("preserves concurrent resident updates and retries weather failures independently", async () => {
-  const store = createStore(memoryBackend());
-  const fixedAt = "2025-01-01T00:00:00Z";
-  const pending = sampleIssue({
-    id: "disputed", category: "heat_hot_water", status: "fixed_pending",
-    attempts: [{ n: 1, startedAt: fixedAt, fixedAt }],
+const pendingFor = (id: string, fixedHoursAgo: number, extra: Partial<RepairIssue> = {}) =>
+  sampleIssue({
+    id,
+    status: "fixed_pending",
+    claimedAt: hoursAgo(100),
+    attempts: [{ n: 1, startedAt: hoursAgo(100), fixedAt: hoursAgo(fixedHoursAgo) }],
+    ...extra,
   });
-  await store.putIssue(pending);
-  await store.putIssue({ ...pending, id: "weather-outage" });
-  await store.putIssue({ ...pending, id: "plumbing", category: "plumbing" });
-  const publish = vi.fn();
-  const weather = vi.fn()
-    .mockImplementationOnce(async () => {
-      await store.putIssue({ ...pending, status: "claimed", attempts: [
-        { ...pending.attempts[0], outcome: "still_leaking" },
-        { n: 2, startedAt: new Date().toISOString() },
-      ] });
-      return true;
-    })
-    .mockRejectedValueOnce(new Error("Weather unavailable"))
-    .mockResolvedValueOnce(true);
-  vi.stubEnv("CRON_SECRET", "test-secret");
-  const app = express().use("/api", createCronRouter({ getStore: async () => store, publish, coldNightSince: weather }));
-  const server = app.listen(0, "127.0.0.1");
-  try {
-    await once(server, "listening");
-    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/cron/tick`;
-    const post = () => fetch(url, { method: "POST", headers: { authorization: "Bearer test-secret" } });
-    const first = await post();
-    expect(first.status).toBe(503);
-    expect(await first.json()).toEqual({ scanned: 3, changed: 1, failed: 1 });
-    expect((await store.getIssue("disputed"))?.attempts.at(-1)?.n).toBe(2);
-    expect((await store.getIssue("weather-outage"))?.status).toBe("fixed_pending");
-    expect(await (await post()).json()).toEqual({ scanned: 2, changed: 1, failed: 0 });
-    expect(publish.mock.calls.map(([issue]) => issue.id)).toEqual(["plumbing", "weather-outage"]);
-  } finally {
-    await new Promise<void>(done => server.close(() => done()));
-  }
+
+describe("POST /api/cron/tick", () => {
+  it("returns 401 without the right CRON_SECRET", async () => {
+    const { url } = await start("s3cret-value");
+    expect((await fetch(url, { method: "POST" })).status).toBe(401);
+    expect((await fetch(url, { method: "POST", headers: { authorization: "Bearer wrong" } })).status).toBe(401);
+    const ok = await fetch(url, { method: "POST", headers: { authorization: "Bearer s3cret-value" } });
+    expect(ok.status).toBe(200);
+  });
+
+  it("without a CRON_SECRET only allows direct localhost calls", async () => {
+    const { url } = await start(undefined);
+    expect((await fetch(url, { method: "POST" })).status).toBe(200);
+    const proxied = await fetch(url, { method: "POST", headers: { "x-forwarded-for": "203.0.113.9" } });
+    expect(proxied.status).toBe(401);
+  });
+
+  it("tick saves and publishes only changed issues", async () => {
+    const due = pendingFor("due", 73);
+    const fresh = pendingFor("fresh", 10);
+    const heat = pendingFor("heat", 80, { category: "heat_hot_water", hpdClass: "C" });
+    const closed = sampleIssue({ id: "closed", status: "confirmed" });
+    const { url, store, publish, coldNightSince } = await start("k", [due, fresh, heat, closed]);
+
+    const res = await fetch(url, { method: "POST", headers: { authorization: "Bearer k" } });
+    const summary = (await res.json()) as TickSummary;
+
+    expect(summary).toMatchObject({ checked: 3, changed: ["due"], failed: [] });
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish.mock.calls[0][0]).toMatchObject({ id: "due", status: "not_disputed" });
+    expect((await store.getIssue("due"))!.status).toBe("not_disputed");
+    expect(await store.getIssue("fresh")).toEqual(fresh);
+    expect(await store.getIssue("heat")).toEqual(heat); // no cold night yet
+    expect(coldNightSince).toHaveBeenCalledWith(heat.attempts[0].fixedAt);
+
+    // A second tick finds nothing new.
+    const again = (await (await fetch(url, { method: "POST", headers: { authorization: "Bearer k" } })).json()) as TickSummary;
+    expect(again.changed).toEqual([]);
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
 });

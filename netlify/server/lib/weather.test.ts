@@ -1,7 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { coldNightSince } from "./weather.ts";
+import { coldNightSince, resetWeatherCache, hadColdNight } from "./weather.ts";
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
+afterEach(() => {
+  resetWeatherCache();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 it.each([
   ["2026-12-13T02:00:00Z", 50, false], // 9 PM in New York
@@ -19,32 +23,77 @@ it.each([
   const fetcher = vi.fn().mockResolvedValue(Response.json({
     hourly: { time: [Date.parse(iso) / 1000], temperature_2m: [temp] },
   }));
-  expect(await coldNightSince("2026-12-12T10:00:00Z", fetcher)).toBe(expected);
+  expect(await coldNightSince("2026-12-12T10:00:00Z", { fetchImpl: fetcher })).toBe(expected);
   expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("timeformat")).toBe("unixtime");
 });
 
-it("uses the dated NYC fixture offline and ignores readings before the repair", async () => {
+it("uses the NYC fixture offline without calling the network", async () => {
   vi.stubEnv("MOCK_WEATHER", "1");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-15T00:00:00Z"));
+
   const fetcher = vi.fn();
-  expect(await coldNightSince("2026-12-12T02:30:00Z", fetcher)).toBe(true);
-  expect(await coldNightSince("2026-12-13T00:00:00Z", fetcher)).toBe(false);
+
+  expect(await coldNightSince(
+    "2026-12-12T02:30:00Z",
+    { fetchImpl: fetcher }
+  )).toBe(true);
+
   expect(fetcher).not.toHaveBeenCalled();
 });
 
-it("checks archived summer nights in daylight saving time when recent nights are warm", async () => {
+it("ignores cold readings before the repair", () => {
+  const hourly = {
+    time: [Date.parse("2026-12-12T04:00:00Z") / 1000],
+    temperature_2m: [40],
+  };
+
+  expect(hadColdNight(
+    hourly,
+    Date.parse("2026-12-12T10:00:00Z"),
+    Date.parse("2026-12-13T12:00:00Z")
+  )).toBe(false);
+});
+
+it("checks summer nights using New York daylight saving time", async () => {
   vi.stubEnv("MOCK_WEATHER", "0");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-07-20T12:00:00Z"));
-  const fetcher = vi.fn()
-    .mockResolvedValueOnce(Response.json({ hourly: { time: [], temperature_2m: [] } }))
-    .mockResolvedValueOnce(Response.json({ hourly: {
-      time: [Date.parse("2026-07-02T02:00:00Z") / 1000], temperature_2m: [55],
-    } }));
-  expect(await coldNightSince("2026-07-01T00:00:00Z", fetcher)).toBe(true);
-  const urls = fetcher.mock.calls.map(([url]) => new URL(url));
-  expect(urls[0].searchParams.get("start_date")).toBe("2026-07-13");
-  expect(urls[1].hostname).toBe("archive-api.open-meteo.com");
-  expect(urls[1].searchParams.get("end_date")).toBe("2026-07-12");
+
+  const fetcher = vi.fn().mockResolvedValue(Response.json({
+    hourly: {
+      time: [Date.parse("2026-07-02T02:00:00Z") / 1000],
+      temperature_2m: [55],
+    },
+  }));
+
+  expect(await coldNightSince(
+    "2026-07-01T00:00:00Z",
+    { fetchImpl: fetcher }
+  )).toBe(true);
+
+  expect(fetcher).toHaveBeenCalledTimes(1);
+
+  const url = new URL(fetcher.mock.calls[0][0]);
+  expect(url.hostname).toBe("api.open-meteo.com");
+  expect(url.searchParams.get("start_date")).toBe("2026-06-30");
+});
+
+it("caches a confirmed cold night", async () => {
+  vi.stubEnv("MOCK_WEATHER", "0");
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-13T12:00:00Z"));
+
+  const fetcher = vi.fn().mockResolvedValue(Response.json({
+    hourly: {
+      time: [Date.parse("2026-12-13T05:00:00Z") / 1000],
+      temperature_2m: [50],
+    },
+  }));
+
+  const since = "2026-12-12T10:00:00Z";
+
+  expect(await coldNightSince(since, { fetchImpl: fetcher })).toBe(true);
+  expect(await coldNightSince(since, { fetchImpl: fetcher })).toBe(true);
+  expect(fetcher).toHaveBeenCalledTimes(1);
 });

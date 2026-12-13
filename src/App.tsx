@@ -13,7 +13,7 @@ export function App() {
       </a>
       <header className="border-b border-rule bg-sheet">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          <Link to="/" className="inline-flex min-h-11 items-center rounded-md" aria-label="LemonAid home">
+          <Link to="/" className="inline-flex min-h-11 shrink-0 items-center rounded-md" aria-label="LemonAid home">
             <Wordmark />
           </Link>
           <LangSwitch />

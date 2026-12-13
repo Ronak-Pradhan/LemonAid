@@ -2,24 +2,14 @@
 // landlord link token = landlord, pro link token = pro. Responses never carry tokens.
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import multer from "multer";
-import type { ColdNightSince } from "../lib/attempts.ts";
 import { ActionError } from "../lib/issues.ts";
 import { createIssueService, type IssueService } from "../lib/issuesService.ts";
 import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
+import { coldNightSince } from "../lib/weather.ts";
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_PHOTO_BYTES } });
-
-let warnedColdNight = false;
-/** Until the repair clock (T10) lands: no cold night is ever seen, so heat fixes stay pending. */
-export const stubColdNightSince: ColdNightSince = async () => {
-  if (!warnedColdNight) {
-    warnedColdNight = true;
-    console.warn("coldNightSince: weather check not wired yet (T10); heat repairs stay pending.");
-  }
-  return false;
-};
 
 function token(req: Request): string | undefined {
   return typeof req.query.t === "string" && req.query.t ? req.query.t : undefined;
@@ -85,6 +75,7 @@ export function createIssuesRouter(service: IssueService): Router {
   return r;
 }
 
-export const router = createIssuesRouter(
-  createIssueService({ getStore, hub, coldNightSince: stubColdNightSince }),
-);
+/** The app's one issue service: routes and the clock tick share its per-issue lock. */
+export const issueService = createIssueService({ getStore, hub, coldNightSince: (since) => coldNightSince(since) });
+
+export const router = createIssuesRouter(issueService);
