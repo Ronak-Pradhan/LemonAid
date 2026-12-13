@@ -1,5 +1,6 @@
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 import { useIssue } from "./lib/useIssue.ts";
+import { ProJob } from "./features/pro/ProJob.tsx";
 
 // Placeholder shell from T0. Swastik owns this file from T5 on; each task
 // replaces its placeholder route with the real screen. Routes must match the
@@ -11,7 +12,7 @@ export function App() {
         <Route path="/" element={<Home />} />
         <Route path="/issue/:id" element={<LiveIssue />} />
         <Route path="/l/:id" element={<LiveIssue />} />
-        <Route path="/p/:id" element={<LiveIssue />} />
+        <Route path="/p/:id" element={<ProJob />} />
         {["/report", "/escalate/:id", "/address", "/building", "/newcomer", "/kit"].map((p) => (
           <Route key={p} path={p} element={<Placeholder path={p} />} />
         ))}

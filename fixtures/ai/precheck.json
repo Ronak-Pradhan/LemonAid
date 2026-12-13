@@ -1,0 +1,5 @@
+{
+  "_note": "Used when the vision model is off (no key, MOCK_AI=1) or fails. Freshness and reuse are still checked for real.",
+  "sameSpot": true,
+  "problemGone": true
+}
