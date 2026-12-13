@@ -1,0 +1,81 @@
+import type { IssueEvent, PublicIssue } from "@shared/contract";
+
+/**
+ * The 311 run as the screen sees it. The server (netlify/server/routes/escalate.ts)
+ * records each step as an issue event whose text is `stepText` in
+ * netlify/server/lib/string/run311.ts; keep TEXT_TO_STEP in sync with it.
+ */
+export type StepKey = "started" | "open" | "problem" | "location" | "address" | "apartment" | "contact" | "review" | "failed";
+
+const TEXT_TO_STEP: Record<string, StepKey> = {
+  "Started the demo replay.": "started",
+  "Started the live practice session.": "started",
+  "Opened the practice form.": "open",
+  "Filled in the problem.": "problem",
+  "Selected apartment as the location.": "location",
+  "Filled in the building address.": "address",
+  "Filled in the apartment number.": "apartment",
+  "Handed contact entry to the tenant.": "contact",
+  "Stopped at Review. Nothing was filed.": "review",
+  "Session interrupted before Review.": "failed",
+};
+
+/** Steps String takes after it starts (open ... review). */
+export const TOTAL_STEPS = 7;
+
+const ES: Record<StepKey, string> = {
+  started: "String abrió su navegador.",
+  open: "Abrió el formulario de práctica.",
+  problem: "Llenó el problema.",
+  location: "Eligió apartamento como lugar.",
+  address: "Llenó la dirección del edificio.",
+  apartment: "Llenó el número de apartamento.",
+  contact: "Te pasó los datos de contacto a ti.",
+  review: "Se detuvo en Revisar. No se presentó nada.",
+  failed: "La sesión se interrumpió antes de Revisar.",
+};
+
+export type RunRow = { key: StepKey | null; at: string; ms: number; text: string; textEs: string };
+
+/** The latest run's events (from its "string.started" on), with the time each step took. */
+export function latestRun(issue: PublicIssue): RunRow[] {
+  let start = -1;
+  issue.events.forEach((e, i) => {
+    if (e.kind === "string.started") start = i;
+  });
+  if (start === -1) return [];
+  const events: IssueEvent[] = issue.events.slice(start).filter((e) => e.kind.startsWith("string."));
+  return events.map((e, i) => {
+    const key = TEXT_TO_STEP[e.text] ?? null;
+    const prev = events[i - 1];
+    return {
+      key,
+      at: e.at,
+      ms: prev ? Math.max(0, Date.parse(e.at) - Date.parse(prev.at)) : 0,
+      text: e.text,
+      textEs: key ? ES[key] : e.text,
+    };
+  });
+}
+
+export type Phase = "consent" | "running" | "yourTurn" | "review" | "failed";
+
+export function phaseOf(issue: PublicIssue, rows: RunRow[], interrupted: boolean): Phase {
+  if (!issue.escalation) return "consent";
+  const keys = new Set(rows.map((r) => r.key));
+  if (issue.escalation.stoppedAt === "review" || keys.has("review")) return "review";
+  if (keys.has("failed") || interrupted) return "failed";
+  if (keys.has("contact")) return "yourTurn";
+  return "running";
+}
+
+export function seconds(ms: number, lang: string): string {
+  return `${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000)} s`;
+}
+
+/** Public 311 help page for the repair's problem (read-only; the tenant files there themselves). */
+export function cityPage(category: PublicIssue["category"]): string {
+  return category === "heat_hot_water"
+    ? "https://portal.311.nyc.gov/article/?kanumber=KA-01036"
+    : "https://portal.311.nyc.gov/article/?kanumber=KA-01074";
+}
