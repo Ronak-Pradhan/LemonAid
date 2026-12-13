@@ -1,8 +1,10 @@
 // The repair record as a service: load, check the role, bring the status up to
 // date, apply one action, save, publish. Every response is token-free.
 import type {
+  CreateIssueRequest,
   CreateIssueResponse,
   IssueResponse,
+  LandlordLinkResponse,
   RepairIssue,
   Role,
   VerifiedResident,
@@ -16,8 +18,19 @@ import {
   type ColdNightSince,
 } from "./attempts.ts";
 import { hasPhotoHash, precheck as realPrecheck, rememberPhotoHash, sha256Hex } from "./ai/precheck.ts";
+import { settlePayOnProof } from "./bilt/payOnProof.ts";
 import { backdateIssue } from "./demo.ts";
-import { ActionError, claimIssue, createIssue, issueLinks, parseCreateRequest, recordNotice, roleFor } from "./issues.ts";
+import {
+  ActionError,
+  appendEvent,
+  claimIssue,
+  createIssue,
+  issueLinks,
+  parseCreateRequest,
+  recordNotice,
+  requireRole,
+  roleFor,
+} from "./issues.ts";
 import { toPublic, type Hub } from "./realtime.ts";
 import type { Store } from "./store.ts";
 
@@ -32,6 +45,22 @@ export type IssueServiceDeps = {
 };
 
 export type AfterPhotoUpload = { bytes: Uint8Array; contentType: string; capturedAt: string };
+
+/** Who carried out an action for the resident. "mcp" = an AI agent through the MCP server (Bilt P6). */
+export type ActionOptions = { via?: "mcp" };
+
+/** Marks every event added after the first `from` events with params.via, so screens can label them. */
+export function tagVia(issue: RepairIssue, from: number, via: ActionOptions["via"]): RepairIssue {
+  if (!via || issue.events.length <= from) return issue;
+  const events = issue.events.map((e, i) => (i < from ? e : { ...e, params: { ...e.params, via } }));
+  return { ...issue, events };
+}
+
+/** The record after one change: payment follows the repair (P4), never the other way round. */
+function settle(before: RepairIssue, after: RepairIssue, now: Date, opts: ActionOptions = {}): RepairIssue {
+  if (after === before) return after;
+  return tagVia(settlePayOnProof(before, after, now), before.events.length, opts.via);
+}
 
 const NOT_FOUND = "We couldn't find this repair. Check the link.";
 
@@ -76,6 +105,7 @@ export function createIssueService(deps: IssueServiceDeps) {
     id: string,
     token: string | undefined,
     action: (issue: RepairIssue, role: Role, now: Date) => RepairIssue | null | Promise<RepairIssue | null>,
+    opts: ActionOptions = {},
   ): Promise<IssueResponse> {
     return locked(id, async () => {
       const store = await deps.getStore();
@@ -83,20 +113,75 @@ export function createIssueService(deps: IssueServiceDeps) {
       const role = roleFor(loaded, token);
       const now = clock();
       const current = await resolveStatus(loaded, now, deps.coldNightSince);
-      const next = (await action(current, role, now)) ?? current;
+      // The clock may have closed the repair on this read; that is the system's
+      // doing, so only the action's own events carry `via`.
+      const resolved = settle(loaded, current, now);
+      const acted = (await action(resolved, role, now)) ?? resolved;
+      const next = settle(resolved, acted, now, opts);
       await save(store, loaded, next);
       return { issue: toPublic(next, now, role), role };
     });
   }
 
+  /**
+   * Creates a record from an already checked request (the MCP tool builds its
+   * own). `beforePhotoUrl` may be empty: the resident adds the photo later.
+   */
+  async function createRecord(req: CreateIssueRequest, opts: ActionOptions = {}): Promise<CreateIssueResponse> {
+    const created = createIssue(req, clock());
+    // Links never go through MCP; the tenant page hands the landlord link over once.
+    const issue = tagVia(opts.via === "mcp" ? { ...created, landlordLinkPending: true } : created, 0, opts.via);
+    const store = await deps.getStore();
+    await store.putIssue(issue);
+    deps.hub.publish(issue);
+    return { issue: toPublic(issue), ...issueLinks(issue) };
+  }
+
   return {
     async create(body: unknown): Promise<CreateIssueResponse> {
       const req = parseCreateRequest(body);
-      const issue = createIssue(req, clock());
+      return createRecord(req);
+    },
+
+    createRecord,
+
+    /**
+     * The one-time landlord link handoff for a record an agent filed (P6). Only the
+     * resident's page, only once; later calls are refused, like the web flow that
+     * shows the link only to the browser that created the record.
+     */
+    landlordLinkOnce(id: string, token?: string): Promise<LandlordLinkResponse> {
+      return locked(id, async () => {
+        const store = await deps.getStore();
+        const issue = await load(store, id);
+        requireRole(roleFor(issue, token), ["tenant"], "Only the resident's page can get the landlord link.");
+        if (!issue.landlordLinkPending) throw new ActionError(409, "The landlord link was already handed out for this repair.");
+        const { landlordLinkPending: _done, ...rest } = issue;
+        await store.putIssue(rest);
+        deps.hub.publish(rest);
+        return { landlordUrl: issueLinks(issue).landlordUrl };
+      });
+    },
+
+    /** The resident adds the photo of the problem to a record filed without one (an agent filed it from text). */
+    async beforePhoto(id: string, token: string | undefined, upload: Omit<AfterPhotoUpload, "capturedAt">): Promise<IssueResponse> {
       const store = await deps.getStore();
-      await store.putIssue(issue);
-      deps.hub.publish(issue);
-      return { issue: toPublic(issue), ...issueLinks(issue) };
+      const check = (issue: RepairIssue, role: Role) => {
+        requireRole(role, ["tenant"], "Only the resident can add the photo of the problem.");
+        if (issue.beforePhotoUrl) throw new ActionError(409, "This repair already has a photo of the problem.");
+      };
+      const first = await load(store, id);
+      check(first, roleFor(first, token));
+      const saved = await store.putPhoto(upload.bytes, upload.contentType);
+      await rememberPhotoHash(store.backend, sha256Hex(upload.bytes), saved.url, clock());
+      return mutate(id, token, (current, role, now) => {
+        check(current, role);
+        return appendEvent(
+          { ...current, beforePhotoUrl: saved.url },
+          { actor: "tenant", kind: "before_photo.added", text: "Resident added a photo of the problem." },
+          now,
+        );
+      });
     },
 
     /** Role from the token; the 72-hour window is applied and saved on read. */
@@ -104,8 +189,8 @@ export function createIssueService(deps: IssueServiceDeps) {
       return mutate(id, token, () => null);
     },
 
-    notice(id: string, token?: string) {
-      return mutate(id, token, recordNotice);
+    notice(id: string, token?: string, opts?: ActionOptions) {
+      return mutate(id, token, recordNotice, opts);
     },
 
     claim(id: string, token?: string) {
@@ -142,7 +227,8 @@ export function createIssueService(deps: IssueServiceDeps) {
       return locked(id, async () => {
         const store = await deps.getStore();
         const loaded = await load(store, id);
-        const next = await resolveStatus(loaded, clock(), deps.coldNightSince);
+        const now = clock();
+        const next = settle(loaded, await resolveStatus(loaded, now, deps.coldNightSince), now);
         await save(store, loaded, next);
         return next !== loaded;
       });
@@ -158,14 +244,15 @@ export function createIssueService(deps: IssueServiceDeps) {
         const store = await deps.getStore();
         const loaded = await load(store, id);
         const now = clock();
-        const next = await resolveStatus(backdateIssue(loaded, hours), now, deps.coldNightSince);
+        const moved = backdateIssue(loaded, hours);
+        const next = settle(moved, await resolveStatus(moved, now, deps.coldNightSince), now);
         await save(store, loaded, next);
         return { issue: toPublic(next, now), role: "tenant" as const };
       });
     },
 
-    stillLeaking(id: string, token?: string) {
-      return mutate(id, token, markStillLeaking);
+    stillLeaking(id: string, token?: string, opts?: ActionOptions) {
+      return mutate(id, token, markStillLeaking, opts);
     },
 
     /**
@@ -177,8 +264,9 @@ export function createIssueService(deps: IssueServiceDeps) {
       id: string,
       token: string | undefined,
       action: (issue: RepairIssue, role: Role, now: Date) => RepairIssue | null | Promise<RepairIssue | null>,
+      opts?: ActionOptions,
     ) {
-      return mutate(id, token, action);
+      return mutate(id, token, action, opts);
     },
 
     /** The raw stored record for a role check that needs the link tokens. Never send it to a client. */
@@ -187,12 +275,17 @@ export function createIssueService(deps: IssueServiceDeps) {
       return { issue, role: roleFor(issue, token) };
     },
 
-    confirm(id: string, token?: string) {
-      return mutate(id, token, async (issue, role, now) => {
-        confirmFix(issue, role, now); // validate before asking for a lease
-        const verified = deps.verifyResident ? await deps.verifyResident(issue.unit).catch(() => null) : null;
-        return confirmFix(issue, role, now, verified);
-      });
+    confirm(id: string, token?: string, opts?: ActionOptions) {
+      return mutate(
+        id,
+        token,
+        async (issue, role, now) => {
+          confirmFix(issue, role, now); // validate before asking for a lease
+          const verified = deps.verifyResident ? await deps.verifyResident(issue.unit).catch(() => null) : null;
+          return confirmFix(issue, role, now, verified);
+        },
+        opts,
+      );
     },
   };
 }

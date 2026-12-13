@@ -13,12 +13,14 @@ import { router as landlord } from "./routes/landlord.ts";
 import { router as stopgap } from "./routes/stopgap.ts";
 import { router as exportRoutes } from "./routes/export.ts";
 import { router as demo } from "./routes/demo.ts";
+import { router as mcp } from "./routes/mcp.ts";
 
 // Every feature adds its router here (one line each, see the plan's ownership map).
 const routers: Router[] = [health, photos, abatement, report, issues, cron, landlord, building, address, pros, escalate, stopgap, exportRoutes, demo];
 
 export function createApp() {
   const app = express();
+  app.use("/mcp", mcp); // Bilt P6: remote MCP server, its own body cap and rate limit (before the app's parser)
   app.use(express.json({ limit: "1mb" }));
   for (const r of routers) app.use("/api", r);
   app.use("/api", (_req, res) => {

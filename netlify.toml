@@ -12,7 +12,7 @@
 
 # The server only gets API and WebSocket traffic; the CDN serves the app.
 [server]
-  path = ["/api/*", "/ws"]
+  path = ["/api/*", "/ws", "/mcp"]
   includedFiles = ["data/**", "fixtures/**"]
 
 # Single-page app routes (keep in sync with src/routes.tsx). Never use a

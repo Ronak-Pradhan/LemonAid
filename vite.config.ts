@@ -14,6 +14,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": api,
+      "/mcp": api,
       "/ws": { target: api.replace(/^http/, "ws"), ws: true },
     },
   },
