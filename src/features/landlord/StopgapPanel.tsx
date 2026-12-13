@@ -54,7 +54,8 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
   const stopgap = item ? issue.stopgaps.filter((s) => s.item === item).at(-1) : undefined;
   const pending = stopgap?.status === "pending";
   const paid = stopgap?.status === "paid";
-  const demo = mode === "mock" || !!stopgap?.checkoutSessionId.startsWith(MOCK_STOPGAP_SESSION_PREFIX);
+  // A started stopgap is labeled by its own session; before that, by the server's mode.
+  const demo = stopgap ? stopgap.checkoutSessionId.startsWith(MOCK_STOPGAP_SESSION_PREFIX) : mode === "mock";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
