@@ -19,7 +19,7 @@ type Status = {
 
 /**
  * /escalate/:id (F5). Consent first; then String's run log and live view; then
- * the hand-off: the tenant adds contact details and presses Submit themselves.
+ * the hand-off: the practice run never submits; the tenant files the real complaint on NYC311.
  */
 export function EscalateScreen() {
   const { id = "" } = useParams();
@@ -136,9 +136,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
 
       <Card title={es ? "Datos de la queja" : "Confirm complaint details"}>
         <p className="mb-4 text-sm text-ink-2">
-          {es
-            ? "Corrige los datos antes de iniciar. Esta práctica no presenta una queja."
-            : "Correct these details before starting. This rehearsal does not file a complaint."}
+          {es ? "Corrige los datos antes de iniciar." : "Correct these details before starting."}
         </p>
 
         <div className="grid gap-3">
@@ -178,40 +176,6 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             </select>
           </label>
         </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(
-                  `Address: ${address}\\nApartment: ${unit}\\nProblem: ${CATEGORY_LABELS[category]}`
-                );
-                setCopied(true);
-              } catch {
-                setStartError(es ? "No se pudo copiar." : "Clipboard unavailable.");
-              }
-            }}
-          >
-            {copied ? (es ? "Copiado" : "Copied") : (es ? "Copiar datos" : "Copy complaint details")}
-          </Button>
-
-          <a
-            href={cityPage(category)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 font-semibold underline"
-          >
-            {es ? "Abrir NYC311 oficial" : "Open official NYC311"}
-            <ExternalLink aria-hidden className="size-4" />
-          </a>
-        </div>
-
-        <p className="mt-3 text-sm text-ink-2">
-          {es
-            ? "Introduce los datos en el sitio oficial y envía la queja tú mismo."
-            : "Transfer the details to the official city form and submit it yourself."}
-        </p>
       </Card>
 
       {closed && phase === "consent" ? (
@@ -271,6 +235,44 @@ function Escalate({ issue }: { issue: PublicIssue }) {
           </div>
         </div>
       )}
+
+      <section aria-labelledby="direct-title" className="max-w-3xl space-y-3 border-t border-rule pt-6">
+        <h2 id="direct-title" className="text-lg font-bold">
+          {es ? "¿Prefieres presentarla directamente?" : "Rather file it directly?"}
+        </h2>
+        <p className="text-ink-2">
+          {es
+            ? "Copia los datos y presenta la queja tú mismo en el sitio oficial NYC311."
+            : "Copy the details and file the complaint yourself on the official NYC311 site."}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  `Address: ${address}\nApartment: ${unit}\nProblem: ${CATEGORY_LABELS[category]}`
+                );
+                setCopied(true);
+              } catch {
+                setStartError(es ? "No se pudo copiar." : "Clipboard unavailable.");
+              }
+            }}
+          >
+            {copied ? (es ? "Copiado" : "Copied") : (es ? "Copiar datos" : "Copy complaint details")}
+          </Button>
+
+          <a
+            href={cityPage(category)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 font-semibold underline"
+          >
+            {es ? "Abrir NYC311 oficial" : "Open official NYC311"}
+            <ExternalLink aria-hidden className="size-4" />
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

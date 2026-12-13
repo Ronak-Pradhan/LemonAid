@@ -3,7 +3,7 @@ import { isMock } from "../mock.ts";
 import { lookupBuilding } from "../nyc/address.ts";
 import { buildingHistory } from "../nyc/hpd.ts";
 import { buildingZip, matchesDeedOwner, nearbyViolations } from "./city.ts";
-import { askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, type IndexedDiscussion } from "./string.ts";
+import { addressFromListingUrl, askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, type IndexedDiscussion } from "./string.ts";
 import { DEMO_SUFFIX, demoListing, demoQuotes, demoRent, hasDemoQuotes, hasDemoRent, replayDemo } from "./demo.ts";
 import { repairSpeedFor, seededRepairSpeed } from "./repairSpeed.ts";
 
@@ -25,6 +25,9 @@ export type AddressReport = {
   recorded replay (no String key, or the live source failed).
 */
 export type RunStep = { site: string; code?: string; param?: string; demo?: true; ms: number; ok: boolean; empty?: boolean };
+
+/** Run-log label for a known demo listing URL (replayed in every mode). */
+const DEMO_LISTING_STEP = "Listing (demo listing)";
 
 export class AddressError extends Error {
   status: number;
@@ -53,7 +56,7 @@ export async function addressReport(query: string): Promise<AddressReport> {
   const runLog: AddressReport["runLog"] = [];
   async function read<T>(site: string, source: () => Promise<T>, code?: string, param?: string): Promise<T> {
     const start = Date.now();
-    const step = { site, ...(code ? { code } : {}), ...(param ? { param } : {}), ...(site.endsWith(DEMO_SUFFIX) ? { demo: true as const } : {}) };
+    const step = { site, ...(code ? { code } : {}), ...(param ? { param } : {}), ...(site.endsWith(DEMO_SUFFIX) || site === DEMO_LISTING_STEP ? { demo: true as const } : {}) };
     try {
       signal.throwIfAborted();
       const value = await Promise.race([source(), deadline]);
@@ -76,13 +79,23 @@ export async function addressReport(query: string): Promise<AddressReport> {
     let input = { address: q, lister: "", photos: [] as string[] };
     let demoReused: string[] | null = null;
     if (listing) {
-      if (mock) {
-        const demo = await read("Listing (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1100, value: demoListing(listing.origin + listing.pathname.replace(/\/$/, "")) }, signal), "listing");
-        if (!demo) throw new AddressError(422, "Enter the street address to check this listing in demo mode.");
+      // A known demo URL (fixtures/address/listings.json) replays in every mode: its lister and photos are
+      // made up, but the building and its ACRIS deed check below are real.
+      const demo = demoListing(listing.origin + listing.pathname.replace(/\/$/, ""));
+      if (demo) {
+        await read(DEMO_LISTING_STEP, () => replayDemo({ ms: 1100, value: demo }, signal), "listing");
         input = { address: demo.address, lister: demo.lister, photos: demo.photos };
-        demoReused = demo.reused;
+        demoReused = demo.photos.length ? demo.reused : null;
+      } else if (mock) {
+        throw new AddressError(422, "Enter the street address to check this listing in demo mode.");
       } else {
-        input = await read("Listing", () => readListing(listing, signal), "listing");
+        // A listing String cannot read still gets a report when its URL names the address.
+        input = await read("Listing", () => readListing(listing, signal), "listing").catch(error => {
+          if (error instanceof AddressError) throw error; // the overall timeout
+          const address = addressFromListingUrl(listing);
+          if (!address) throw new AddressError(422, "We could not read that listing. Enter the street address instead.");
+          return { address, lister: "", photos: [] as string[] };
+        });
       }
     }
     const building = await read("NYC address", () => lookupBuilding(input.address), "address");

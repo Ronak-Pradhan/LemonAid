@@ -57,7 +57,9 @@ export function AddressScreen() {
     } catch (err) {
       if (ctl.signal.aborted) return;
       const g = await geo;
-      if ((err instanceof ApiFailure && err.status === 404) || !g) {
+      if (err instanceof ApiFailure && err.status === 422 && looksLikeUrl(text)) {
+        setError(t("addr.listingUnread"));
+      } else if ((err instanceof ApiFailure && err.status === 404) || !g) {
         setError(t("addr.notFound"));
       } else {
         setError(err instanceof Error ? err.message : t("addr.notFound"));
