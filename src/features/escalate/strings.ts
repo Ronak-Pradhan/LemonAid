@@ -5,6 +5,9 @@ import { useLang, type Lang } from "../../lib/i18n.tsx";
 // shared dictionary in src/lib/i18n.tsx does not conflict with other tasks; same
 // fallback rule (missing key in a language -> English).
 const en = {
+  "portal.session.title": "Official NYC311 form",
+  "portal.session.body": "String is filling the real NYC311 complaint form. It stops before Complete and Submit.",
+  "portal.session.openTab": "Watch String in a separate tab",
   "demo.filled": "Demo details filled in from this laptop",
   "contact.firstName": "First name",
   "contact.lastName": "Last name",
@@ -116,6 +119,9 @@ const en = {
 type Key = keyof typeof en;
 
 const es: Partial<Record<Key, string>> = {
+  "portal.session.title": "Formulario oficial de NYC311",
+  "portal.session.body": "String está llenando el formulario real de quejas de NYC311. Se detiene antes de Complete and Submit.",
+  "portal.session.openTab": "Ver a String en otra pestaña",
   "demo.filled": "Datos de demostración llenados desde esta computadora",
   "contact.firstName": "Nombre",
   "contact.lastName": "Apellido",
@@ -225,6 +231,9 @@ const es: Partial<Record<Key, string>> = {
 };
 
 const zh: Partial<Record<Key, string>> = {
+  "portal.session.title": "NYC311 官方表格",
+  "portal.session.body": "String 正在填写真实的 NYC311 投诉表，并会在 Complete and Submit 之前停下。",
+  "portal.session.openTab": "在新标签页查看 String",
   "demo.filled": "已从这台电脑填入演示资料",
   "contact.firstName": "名字",
   "contact.lastName": "姓氏",
@@ -333,6 +342,9 @@ const zh: Partial<Record<Key, string>> = {
 };
 
 const hi: Partial<Record<Key, string>> = {
+  "portal.session.title": "NYC311 का आधिकारिक फ़ॉर्म",
+  "portal.session.body": "String असली NYC311 शिकायत फ़ॉर्म भर रहा है। यह Complete and Submit से पहले रुक जाता है।",
+  "portal.session.openTab": "String को अलग टैब में देखें",
   "demo.filled": "इस लैपटॉप से डेमो जानकारी भरी गई",
   "contact.firstName": "पहला नाम",
   "contact.lastName": "आख़िरी नाम",
@@ -441,6 +453,9 @@ const hi: Partial<Record<Key, string>> = {
 };
 
 const bn: Partial<Record<Key, string>> = {
+  "portal.session.title": "NYC311-এর অফিসিয়াল ফর্ম",
+  "portal.session.body": "String আসল NYC311 অভিযোগ ফর্ম পূরণ করছে। এটি Complete and Submit-এর আগে থামে।",
+  "portal.session.openTab": "String-কে আলাদা ট্যাবে দেখুন",
   "demo.filled": "এই ল্যাপটপ থেকে ডেমোর তথ্য পূরণ করা হয়েছে",
   "contact.firstName": "নামের প্রথম অংশ",
   "contact.lastName": "নামের শেষ অংশ",

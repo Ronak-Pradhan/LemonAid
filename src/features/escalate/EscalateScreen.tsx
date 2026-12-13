@@ -6,6 +6,7 @@ import { useLang } from "../../lib/i18n.tsx";
 import { Badge, Button, Card, Figure, Skeleton, SkeletonLines, cx } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useIssue } from "../../lib/useIssue.ts";
+import { demoHeaders } from "../../lib/demoKey.ts";
 import { TOTAL_STEPS, cityPage, latestRun, phaseOf, type Phase } from "./runState.ts";
 import { StepLog } from "./StepLog.tsx";
 import { useEscalateT } from "./strings.ts";
@@ -57,7 +58,7 @@ export function EscalateScreen() {
 function useStatus(issue: PublicIssue) {
   const [status, setStatus] = useState<Status | null>(null);
   const refresh = useCallback(() => {
-    api<Status>(`/api/issues/${issue.id}/escalate`)
+    api<Status>(`/api/issues/${issue.id}/escalate`, { headers: demoHeaders() })
       .then(setStatus)
       .catch(() => {});
   }, [issue.id]);
@@ -293,7 +294,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
           <p>{t("closed")}</p>
         </Card>
       ) : phase === "consent" ? (
-        <Consent portal={portal} onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live"} />
+        <Consent portal={portal} onStart={() => start()} onReplay={() => start(true)} busy={busy} error={startError} offerReplay={status?.mode === "live" && !portal} />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
           <div className="min-w-0 space-y-4">
@@ -308,7 +309,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                   <Button icon={<RotateCcw aria-hidden className="size-5" />} loading={busy} onClick={() => start()}>
                     {t("failed.again")}
                   </Button>
-                  {mode === "live" && (
+                  {mode === "live" && !portal && (
                     <Button variant="secondary" disabled={busy} onClick={() => start(true)}>
                       {t("failed.replay")}
                     </Button>
@@ -324,8 +325,8 @@ function Escalate({ issue }: { issue: PublicIssue }) {
             <StepLog rows={rows} pending={phase === "running" ? "string" : phase === "yourTurn" ? "you" : null} />
           </div>
           <div className="min-w-0 lg:sticky lg:top-6">
-            <Card title={t("session.title")}>
-              <p>{t("run.practice")}</p>
+            <Card title={t(portalRun ? "portal.session.title" : "session.title")}>
+              <p>{t(portalRun ? "portal.session.body" : "run.practice")}</p>
               {mode === "live" && liveViewUrl &&
                 phase !== "review" && phase !== "failed" && (
                   <a
@@ -334,13 +335,15 @@ function Escalate({ issue }: { issue: PublicIssue }) {
                     rel="noreferrer"
                     className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold underline"
                   >
-                    {t("session.openTab")}
+                    {t(portalRun ? "portal.session.openTab" : "session.openTab")}
                     <ExternalLink aria-hidden className="size-4" />
                   </a>
                 )}
-              <p className="mt-3 text-sm text-ink-2">
-                {t("session.sample")}
-              </p>
+              {!portalRun && (
+                <p className="mt-3 text-sm text-ink-2">
+                  {t("session.sample")}
+                </p>
+              )}
             </Card>
           </div>
         </div>

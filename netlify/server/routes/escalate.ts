@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { isMock } from "../lib/mock.ts";
 import { projectFile } from "../lib/paths.ts";
 import { hub } from "../lib/realtime.ts";
@@ -72,14 +72,23 @@ const endpoint = "/issues/:id/escalate";
 const DEMO_KEYS = ["address", "unit", "firstName", "lastName", "phone", "email", "ownerFirstName", "ownerLastName", "ownerPhone", "heatKind", "heatTime"] as const;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
+/** On a deploy, the presenter's browser proves itself with NYC311_DEMO_KEY (from a ?demo= link). */
+function demoKeyMatches(key: unknown): boolean {
+  const expected = process.env.NYC311_DEMO_KEY ?? "";
+  if (expected.length < 16 || typeof key !== "string") return false;
+  const a = Buffer.from(key);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
 /**
  * Demo autofill for the 311 page. Values live only in the presenter's local .env
- * (NYC311_DEMO, a JSON object) and are served only to a browser on this machine,
- * never on a deploy or to another device on the network.
+ * (NYC311_DEMO, a JSON object, or a Netlify env var) and are served only to a browser
+ * on this machine or one holding the demo key. Never commit the values.
  */
-export function demoPrefill(hostname: string): Partial<Record<(typeof DEMO_KEYS)[number], string>> | undefined {
+export function demoPrefill(hostname: string, key?: unknown): Partial<Record<(typeof DEMO_KEYS)[number], string>> | undefined {
   const raw = process.env.NYC311_DEMO;
-  if (!raw || !LOCAL_HOSTS.has(hostname)) return undefined;
+  if (!raw || !(LOCAL_HOSTS.has(hostname) || demoKeyMatches(key))) return undefined;
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     const out: Partial<Record<(typeof DEMO_KEYS)[number], string>> = {};
@@ -113,7 +122,7 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     const start = issue.events.findLastIndex(e => e.kind === "string.started");
     res.json({
       lang: issue.lang, mode: isMock("string") ? "replay" : "live", portal: !isMock("string") && portalEnabled(),
-      demo: !isMock("string") && portalEnabled() ? demoPrefill(req.hostname) : undefined,
+      demo: !isMock("string") && portalEnabled() ? demoPrefill(req.hostname, req.get("x-lemonaid-demo")) : undefined,
       session: run && { ...run, liveViewUrl, mode: replay ? "replay" : "live",
         interrupted: !run.stoppedAt && !active.has(issue.id) && !starting.has(issue.id) },
       events: issue.events.slice(Math.max(0, start)).filter(e => e.kind.startsWith("string.")),
@@ -194,13 +203,14 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     }
     let pending = starting.get(issue.id);
     if (!pending) {
-      pending = start(issue, isMock("string") || req.body.replay === true, details);
+      // Real 311 mode shows only the real portal: no practice replay.
+      pending = start(issue, isMock("string") || (req.body.replay === true && !portalEnabled()), details);
       starting.set(issue.id, pending);
     }
     try {
       res.json(await pending);
     } catch {
-      res.status(503).json({ error: "Could not open the session. Try the demo replay." });
+      res.status(503).json({ error: portalEnabled() ? "Could not open the NYC311 session. Try again." : "Could not open the session. Try the demo replay." });
     } finally {
       starting.delete(issue.id);
     }
