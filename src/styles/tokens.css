@@ -176,6 +176,9 @@ h1 {
 }
 :lang(zh) h1 {
   line-height: 1.2;
+  /* Chinese titles break at phrase ends (spaces, punctuation), not mid-phrase; overlong phrases still wrap. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 :is(:lang(hi), :lang(bn)) :is(h1, h2, h3, [class*="leading-[0."], [class*="leading-[1.0"]) {
   line-height: 1.35;

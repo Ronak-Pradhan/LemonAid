@@ -738,8 +738,8 @@ const zh: Dict = {
   "step.escalated": "可提交 311",
   "stamp.pass": "通过",
   "stamp.fail": "未通过",
-  "home.title.a": "把维修落实到位。",
-  "home.title.b": "签约前先了解这栋楼。",
+  "home.title.a": "催房东修好。",
+  "home.title.b": "签约前，先查这栋楼。",
   "home.lede2": "拍张照片，寄出信件，然后盯着计时，直到房东真正修好。要搬家？先查查这栋楼。",
   "home.proof.after": "LemonAid 会把每次维修都保留在记录中，直到租客说真正修好为止。",
   "addr.title": "签约前先查地址",
@@ -1372,7 +1372,7 @@ const hi: Dict = {
 };
 
 const bn: Dict = {
-  "home.eyebrow2": "বিনামূল্যে। অধিকার ও চিঠি পাবেন এই ভাষায়:",
+  "home.eyebrow2": "বিনামূল্যে। অধিকার ও চিঠি:",
   "pro.job": "মেরামতের কাজ",
   "pro.loading": "কাজটি লোড হচ্ছে",
   "pro.noKey": "এই কাজের লিংকের শেষের কী (key) অংশটি নেই। বাড়িওয়ালাকে পুরো লিংকটি আবার পাঠাতে বলুন।",
