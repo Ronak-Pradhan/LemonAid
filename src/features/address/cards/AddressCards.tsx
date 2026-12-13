@@ -67,71 +67,15 @@ function Source({ href, children }: { href?: string; children: ReactNode }) {
   );
 }
 
-<<<<<<< HEAD
-export function RepairSpeedCard({ r }: { r: AddressReport; demo: boolean }) {
-  const { t } = useLang();
-=======
 export function RepairSpeedCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
->>>>>>> origin/main
   const s = r.repairSpeed;
-  const city = r.cityRepairStats;
-
-  const confirmed = !s.demo && s.confirmedRepairs > 0;
-  const benchmark = city?.violations ?? city?.complaints;
-
   return (
-<<<<<<< HEAD
-    <Card tone="record" title={t("addr.speed.title")}>
-      {confirmed ? (
-        <Figure
-          value={`${s.medianDays}`}
-          unit={t("addr.days")}
-          caption={`Median resident-confirmed repair time across ${s.confirmedRepairs} LemonAid records.`}
-        />
-      ) : benchmark ? (
-        <>
-          <Figure
-            value={`${benchmark.medianDays}`}
-            unit={t("addr.days")}
-            caption={city?.violations
-              ? `Median HPD violation status duration, across ${benchmark.sampleSize} closed violations.`
-              : `Median NYC 311 complaint closure time, across ${benchmark.sampleSize} closed complaints.`}
-          />
-          <p className="mt-2 text-sm text-ink-2">
-            Government records from the last 2 years.
-            Closure does not necessarily establish that a resident confirmed a repair.
-          </p>
-        </>
-=======
     <Card tone="record" title={t("addr.speed.title")} action={(s.demo) && <DemoBadge />}>
       {s.confirmedRepairs > 0 ? (
         <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={plural(t, lang, "addr.speed.caption", s.confirmedRepairs)} />
->>>>>>> origin/main
       ) : (
-        <p className="text-ink-2">
-          Insufficient repair or government closure records to calculate a reliable duration.
-        </p>
-      )}
-
-      {city && (
-        <div className="mt-3 space-y-2 text-sm">
-          {city.complaints && (
-            <p>311 median closure: {city.complaints.medianDays} days ({city.complaints.sampleSize} complaints)</p>
-          )}
-          {city.violations && (
-            <p>HPD median status duration: {city.violations.medianDays} days ({city.violations.sampleSize} violations)</p>
-          )}
-          <p>Historical HPD records: {city.openViolations} open, {city.closedViolations} closed.</p>
-          {city.categories.filter(c => c.sampleSize >= 3).map(c => (
-            <div key={c.category} className="flex justify-between gap-2">
-              <span>{t(`cat.${c.category}`)}</span>
-              <span>{c.medianDays} days ({c.sampleSize})</span>
-            </div>
-          ))}
-          <Source href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC 311 records</Source>
-          <Source href="https://data.cityofnewyork.us/d/wvxf-dwi5">HPD records</Source>
-        </div>
+        <p className="text-ink-2">{t("addr.speed.none")}</p>
       )}
     </Card>
   );
@@ -192,17 +136,9 @@ export function CityRecordsCard({ r }: { r: AddressReport }) {
   const complaints = r.city.categories.reduce((n, c) => n + c.city.complaints_2y, 0);
   const latest = r.city.timeline[0];
   return (
-<<<<<<< HEAD
-    <Card tone="record" title={t("addr.city.title")} action={demo && <Badge kind="demo" />}>
-      {cats.length === 0 ? (
-        <p>{r.runLog.some(l => l.site === "Building history" && !l.ok)
-          ? "City records could not be retrieved. This does not mean the building has no violations."
-          : t("addr.city.none")}</p>
-=======
     <Card tone="record" title={t("addr.city.title")}>
       {active.length === 0 ? (
         <p>{t("addr.city.none")}</p>
->>>>>>> origin/main
       ) : (
         <>
           <p>
@@ -240,44 +176,7 @@ export function CityRecordsCard({ r }: { r: AddressReport }) {
 export function RentCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   return (
-<<<<<<< HEAD
-    <Card title={lang === "es" ? "Alquileres del edificio" : "Rents in this building"} action={demo && <Badge kind="demo" />}>
-      {r.buildingRent ? (
-        <section className="space-y-3">
-          <h3 className="text-xl font-bold">{r.buildingRent.buildingName || r.building.address}</h3>
-          <p className="text-sm text-ink-2">{lang === "es" ? "Anuncios consultados" : "Listings checked"}: {new Date(r.buildingRent.checkedAt).toLocaleString(lang)}</p>
-          {[...new Set(r.buildingRent.units.map(u => u.bedrooms))].sort((a,b) => a-b).map(beds => {
-            const units = r.buildingRent!.units.filter(u => u.bedrooms === beds);
-            const low = Math.min(...units.map(u => u.monthlyUsd));
-            const high = Math.max(...units.map(u => u.monthlyUsd));
-            return <details key={beds} className="rounded-md border border-rule p-3">
-              <summary className="cursor-pointer font-semibold">
-                {beds === 0 ? "Studio" : `${beds} ${lang === "es" ? "dorm." : beds === 1 ? "bedroom" : "bedrooms"}`} · {usd(low, lang)}{high !== low ? `–${usd(high, lang)}` : ""}/mo
-                <span className="block text-sm font-normal text-ink-2">{units.length} {lang === "es" ? "unidades anunciadas" : "advertised units"}</span>
-              </summary>
-              <ul className="mt-2 divide-y divide-rule text-sm">
-                {units.map(u => <li key={u.unit} className="py-2">
-                  <strong>#{u.unit} · {usd(u.monthlyUsd, lang)}/mo</strong>
-                  {u.bathrooms !== null && <span> · {u.bathrooms} bath</span>}
-                  {u.squareFeet !== null && <span> · {u.squareFeet} ft²</span>}
-                  {u.netEffectiveUsd !== null && <p>Net effective: {usd(u.netEffectiveUsd, lang)}/mo</p>}
-                </li>)}
-              </ul>
-            </details>;
-          })}
-          <Source href={r.buildingRent.sourceUrl}>{lang === "es" ? "Ver disponibilidad" : "Check listing availability"}</Source>
-          <p className="text-sm text-ink-2">{lang === "es" ? "Precios anunciados; sujetos a cambios." : "Asking rents only, not signed leases. Missing apartment types may be unavailable or unlisted."}</p>
-        </section>
-      ) : <p className="text-ink-2">{lang === "es" ? "No se pudieron obtener precios por unidad." : "No exact-building unit prices could be retrieved."}</p>}
-      <h3 className="mt-5 border-t border-rule pt-4 font-semibold">{lang === "es" ? "Comparación del código postal (todos los tamaños)" : "ZIP-code comparison (all apartment sizes)"}</h3>
-      {r.rent && r.rent.sampleSize < 5 && (
-        <p className="mb-2 text-sm text-ink-2">
-          Limited sample. This is not a reliable neighborhood rent estimate.
-        </p>
-      )}
-=======
     <Card title={t("addr.rent.title")} action={(demoFor(r, "rent")) && <DemoBadge />}>
->>>>>>> origin/main
       {r.rent ? (
         <>
           <p className="tabular text-3xl font-extrabold">
@@ -326,11 +225,7 @@ export function QuotesCard({ r }: { r: AddressReport }) {
   return (
     <Card title={t("addr.quotes.title")} action={(demoFor(r, "quotes")) && <DemoBadge />}>
       {r.quotes.length === 0 ? (
-<<<<<<< HEAD
-        <p className="text-ink-2">{r.discussions?.length ? "Individual review excerpts could not be retrieved; indexed information is shown below." : t("addr.quotes.none")}</p>
-=======
         discussions.length === 0 && <p className="text-ink-2">{t("addr.quotes.none")}</p>
->>>>>>> origin/main
       ) : (
         <ul className="space-y-4">
           {r.quotes.slice(0, 3).map((q) => (
@@ -387,14 +282,6 @@ export function RunLog({ r }: { r: AddressReport }) {
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
         <Timer aria-hidden className="size-5" /> {t("addr.runlog")}
       </summary>
-<<<<<<< HEAD
-      <ul className="tabular pb-2 text-sm">
-        {r.runLog.map((l) => (
-          <li key={l.site} className="flex justify-between gap-3 py-1">
-            <span>{l.site}</span>
-            <span className={l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}>
-              {(l.ms / 1000).toFixed(1)} s, {l.reason ?? (l.empty ? "No results" : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail"))}
-=======
       <ul className="tabular divide-y divide-rule pb-2">
         {rows.map((l, i) => (
           <li key={`${l.site}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
@@ -404,7 +291,6 @@ export function RunLog({ r }: { r: AddressReport }) {
             </span>
             <span className={`whitespace-nowrap ${l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}`}>
               {time(l.ms)}, {l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
->>>>>>> origin/main
             </span>
           </li>
         ))}

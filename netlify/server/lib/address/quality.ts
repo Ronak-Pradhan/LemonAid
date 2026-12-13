@@ -67,7 +67,7 @@ export function relevantDiscussion(
   }
 
   if (domain === "openigloo.com") {
-    return /^\/(?:nyc buildings|building\/nyc)\//i.test(path);
+    return /^\/nyc buildings\//i.test(path);
   }
 
   if (domain === "reddit.com" && !/\/r\//i.test(path)) {

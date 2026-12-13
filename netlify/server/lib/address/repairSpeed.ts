@@ -41,6 +41,6 @@ export async function repairSpeedFor(bbl: string, backend?: Backend): Promise<Re
     .filter((i): i is RepairIssue => i !== null && i.bbl === bbl)
     .map(daysToConfirmedFix)
     .filter((d): d is number => d !== null);
-  if (!days.length) return { medianDays: 0, confirmedRepairs: 0, demo: false };
+  if (!days.length) return seededRepairSpeed(bbl);
   return { medianDays: Math.max(1, Math.round(median(days))), confirmedRepairs: days.length, demo: false };
 }

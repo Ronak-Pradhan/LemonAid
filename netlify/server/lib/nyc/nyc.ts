@@ -17,8 +17,6 @@ type GeosearchResponse = {
 export type Complaint = {
   unique_key: string;
   created_date?: string;
-  closed_date?: string;
-  status?: string;
   complaint_type?: string;
   descriptor?: string;
   descriptor_2?: string;
@@ -28,7 +26,6 @@ export type Violation = {
   violationid: string;
   inspectiondate?: string;
   novissueddate?: string;
-  currentstatusdate?: string;
   novdescription?: string;
   violationstatus?: string;
   class?: string;
@@ -37,7 +34,7 @@ export type Violation = {
 const geosearchUrl = "https://geosearch.planninglabs.nyc/v2/search";
 const openDataUrl = "https://data.cityofnewyork.us/resource/";
 const cacheSeconds = 15 * 60;
-const pageSize = 1000;
+const pageSize = 250;
 const maxCacheEntries = 32;
 const staleCacheMs = 24 * 60 * 60 * 1000;
 
@@ -81,7 +78,7 @@ async function fetchNYC<T>(url: URL): Promise<T> {
     let response: Response;
     try {
       response = await fetch(url, {
-        signal: AbortSignal.timeout(14_000),
+        signal: AbortSignal.timeout(6_000),
       });
     } catch (error) {
       if (attempt === 0) continue;
@@ -207,14 +204,7 @@ async function getRecords<Id extends string, Row extends Record<Id, string>>(
       $limit: String(pageSize),
     }).toString();
 
-    const started = Date.now();
-    console.log("[NYC] Fetching dataset", dataset, { after });
     const page = await fetchNYC<Row[]>(url);
-    console.log("[NYC] Dataset response", {
-      dataset,
-      records: page.length,
-      ms: Date.now() - started
-    });
     if (!Array.isArray(page)) throw new Error(`Unexpected response from dataset ${dataset}`);
     records.push(...page);
     if (page.length < pageSize) return records;
@@ -238,21 +228,16 @@ async function loadCityRecords(bbl: string) {
       "erm2-nwe9",
       `agency = 'HPD' AND bbl = '${bbl}'`,
       "unique_key",
-      "created_date,closed_date,status,complaint_type,descriptor,descriptor_2",
+      "created_date,complaint_type,descriptor,descriptor_2",
     ),
     getRecords<"violationid", Violation>(
       "wvxf-dwi5",
       `bbl = '${bbl}' OR ((bbl IS NULL OR bbl = '') AND boroid = ${boro} AND block = ${block} AND lot = ${lot})`,
       "violationid",
-      "inspectiondate,novissueddate,currentstatusdate,novdescription,violationstatus,class",
+      "inspectiondate,novissueddate,novdescription,violationstatus,class",
       true,
     ),
   ]);
-  console.log("[NYC] Building history", {
-    bbl,
-    complaints: complaints.length,
-    violations: violations.length
-  });
   return { complaints, violations };
 }
 
