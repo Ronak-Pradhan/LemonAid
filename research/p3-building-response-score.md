@@ -69,6 +69,14 @@ Open questions:
 - CTO: does Rent a Home or Resident Reviews show any repair-speed number for Alliance buildings yet?
 - Is a score from a few LemonAid issues meaningful? Proposal: show it only after a minimum number of confirmed repairs, and say "not enough data yet" otherwise.
 
+## City data check: "closed" is not "fixed"
+
+From one live NYC Open Data query (HPD complaints and problems, dataset `ygpa-z7cr`, closed problems received since 2026-01-01, top 12 closure reasons, 859,234 problems): 28.9% closed because the inspector couldn't get in or couldn't finish, and only 28.1% closed with any sign of a fix (mostly a phone call). 25.7% were inspected with no violation, and 17.2% had a violation issued. So a score built on city closure dates would reward landlords whose tenants weren't home. Full numbers and the query: [research comment on #1](https://github.com/Ronak-Pradhan/LemonAid/issues/1#issuecomment-7663593474).
+
+What this changes in the candidates:
+- B2 and B3 show two numbers side by side: "City says closed in X days" (real HPD data) and "Confirmed fixed in Y days" (LemonAid).
+- If the team adopts the 72-hour dispute window for F3, "closed with no dispute" counts separately from "confirmed by the tenant".
+
 ## Open decisions for the team
 
 1. B5: real link to the team board, or a scripted step? Proposal: start scripted, switch to real if the board is ready.
