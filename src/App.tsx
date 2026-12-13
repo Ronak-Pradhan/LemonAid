@@ -1,3 +1,5 @@
+import BuildingFlow from "./features/building/BuildingFlow";
+import NewcomerTraps from "./features/newcomer/NewcomerTraps";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 import { useIssue } from "./lib/useIssue.ts";
 
@@ -12,7 +14,9 @@ export function App() {
         <Route path="/issue/:id" element={<LiveIssue />} />
         <Route path="/l/:id" element={<LiveIssue />} />
         <Route path="/p/:id" element={<LiveIssue />} />
-        {["/report", "/escalate/:id", "/address", "/building", "/newcomer", "/kit"].map((p) => (
+        <Route path="/building" element={<BuildingFlow initialAddress="" />} />
+        <Route path="/newcomer" element={<NewcomerTraps />} />
+        {["/report", "/escalate/:id", "/address", "/kit"].map((p) => (
           <Route key={p} path={p} element={<Placeholder path={p} />} />
         ))}
       </Routes>

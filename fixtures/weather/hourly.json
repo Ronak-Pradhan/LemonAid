@@ -1,0 +1,7 @@
+{
+  "hourly_units": { "time": "unixtime", "temperature_2m": "°F" },
+  "hourly": {
+    "time": [1797040800, 1797044400, 1797048000, 1797051600],
+    "temperature_2m": [44.8, 43.6, 43.4, 42.7]
+  }
+}
