@@ -12,6 +12,13 @@ const DEMO_SUFFIX = " - demo data";
 
 const usd = (n: number, lang: string) => new Intl.NumberFormat(`${lang}-US`, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
+/** Source URLs grouped by site, largest group first. */
+const bySite = (urls: string[]) => {
+  const groups = new Map<string, string[]>();
+  for (const u of urls) groups.set(hostname(u), [...(groups.get(hostname(u)) ?? []), u]);
+  return [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+};
+
 const hostname = (u: string) => {
   try {
     return new URL(u).hostname.replace(/^www\./, "");
@@ -21,9 +28,26 @@ const hostname = (u: string) => {
 };
 
 /** Older reports carry only the English site label; newer ones a code too. */
+const LEGACY_CODES: Record<string, string> = {
+  "NYC address": "address",
+  "Building history": "history",
+  "HPD nearby violations": "nearby",
+  "LemonAid repair records": "repairs",
+  "ACRIS deed": "deed",
+};
 const stepCode = (l: Step) =>
   l.code ??
-  (/^Listing/.test(l.site) ? "listing" : /^TinEye/.test(l.site) ? "photos" : /asking rents/i.test(l.site) ? "rent" : /quotes|reviews/i.test(l.site) ? "quotes" : undefined);
+  LEGACY_CODES[l.site] ??
+  (/^Listing/.test(l.site) ? "listing"
+    : /^TinEye/.test(l.site) ? "photos"
+    : / indexed search$/.test(l.site) ? "discussions"
+    : / rental search$/.test(l.site) ? "rentals"
+    : /asking rents/i.test(l.site) ? "rent"
+    : /quotes|reviews/i.test(l.site) ? "quotes"
+    : undefined);
+const stepParam = (l: Step) => l.param ?? /^(\S+) (indexed|rental) search$/.exec(l.site)?.[1];
+/** Extra String searches that found nothing collapse into one run-log line. */
+const isQuietSearch = (l: Step) => l.ok && !!l.empty && ["discussions", "rentals"].includes(stepCode(l) ?? "");
 const isDemoStep = (l: Step) => !!l.demo || l.site.endsWith(DEMO_SUFFIX);
 /** True when the step behind a card replayed recorded demo data. */
 const demoFor = (r: AddressReport, code: string) => r.runLog.some((l) => stepCode(l) === code && isDemoStep(l));
@@ -161,8 +185,10 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           {r.rent.sampleSize < 5 && <p className="mt-1 text-ink-2">{t("addr.rent.limited")}</p>}
           {r.rent.sources.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-x-4">
-              {r.rent.sources.slice(0, 3).map((s) => (
-                <Source key={s} href={s}>{hostname(s)}</Source>
+              {bySite(r.rent.sources).slice(0, 3).map(([site, urls]) => (
+                <Source key={site} href={urls[0]}>
+                  {urls.length > 1 ? plural(t, lang, "addr.rent.onSite", urls.length).replace("{site}", site) : site}
+                </Source>
               ))}
             </div>
           )}
@@ -190,10 +216,15 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
 
 export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { t } = useLang();
+  // A search summary that repeats a quote already shown adds nothing.
+  const discussions = (r.discussions ?? []).filter((d) => {
+    const head = d.summary.replace(/(…|\.\.\.)$/, "").trim().slice(0, 40).toLowerCase();
+    return !r.quotes.some((q) => q.text.toLowerCase().includes(head));
+  });
   return (
     <Card title={t("addr.quotes.title")} action={(demo || demoFor(r, "quotes")) && <DemoBadge />}>
       {r.quotes.length === 0 ? (
-        <p className="text-ink-2">{t("addr.quotes.none")}</p>
+        discussions.length === 0 && <p className="text-ink-2">{t("addr.quotes.none")}</p>
       ) : (
         <ul className="space-y-4">
           {r.quotes.slice(0, 3).map((q) => (
@@ -207,11 +238,11 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           ))}
         </ul>
       )}
-      {!!r.discussions?.length && (
-        <section className="mt-4 space-y-3 border-t border-rule pt-4">
+      {discussions.length > 0 && (
+        <section className={r.quotes.length ? "mt-4 space-y-3 border-t border-rule pt-4" : "space-y-3"}>
           <h4 className="font-semibold">{t("addr.quotes.discussions")}</h4>
           <p className="text-ink-2">{t("addr.quotes.discussionsNote")}</p>
-          {r.discussions.map((d) => (
+          {discussions.map((d) => (
             <div key={d.sourceUrl} className="space-y-1">
               <p className="font-semibold">{d.title}</p>
               <p>{d.summary}</p>
@@ -229,7 +260,7 @@ function stepLabel(t: (k: string) => string, l: Step) {
   const code = stepCode(l);
   const key = code ? `addr.step.${code}` : "";
   const label = key ? t(key) : key;
-  if (key && label !== key) return label.replace("{site}", l.param ?? "");
+  if (key && label !== key) return label.replace("{site}", stepParam(l) ?? "");
   return l.site.endsWith(DEMO_SUFFIX) ? l.site.slice(0, -DEMO_SUFFIX.length) : l.site;
 }
 
@@ -237,23 +268,40 @@ export function RunLog({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   if (r.runLog.length === 0) return null;
   const secs = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const time = (ms: number) => (ms < 100 ? t("addr.runlog.instant") : `${secs.format(ms / 1000)} s`);
+  // A live source that failed but whose recorded fallback filled the card is shown as the fallback only.
+  const cardFilled: Record<string, boolean> = { quotes: r.quotes.length > 0 || !!r.discussions?.length, rent: !!r.rent };
+  const filledLater = (l: Step, i: number) =>
+    (!l.ok || !!l.empty) &&
+    (cardFilled[stepCode(l) ?? ""] || r.runLog.some((o, j) => j !== i && o.ok && !o.empty && stepCode(o) && stepCode(o) === stepCode(l)));
+  const rows = r.runLog.filter((l, i) => !isQuietSearch(l) && !filledLater(l, i));
+  const quiet = r.runLog.filter(isQuietSearch);
   return (
     <details open className="rounded-[var(--radius-control)] border border-rule bg-sheet px-4 py-2">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
         <Timer aria-hidden className="size-5" /> {t("addr.runlog")}
       </summary>
       <ul className="tabular divide-y divide-rule pb-2">
-        {r.runLog.map((l, i) => (
+        {rows.map((l, i) => (
           <li key={`${l.site}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
             <span className="flex flex-wrap items-center gap-2">
               {stepLabel(t, l)}
               {isDemoStep(l) && <DemoBadge />}
             </span>
             <span className={`whitespace-nowrap ${l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}`}>
-              {l.ms < 100 ? t("addr.runlog.instant") : `${secs.format(l.ms / 1000)} s`}, {l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
+              {time(l.ms)}, {l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
             </span>
           </li>
         ))}
+        {quiet.length > 0 && (
+          <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
+            <span>
+              {plural(t, lang, "addr.runlog.quiet", quiet.length)}
+              <span className="block text-sm text-ink-2">{[...new Set(quiet.map((l) => stepParam(l) ?? l.site))].join(", ")}</span>
+            </span>
+            <span className="whitespace-nowrap text-ink-2">{time(Math.max(...quiet.map((l) => l.ms)))}</span>
+          </li>
+        )}
       </ul>
     </details>
   );
