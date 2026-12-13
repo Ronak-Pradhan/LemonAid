@@ -1,15 +1,15 @@
 // Reads the curated rules in data/rights.json. The LLM never invents law: rules come only from that file.
 import { readFileSync } from "node:fs";
-import path from "node:path";
 import { CATEGORIES, type Category, type Right } from "../../../shared/contract.ts";
 import { translateTexts } from "./ai/translate.ts";
+import { projectFile } from "./paths.ts";
 
 type Localized = Record<string, string>;
 type Entry = { rule: Localized; what_to_do?: Localized; source_url: string };
 type RightsData = { rights: Partial<Record<Category, Entry[]>>; always: Entry[]; newcomer: Entry[] };
 
 // data/ sits at the repo root; resolved from this file so it works inside the Netlify Server bundle.
-const DATA_FILE = path.resolve(import.meta.dirname, "../../../data/rights.json");
+const DATA_FILE = projectFile("data/rights.json");
 let cached: RightsData | undefined;
 function data(): RightsData {
   cached ??= JSON.parse(readFileSync(DATA_FILE, "utf8")) as RightsData;

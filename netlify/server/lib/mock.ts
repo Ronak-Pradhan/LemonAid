@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { projectFile } from "./paths.ts";
 
 export type Integration = "ai" | "bilt" | "whop" | "string" | "maps";
 
@@ -19,7 +20,7 @@ export function isMock(name: Integration): boolean {
 
 // fixtures/ sits at the repo root; resolve it from this file so it works locally
 // and inside the Netlify Server bundle (included via includedFiles).
-const FIXTURES = path.resolve(import.meta.dirname, "../../../fixtures");
+const FIXTURES = projectFile("fixtures");
 
 /** Reads fixtures/<relPath> as JSON. */
 export function fixture<T>(relPath: string): T {
