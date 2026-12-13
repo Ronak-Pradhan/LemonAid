@@ -9,6 +9,14 @@ import { useLang, type Lang } from "../../lib/i18n.tsx";
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "lh.nav.repairs": "Repairs",
+  "lh.nav.buildings": "Buildings",
+  "lh.nav.payments": "Payments",
+  "lh.stat.onTime": "Fixed on time",
+  "lh.stat.noFixes": "No fixes yet",
+  "lh.b.open": "{n} open",
+  "lh.b.fixed": "{n} fixed",
+  "lh.pay.none": "No payments yet. When you book a pro through Bilt, the payment shows here.",
   "lh.title": "Your repairs",
   "lh.back": "All your repairs",
   "lh.s.new": "New",
@@ -180,6 +188,14 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "lh.nav.repairs": "Reparaciones",
+  "lh.nav.buildings": "Edificios",
+  "lh.nav.payments": "Pagos",
+  "lh.stat.onTime": "Arregladas a tiempo",
+  "lh.stat.noFixes": "Aún sin arreglos",
+  "lh.b.open": "{n} abiertas",
+  "lh.b.fixed": "{n} arregladas",
+  "lh.pay.none": "Aún no hay pagos. Cuando reserve un técnico con Bilt, el pago aparece aquí.",
   "lh.title": "Sus reparaciones",
   "lh.back": "Todas sus reparaciones",
   "lh.s.new": "Nueva",
@@ -354,6 +370,14 @@ const es: Dict = {
 };
 
 const zh: Dict = {
+  "lh.nav.repairs": "维修",
+  "lh.nav.buildings": "楼宇",
+  "lh.nav.payments": "付款",
+  "lh.stat.onTime": "按时修好",
+  "lh.stat.noFixes": "还没有修好的",
+  "lh.b.open": "{n} 个未完成",
+  "lh.b.fixed": "{n} 个已修好",
+  "lh.pay.none": "还没有付款。通过 Bilt 预约师傅后，付款会显示在这里。",
   "lh.title": "你的维修",
   "lh.back": "所有维修",
   "lh.s.new": "新",
@@ -527,6 +551,14 @@ const zh: Dict = {
 };
 
 const hi: Dict = {
+  "lh.nav.repairs": "मरम्मतें",
+  "lh.nav.buildings": "इमारतें",
+  "lh.nav.payments": "भुगतान",
+  "lh.stat.onTime": "समय पर ठीक",
+  "lh.stat.noFixes": "अभी कोई मरम्मत पूरी नहीं",
+  "lh.b.open": "{n} बाकी",
+  "lh.b.fixed": "{n} ठीक",
+  "lh.pay.none": "अभी कोई भुगतान नहीं। Bilt से मिस्त्री बुक करने पर भुगतान यहाँ दिखेगा।",
   "lh.title": "आपकी मरम्मतें",
   "lh.back": "सभी मरम्मतें",
   "lh.s.new": "नई",
@@ -700,6 +732,14 @@ const hi: Dict = {
 };
 
 const bn: Dict = {
+  "lh.nav.repairs": "মেরামত",
+  "lh.nav.buildings": "ভবন",
+  "lh.nav.payments": "পেমেন্ট",
+  "lh.stat.onTime": "সময়মতো ঠিক",
+  "lh.stat.noFixes": "এখনো কোনো মেরামত শেষ হয়নি",
+  "lh.b.open": "{n}টি বাকি",
+  "lh.b.fixed": "{n}টি ঠিক",
+  "lh.pay.none": "এখনো কোনো পেমেন্ট নেই। Bilt-এর মাধ্যমে মিস্ত্রি বুক করলে পেমেন্ট এখানে দেখাবে।",
   "lh.title": "আপনার মেরামত",
   "lh.back": "সব মেরামত",
   "lh.s.new": "নতুন",

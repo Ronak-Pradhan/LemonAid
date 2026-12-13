@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { rememberRepair, savedRepairs, stageOf } from "./myRepairs.ts";
+import { fixedOnTime, rememberRepair, savedRepairs, stageOf } from "./myRepairs.ts";
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -26,5 +26,13 @@ describe("landlord repair list", () => {
     expect(stageOf("claimed", "2026-12-13")).toBe("progress");
     expect(stageOf("fixed_pending", "x")).toBe("wait");
     expect(stageOf("confirmed", "x")).toBe("done");
+  });
+});
+
+describe("fixed on time", () => {
+  it("compares the fix to the class target", () => {
+    expect(fixedOnTime("2026-12-01T00:00:00Z", "2026-12-06T00:00:00Z", "B")).toBe(true);
+    expect(fixedOnTime("2026-12-01T00:00:00Z", "2026-12-03T00:00:00Z", "C")).toBe(false);
+    expect(fixedOnTime(undefined, "2026-12-03T00:00:00Z", "C")).toBeNull();
   });
 });

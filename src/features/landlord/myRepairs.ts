@@ -34,3 +34,12 @@ export function stageOf(status: string, claimedAt?: string): LandlordStage {
   if (!claimedAt) return "new";
   return "progress";
 }
+
+const DAY = 24 * 3600_000;
+const TARGET_DAYS: Record<string, number> = { C: 1, B: 7, A: 30 };
+
+/** True when the fix landed within our target for its class (counted from the tenant's letter). */
+export function fixedOnTime(noticeSentAt: string | undefined, fixedAt: string | undefined, hpdClass: string): boolean | null {
+  if (!noticeSentAt || !fixedAt) return null;
+  return Date.parse(fixedAt) - Date.parse(noticeSentAt) <= (TARGET_DAYS[hpdClass] ?? 7) * DAY;
+}
