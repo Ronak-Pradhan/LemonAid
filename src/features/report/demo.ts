@@ -50,16 +50,17 @@ export const DEMO_ISSUE: PublicIssue = {
   category: "mold_leak",
   hpdClass: "B",
   detected: DEMO_ANALYZE.issues,
-  beforePhotoUrl: "",
+  beforePhotoUrl: "/demo/before.svg",
   noticeSentAt: iso(158),
   claimedAt: iso(150),
   attempts: [
     {
       n: 1,
       startedAt: iso(150),
+      afterPhotoUrl: "/demo/after-reused.svg",
       precheck: { sameSpot: false, problemGone: false, reused: true, fresh: false, pass: false, reasons: ["Not the same spot as the first photo", "This photo was found in another repair record"] },
     },
-    { n: 2, startedAt: iso(30), fixedAt: iso(4), precheck: { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: [] } },
+    { n: 2, startedAt: iso(30), afterPhotoUrl: "/demo/after-fixed.svg", fixedAt: iso(4), precheck: { sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true, reasons: [] } },
   ],
   events: [
     { at: iso(160), actor: "tenant", kind: "created", text: "Tenant reported a leak under the kitchen sink." },

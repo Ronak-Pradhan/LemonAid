@@ -8,6 +8,8 @@ import { useIssue } from "../../lib/useIssue.ts";
 import { DEMO_ISSUE } from "../report/demo.ts";
 import { ClockCard } from "./ClockCard.tsx";
 import { MeterCard } from "./MeterCard.tsx";
+import { Progress } from "./Progress.tsx";
+import { ProofLink } from "./ProofLink.tsx";
 import { Timeline } from "./Timeline.tsx";
 import { VerifiedBadge } from "./VerifiedBadge.tsx";
 import { formatWhen } from "./time.ts";
@@ -122,6 +124,9 @@ function IssueView({ issue, error, act, demo }: Props) {
         <h1 className="text-3xl font-extrabold sm:text-4xl">
           {issue.address}, {t("issue.apt")} {issue.unit}
         </h1>
+        <div className="max-w-2xl pt-4">
+          <Progress issue={issue} />
+        </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
@@ -162,16 +167,17 @@ function IssueView({ issue, error, act, demo }: Props) {
           </Card>
 
           <MeterCard issue={issue} />
+          {!demo && <ProofLink issueId={issue.id} />}
 
           {landlordUrl && !closed && <ShareCard url={landlordUrl} />}
         </aside>
 
         <section aria-labelledby="record" className="space-y-4 lg:col-start-1 lg:row-start-1">
           <h2 id="record" className="text-2xl font-bold">{t("issue.record")}</h2>
-          {issue.beforePhotoUrl && (
-            <figure>
-              <img src={issue.beforePhotoUrl} alt={t("issue.before")} className="max-h-72 w-full rounded-[var(--radius-surface)] border border-rule bg-sheet object-contain" />
-              <figcaption className="mt-1 text-sm text-ink-2">{t("issue.before")}</figcaption>
+          {issue.beforePhotoUrl && issue.attempts.every((a) => !a.afterPhotoUrl && !a.precheck) && (
+            <figure className="relative max-w-md">
+              <img src={issue.beforePhotoUrl} alt={t("issue.before")} className="aspect-[4/3] w-full rounded-[var(--radius-surface)] border border-rule object-cover" />
+              <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-bold tracking-wide text-white uppercase">{t("issue.before")}</figcaption>
             </figure>
           )}
           <Timeline issue={issue} />

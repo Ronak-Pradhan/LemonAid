@@ -264,3 +264,48 @@ export const STOPGAP_SENT_EVENT = "stopgap.sent";
 export const STOPGAP_PAID_EVENT = "stopgap.paid";
 /** Mock-mode checkout session ids start with this, so screens can label them honestly. */
 export const MOCK_STOPGAP_SESSION_PREFIX = "mock_";
+
+// T17 (proof package, F3 export). GET /api/issues/:id/proof[?t=<landlord or pro token>]
+// One record, free, readable by anyone holding a valid link for the issue. Never
+// carries link tokens. Every time is New York time, already formatted with "ET",
+// so the screen, print and any later bulk export (Whop, T16) show the same text.
+export type ProofTime = { iso: string; et: string };
+export type ProofTone = "ok" | "neutral" | "wait" | "alert";
+/** "Confirmed by the resident" and "Not disputed within 72 hours" are always distinct labels. */
+export type ProofOutcome = { label: string; how: string; at?: ProofTime; tone: ProofTone };
+export type ProofAttempt = {
+  n: number;
+  startedAt: ProofTime;
+  afterPhotoUrl?: string;
+  photoBy?: string; // "Landlord" or "Pro"
+  photoAt?: ProofTime; // when the after-photo shown was added
+  precheck?: { pass: boolean; estimated: boolean; checks: { label: string; ok: boolean }[]; reasons: string[] };
+  rejected: { at: ProofTime; text: string }[]; // earlier after-photos in this attempt that did not pass
+  fixedAt?: ProofTime;
+  outcome?: ProofOutcome;
+};
+export type ProofPackage = {
+  id: string;
+  title: string; // "LemonAid repair proof"
+  address: string;
+  unit: string;
+  category: Category;
+  categoryLabel: string;
+  hpdClass: HpdClass;
+  hpdClassLabel: string; // "Class B if cited"
+  ifCitedText: string;
+  problems: { label: string; severity: Severity; evidence?: string }[];
+  beforePhotoUrl: string;
+  reportedAt: ProofTime;
+  noticeSentAt?: ProofTime;
+  claimedAt?: ProofTime;
+  noticeToFix?: string; // "1 day 6 hours"
+  status: IssueStatus;
+  result: ProofOutcome; // where the record stands now
+  verifiedResident?: string; // T15 line, when the confirm step matched a lease
+  attempts: ProofAttempt[];
+  stopgaps: { item: string; amount: string; status: Stopgap["status"]; via: string; sentAt?: ProofTime; paidAt?: ProofTime }[];
+  timeline: { at: ProofTime; actor: string; text: string }[];
+  generatedAt: ProofTime;
+  footer: string;
+};
