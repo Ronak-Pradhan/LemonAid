@@ -120,6 +120,26 @@ describe("stopgap routes", () => {
   });
 });
 
+describe("simulated payment", () => {
+  it("only the landlord can mark it received; it is labeled simulated and never changes status", async () => {
+    const { base, store, issue } = await start();
+    const body = (await (await post(`${base}/stopgap?t=${issue.landlordToken}`)).json()) as StopgapStartResponse;
+    const url = `${base}/stopgap/${body.stopgap.id}/simulate`;
+
+    expect((await post(url, {})).status).toBe(403);
+    const ok = (await (await post(`${url}?t=${issue.landlordToken}`, {})).json()) as IssueResponse;
+    expect(ok.issue.stopgaps[0]).toMatchObject({ status: "paid", simulated: true });
+    expect(ok.issue.status).toBe("claimed");
+
+    await post(`${url}?t=${issue.landlordToken}`, {});
+    const saved = (await store.getIssue(issue.id))!;
+    const paid = saved.events.filter((e) => e.kind === "stopgap.paid");
+    expect(paid).toHaveLength(1);
+    expect(paid[0].text).toContain("simulated");
+    expect(paid[0].params).toMatchObject({ item: "space_heater", simulated: true });
+  });
+});
+
 describe("GET /api/stopgap/mode", () => {
   it("says mock when the checkout has no mode (no secret)", async () => {
     const { base } = await start();

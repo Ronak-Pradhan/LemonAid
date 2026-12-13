@@ -60,6 +60,7 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
+  const [hostedUrl, setHostedUrl] = useState("");
   const base = `/api/issues/${encodeURIComponent(issue.id)}`;
   const auth = `t=${encodeURIComponent(token)}`;
 
@@ -84,23 +85,29 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
   if (!item) return null;
   const Icon = ICON[item];
 
+  // Creates the real Bilt Checkout session (staging), then stays on this page:
+  // Bilt's staging checkout never completes a test payment, so the payment step is simulated.
   async function pay() {
-    // Open the tab inside the click so the browser allows it; point it at Bilt once we have the session.
-    const tab = demo ? null : window.open("", "_blank");
     setBusy(true);
     setError("");
     setBlocked(false);
     try {
       const res = await api<StopgapStartResponse>(`${base}/stopgap?${auth}`, { method: "POST", json: { item } });
-      if (res.hostedUrl && tab) {
-        tab.opener = null;
-        tab.location.href = res.hostedUrl;
-      } else {
-        tab?.close();
-        if (res.hostedUrl) setBlocked(true);
-      }
+      setHostedUrl(res.hostedUrl ?? "");
     } catch (e) {
-      tab?.close();
+      setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function simulate() {
+    if (!stopgap) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`${base}/stopgap/${encodeURIComponent(stopgap.id)}/simulate?${auth}`, { method: "POST" });
+    } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
     } finally {
       setBusy(false);
@@ -138,24 +145,29 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
         <div role="status" className="flex items-start gap-3 rounded-[var(--radius-control)] bg-ok-tint p-3 text-ok">
           <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
           <div>
-            <p className="font-semibold">{t("ll.stop.paid")}</p>
-            <p className="text-ink">{t(demo ? "ll.stop.paid.mock" : "ll.stop.paid.staging")}</p>
+            <p className="font-semibold">{t(stopgap?.simulated ? "ll.stop.received" : "ll.stop.paid")}</p>
+            <p className="text-ink">{t(stopgap?.simulated ? "ll.stop.paid.simulated" : demo ? "ll.stop.paid.mock" : "ll.stop.paid.staging")}</p>
             <p className="text-ink">{t("ll.stop.paid.body")}</p>
           </div>
         </div>
       ) : pending ? (
         <div className="space-y-3">
-          <div role="status" className="flex items-start gap-3 rounded-[var(--radius-control)] bg-wait-tint p-3">
-            <span aria-hidden className="mt-0.5 size-5 shrink-0 animate-spin rounded-full border-2 border-wait/30 border-t-wait motion-reduce:animate-none" />
-            <div>
-              <p className="font-semibold text-wait">{t("ll.stop.waiting")}</p>
-              <p className="text-ink">{t(demo ? "ll.stop.waitingDemo.body" : "ll.stop.waiting.body")}</p>
-            </div>
-          </div>
-          {!demo && (
-            <Button block variant="secondary" icon={<ExternalLink aria-hidden className="size-5" />} loading={busy} onClick={pay}>
-              {t("ll.stop.reopen")}
-            </Button>
+          <p role="status" className="rounded-[var(--radius-control)] bg-wait-tint p-3 text-ink">
+            {t("ll.stop.simulate.body")}
+          </p>
+          <Button block size="lg" icon={<CreditCard aria-hidden className="size-5" />} loading={busy} onClick={simulate}>
+            {t("ll.stop.simulate")}
+          </Button>
+          {hostedUrl && (
+            <a
+              href={hostedUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline underline-offset-4"
+            >
+              <ExternalLink aria-hidden className="size-4" />
+              {t("ll.stop.viewStaging")}
+            </a>
           )}
         </div>
       ) : (

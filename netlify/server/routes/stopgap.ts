@@ -75,16 +75,23 @@ export function recordStopgap(issue: RepairIssue, role: Role, stopgap: Stopgap, 
 }
 
 /** Marks a stopgap paid, once. Only called after the server read Bilt's session. Never touches status. */
-export function markStopgapPaid(issue: RepairIssue, stopgapId: string, now: Date): RepairIssue | null {
+export function markStopgapPaid(issue: RepairIssue, stopgapId: string, now: Date, opts: { simulated?: boolean } = {}): RepairIssue | null {
   const stopgap = issue.stopgaps.find((s) => s.id === stopgapId);
   if (!stopgap || stopgap.status === "paid") return null;
   return appendEvent(
-    { ...issue, stopgaps: issue.stopgaps.map((s) => (s.id === stopgapId ? { ...s, status: "paid" as const } : s)) },
+    {
+      ...issue,
+      stopgaps: issue.stopgaps.map((s) =>
+        s.id === stopgapId ? { ...s, status: "paid" as const, ...(opts.simulated ? { simulated: true } : {}) } : s,
+      ),
+    },
     {
       actor: "system",
       kind: STOPGAP_PAID_EVENT,
-      text: `Payment confirmed by Bilt Checkout for ${STOPGAP_ITEMS[stopgap.item].label}.`,
-      params: { item: stopgap.item },
+      text: opts.simulated
+        ? `Payment for ${STOPGAP_ITEMS[stopgap.item].label} marked received (simulated: Bilt's staging checkout doesn't complete test payments).`
+        : `Payment confirmed by Bilt Checkout for ${STOPGAP_ITEMS[stopgap.item].label}.`,
+      params: { item: stopgap.item, ...(opts.simulated ? { simulated: true } : {}) },
     },
     now,
   );
@@ -140,6 +147,23 @@ export function createStopgapRouter(service: IssueService, checkout: StopgapChec
       const status = await checkout.pollSession(stopgap.checkoutSessionId);
       if (status !== "paid") return service.get(id, t);
       return service.update(id, t, (current, _role, now) => markStopgapPaid(current, stopgapId, now));
+    }),
+  );
+
+  // Bilt's staging checkout never completes a test payment, so the landlord can
+  // mark it received here. The record says it was simulated everywhere it shows.
+  r.post(
+    "/issues/:id/stopgap/:stopgapId/simulate",
+    handle(async (req): Promise<IssueResponse> => {
+      const id = String(req.params.id);
+      const t = token(req);
+      const stopgapId = String(req.params.stopgapId);
+      const { issue, role } = await service.loadWithRole(id, t);
+      requireRole(role, ["landlord"], LANDLORD_ONLY);
+      const stopgap = issue.stopgaps.find((s) => s.id === stopgapId);
+      if (!stopgap) throw new ActionError(404, "We couldn't find that stopgap on this repair.");
+      if (stopgap.status === "paid") return service.get(id, t);
+      return service.update(id, t, (current, _role, now) => markStopgapPaid(current, stopgapId, now, { simulated: true }));
     }),
   );
 
