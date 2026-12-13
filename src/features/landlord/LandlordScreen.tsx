@@ -33,9 +33,6 @@ const DISPUTE_WINDOW_MS = 72 * HOUR;
 /** Our response targets by HPD class (ours, never a legal deadline). Same as the tenant screen. */
 const TARGET_DAYS: Record<HpdClass, number> = { C: 1, B: 7, A: 30 };
 
-/** T10's ClockState, read when the server includes it on the issue. */
-type ClockLike = { sinceNoticeHours: number; attempts: number; nextAction: string; targetLabel: string; hpdClass: HpdClass; ifCitedText: string };
-
 type Act = (action: string, body?: unknown) => Promise<unknown>;
 
 /** Reasons without the "estimated" marker (shown as a badge instead). */
@@ -147,7 +144,7 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
 function ClockPanel({ issue }: { issue: PublicIssue }) {
   const { lang, t } = useLandlordT();
   const now = useNow();
-  const clock = (issue as PublicIssue & { clock?: ClockLike }).clock;
+  const clock = issue.clock; // T10, computed by the server
   const hpdClass = clock?.hpdClass ?? issue.hpdClass;
   const attempt = Math.max(1, clock?.attempts ?? issue.attempts.length);
   const closed = isClosed(issue);
@@ -156,8 +153,8 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
   const overdue = showDue && now > due;
   // A closed record stops the clock at the fix that closed it.
   const fixedAt = closed ? issue.attempts.at(-1)?.fixedAt : undefined;
-  // T10's strings are English; other languages keep the translated ones.
-  const english = lang === "en" && clock;
+  // T10's class detail is English only; other languages keep the short badge.
+  const citedDetail = lang === "en" ? clock?.ifCitedText : undefined;
 
   return (
     <Card tone="record" className="space-y-4">
@@ -174,8 +171,9 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
         <Badge>
           {t("issue.attempt")} {attempt}
         </Badge>
-        <Badge kind="info">{english ? clock.ifCitedText : `${t("issue.class")} ${hpdClass} ${t("issue.ifCited")}`}</Badge>
+        <Badge kind="info">{`${t("issue.class")} ${hpdClass} ${t("issue.ifCited")}`}</Badge>
       </div>
+      {citedDetail && <p className="text-sm text-ink-2">{citedDetail}</p>}
       {showDue && (
         <div className={cx("flex items-start gap-3 rounded-[var(--radius-control)] p-3", overdue ? "bg-alert-tint text-alert" : "bg-paper")}>
           <CalendarClock aria-hidden className="mt-0.5 size-5 shrink-0" />
@@ -184,7 +182,7 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
               {overdue ? t("ll.overdue") : t("ll.dueBy")} <span className="tabular">{formatWhen(new Date(due!).toISOString(), lang)}</span>
             </p>
             <p className={cx("text-sm", overdue ? "text-alert" : "text-ink-2")}>
-              {english ? clock.targetLabel : t("ll.targetLine", { days: t(`ll.target.${hpdClass}`) })}
+              {t("ll.targetLine", { days: t(`ll.target.${hpdClass}`) })}
             </p>
           </div>
         </div>

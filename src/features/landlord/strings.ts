@@ -81,7 +81,7 @@ const es: Dict = {
   "ll.lede": "Un residente reportó esta reparación. Esto es lo que hay que hacer y para cuándo.",
   "ll.loading": "Cargando la reparación",
   "ll.badLink.title": "Este enlace es para el dueño",
-  "ll.badLink.body": "Pide al inquilino que lo envíe otra vez. El enlace completo termina con una clave larga después de ?t=.",
+  "ll.badLink.body": "Pida al inquilino que lo envíe otra vez. El enlace completo termina con una clave larga después de ?t=.",
   "ll.retry": "Intentar otra vez",
   "ll.clock.since": "desde la carta del residente el",
   "ll.clock.fixedIn": "desde la carta del residente hasta el arreglo",
