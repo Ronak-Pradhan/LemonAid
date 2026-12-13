@@ -7,5 +7,6 @@ export { Sheet } from "./Sheet";
 export { LangSwitch } from "./LangSwitch";
 export { Figure } from "./Figure";
 export { Wordmark } from "./Wordmark";
+export { PaymentConfirmed } from "./PaymentConfirmed";
 export { CATEGORY_ICON, SEVERITY_CLASS } from "./categoryMeta.ts";
 export { cx } from "./cx";
