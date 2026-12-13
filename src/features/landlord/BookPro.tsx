@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, CalendarCheck, CalendarX, CloudOff, ExternalLink, HardHat, RotateCw } from "lucide-react";
-import { BOOK_PRO_EVENT, BOOKING_CANCELLED_EVENT, type BookProRequest, type Category, type PublicIssue } from "@shared/contract";
+import { BOOK_PRO_EVENT, BOOKING_CANCELLED_EVENT, type Category, type PublicIssue } from "@shared/contract";
 import { Badge, Button, Card, Skeleton } from "../../components/ui/index.ts";
-import { PayHold, PayOnProofOption, parseQuote } from "./PayOnProof.tsx";
+import { PayHold } from "./PayOnProof.tsx";
+import { AgentCalls, Checkout, type CheckoutPro } from "./Checkout.tsx";
 import { api } from "../../lib/api.ts";
 import { useLandlordT } from "./strings.ts";
 
@@ -84,10 +85,8 @@ export function BookPro({ issue, act }: Props) {
   const { list, retry } = useLicensedPros(tradeFor(issue.category), zip);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  // Pay on proof (P4): offered until a payment is held; the quote goes with the booking.
-  const [hold, setHold] = useState(false);
-  const [quote, setQuote] = useState("");
-  const [quoteError, setQuoteError] = useState("");
+  // The checkout sheet (prototype): opened by "Book" with the picked pro, or null for any pro.
+  const [checkout, setCheckout] = useState<{ pro: CheckoutPro | null; key: number; open?: boolean } | null>(null);
   const held = issue.payOnProof?.state === "held";
   const canCancel = activeBookings(issue).length > 0;
 
@@ -95,29 +94,9 @@ export function BookPro({ issue, act }: Props) {
   const isBooked = (p?: LicensedPro) => booked.some((text) => (p ? text.includes(p.name) : true));
   const pros = list.state === "ready" ? list.pros : [];
 
-  async function book(p?: LicensedPro) {
-    const amountUsd = hold && !held ? parseQuote(quote) : undefined;
-    if (hold && !held && amountUsd === undefined) {
-      setQuoteError(t("pop.amountHelp"));
-      document.getElementById("pop-amount")?.focus();
-      return;
-    }
-    setQuoteError("");
-    setBusy(p?.license ?? "any");
+  function book(p?: LicensedPro) {
     setError("");
-    try {
-      const body: BookProRequest = {
-        ...(p ? { pro: { name: p.name, license: p.license } } : {}),
-        ...(amountUsd !== undefined ? { payOnProof: { amountUsd } } : {}),
-      };
-      await act("book-pro", body);
-      setHold(false);
-      setQuote("");
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
-    } finally {
-      setBusy(null);
-    }
+    setCheckout((c) => ({ pro: p ? { name: p.name, license: p.license } : null, key: (c?.key ?? 0) + 1 }));
   }
 
   async function cancel() {
@@ -142,21 +121,7 @@ export function BookPro({ issue, act }: Props) {
         <p className="text-ink-2">{t("ll.book.sub")}</p>
       </header>
 
-      {issue.payOnProof && issue.payOnProof.state !== "voided" ? (
-        <PayHold hold={issue.payOnProof} />
-      ) : (
-        <PayOnProofOption
-          checked={hold}
-          onCheck={(v) => {
-            setHold(v);
-            setQuoteError("");
-          }}
-          quote={quote}
-          onQuote={setQuote}
-          error={quoteError}
-          voided={issue.payOnProof?.state === "voided"}
-        />
-      )}
+      {issue.payOnProof && <PayHold hold={issue.payOnProof} />}
 
       {list.state === "loading" && (
         <div className="space-y-2" role="status" aria-label={t("ll.book.loading")}>
@@ -264,6 +229,18 @@ export function BookPro({ issue, act }: Props) {
         <p role="alert" className="text-alert">
           {error}
         </p>
+      )}
+      <AgentCalls />
+      {checkout && (
+        <Checkout
+          key={checkout.key}
+          open={checkout.open !== false}
+          onClose={() => setCheckout((c) => (c ? { ...c, open: false } : c))}
+          issue={issue}
+          trade={tradeFor(issue.category)}
+          pro={checkout.pro}
+          act={act}
+        />
       )}
     </Card>
   );
