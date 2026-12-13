@@ -1,9 +1,9 @@
-import { CircleCheck, ExternalLink, ImageOff, Link2, Quote, Timer, UserX } from "lucide-react";
+import { CircleCheck, CircleHelp, ExternalLink, Link2, Quote, Timer, UserX } from "lucide-react";
 import type { ReactNode } from "react";
-import { Badge, CATEGORY_ICON, Card, Figure } from "../../../components/ui/index.ts";
+import { CATEGORY_ICON, Card, Figure } from "../../../components/ui/index.ts";
 import { useLang } from "../../../lib/i18n.tsx";
 import { formatCurrency, formatNumber, intlLocale } from "../../../lib/locale.ts";
-import { eventText, formatDay, plural } from "../format.ts";
+import { eventText, formatDay, plural, prettyAddress } from "../format.ts";
 import type { AddressReport } from "../types.ts";
 
 /* The five cards, in the spec's order. Each one is a record block; only repair speed gets the lemon Figure. */
@@ -35,12 +35,14 @@ const LEGACY_CODES: Record<string, string> = {
   "HPD nearby violations": "nearby",
   "LemonAid repair records": "repairs",
   "ACRIS deed": "deed",
+  "Exact building availability": "buildingRent",
+  "Openigloo / Reddit / Facebook search": "reviewSearch",
+  "Building reputation": "quotes",
 };
 const stepCode = (l: Step) =>
   l.code ??
   LEGACY_CODES[l.site] ??
   (/^Listing/.test(l.site) ? "listing"
-    : /^TinEye/.test(l.site) ? "photos"
     : / indexed search$/.test(l.site) ? "discussions"
     : / rental search$/.test(l.site) ? "rentals"
     : /asking rents/i.test(l.site) ? "rent"
@@ -49,13 +51,17 @@ const stepCode = (l: Step) =>
 const stepParam = (l: Step) => l.param ?? /^(\S+) (indexed|rental) search$/.exec(l.site)?.[1];
 /** Extra String searches that found nothing collapse into one run-log line. */
 const isQuietSearch = (l: Step) => l.ok && !!l.empty && ["discussions", "rentals"].includes(stepCode(l) ?? "");
-const isDemoStep = (l: Step) => !!l.demo || l.site.endsWith(DEMO_SUFFIX);
-/** True when the step behind a card replayed recorded demo data. */
-const demoFor = (r: AddressReport, code: string) => r.runLog.some((l) => stepCode(l) === code && isDemoStep(l));
+/** A saved copy replayed instead of a live fetch (no String key, or the live source failed). */
+const isSavedStep = (l: Step) => !!l.demo || l.site.endsWith(DEMO_SUFFIX);
+/** The saved-copy step behind a card, if the card shows saved data. */
+const savedFor = (r: AddressReport, code: string) => r.runLog.find((l) => stepCode(l) === code && isSavedStep(l));
 
-function DemoBadge() {
-  const { t } = useLang();
-  return <Badge kind="demo">{t("addr.badge.demo")}</Badge>;
+/**
+  Where a card's saved data came from, in small grey text. Saved data is never shown
+  as freshly fetched, and it gets an honest source line instead of an alarm badge.
+*/
+function SavedNote({ children }: { children: ReactNode }) {
+  return <p className="mt-2 text-sm text-ink-2">{children}</p>;
 }
 
 function Source({ href, children }: { href?: string; children: ReactNode }) {
@@ -71,11 +77,11 @@ export function RepairSpeedCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   const repair = r.repairSpeed;
   const city = r.cityRepairStats;
-  const es = lang === "es";
   const confirmed = !repair.demo && repair.confirmedRepairs > 0;
+  const categories = city?.categories.filter((c) => c.sampleSize >= 3) ?? [];
 
   return (
-    <Card tone="record" title={es ? "Historial de mantenimiento" : "Maintenance & resolution history"}>
+    <Card tone="record" title={t("addr.history.title")}>
       {confirmed && (
         <Figure
           value={`${repair.medianDays}`}
@@ -84,73 +90,49 @@ export function RepairSpeedCard({ r }: { r: AddressReport }) {
         />
       )}
 
-      {!confirmed && !city?.complaints && !city?.violations && (
-        <p className="text-ink-2">
-          {es ? "Datos insuficientes." : "Insufficient repair or closure records."}
-        </p>
-      )}
+      {!confirmed && !city?.complaints && !city?.violations && <p className="text-ink-2">{t("addr.history.none")}</p>}
 
       {city && (
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             {city.complaints && (
               <div>
-                <p className="text-sm text-ink-2">
-                  {es ? "Cierre de quejas 311" : "311 complaint closure"}
-                </p>
+                <p className="text-sm text-ink-2">{t("addr.history.complaints")}</p>
                 <p className="text-2xl font-bold tabular">
-                  {city.complaints.medianDays} {t("addr.days")}
+                  {formatNumber(city.complaints.medianDays, lang)} {t("addr.days")}
                 </p>
-                <p className="text-sm text-ink-2">
-                  {city.complaints.sampleSize.toLocaleString(lang)} {es ? "quejas" : "complaints"}
-                </p>
+                <p className="text-sm text-ink-2">{plural(t, lang, "addr.history.complaintCount", city.complaints.sampleSize)}</p>
               </div>
             )}
             {city.violations && (
               <div>
-                <p className="text-sm text-ink-2">
-                  {es ? "Cierre de infracciones HPD" : "HPD violation closure"}
-                </p>
+                <p className="text-sm text-ink-2">{t("addr.history.violations")}</p>
                 <p className="text-2xl font-bold tabular">
-                  {city.violations.medianDays} {t("addr.days")}
+                  {formatNumber(city.violations.medianDays, lang)} {t("addr.days")}
                 </p>
-                <p className="text-sm text-ink-2">
-                  {city.violations.sampleSize.toLocaleString(lang)} {es ? "infracciones" : "violations"}
-                </p>
+                <p className="text-sm text-ink-2">{plural(t, lang, "addr.history.violationCount", city.violations.sampleSize)}</p>
               </div>
             )}
           </div>
 
-          <p className="text-sm text-ink-2">
-            {es
-              ? "Medianas de los últimos 2 años. El cierre no confirma una reparación física."
-              : "Medians from the last 2 years. Government closure does not confirm a completed physical repair."}
-          </p>
+          <p className="text-sm text-ink-2">{t("addr.history.note")}</p>
 
           <div className="border-t border-rule pt-3">
-            <p className="font-semibold">
-              {es ? "Infracciones históricas" : "Historical HPD violations"}
-            </p>
+            <p className="font-semibold">{t("addr.history.hpd")}</p>
             <div className="flex justify-between text-sm">
-              <span className="text-alert">
-                {city.openViolations} {es ? "abiertas" : "open"}
-              </span>
-              <span className="text-ok">
-                {city.closedViolations} {es ? "cerradas" : "closed"}
-              </span>
+              <span className="text-alert">{plural(t, lang, "addr.city.openShort", city.openViolations)}</span>
+              <span className="text-ok">{plural(t, lang, "addr.history.closed", city.closedViolations)}</span>
             </div>
           </div>
 
-          {!!city.categories.filter(c => c.sampleSize >= 3).length && (
+          {categories.length > 0 && (
             <div className="space-y-2 border-t border-rule pt-3">
-              <p className="font-semibold">
-                {es ? "Cierre por categoría" : "Complaint closure by category"}
-              </p>
-              {city.categories.filter(c => c.sampleSize >= 3).map(c => (
+              <p className="font-semibold">{t("addr.history.byCategory")}</p>
+              {categories.map((c) => (
                 <div key={c.category} className="flex justify-between gap-2 text-sm">
                   <span>{t(`cat.${c.category}`)}</span>
                   <span className="tabular">
-                    {c.medianDays} {t("addr.days")} ({c.sampleSize})
+                    {formatNumber(c.medianDays, lang)} {t("addr.days")} ({formatNumber(c.sampleSize, lang)})
                   </span>
                 </div>
               ))}
@@ -168,13 +150,13 @@ export function RepairSpeedCard({ r }: { r: AddressReport }) {
 }
 
 export function ScamCard({ r }: { r: AddressReport }) {
-  const { lang, t } = useLang();
-  const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
+  const { t } = useLang();
+  const { listerMatchesDeedOwner } = r.scamFlags;
   const listing = r.runLog.some((l) => stepCode(l) === "listing");
-  const flags = reusedPhotoUrls.length > 0 || listerMatchesDeedOwner === false;
+  const flag = listerMatchesDeedOwner === false;
 
   // A typed address has no listing to check: say so instead of implying it passed.
-  if (!listing && !flags) {
+  if (!listing && !flag) {
     return (
       <Card title={t("addr.scam.title")}>
         <p className="flex items-start gap-2 text-ink-2">
@@ -184,32 +166,26 @@ export function ScamCard({ r }: { r: AddressReport }) {
     );
   }
 
+  const sample = savedFor(r, "listing");
   return (
-    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={(demoFor(r, "listing") || demoFor(r, "photos")) && <DemoBadge />}>
-      {!flags && (
+    <Card tone={flag ? "alert" : "plain"} title={t("addr.scam.title")}>
+      {flag ? (
+        <>
+          <p className="flex items-start gap-2 font-semibold">
+            <UserX aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" /> {t("addr.scam.owner")}
+          </p>
+          <p className="mt-3 text-ink-2">{t("addr.scam.hint")}</p>
+        </>
+      ) : listerMatchesDeedOwner === null ? (
+        <p className="flex items-start gap-2 text-ink-2">
+          <CircleHelp aria-hidden className="mt-0.5 size-5 shrink-0" /> {t("addr.scam.noDeed")}
+        </p>
+      ) : (
         <p className="flex items-start gap-2">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
-          {listerMatchesDeedOwner === null ? t("addr.scam.clearNoDeed") : t("addr.scam.clear")}
+          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" /> {t("addr.scam.clear")}
         </p>
       )}
-      <ul className="space-y-3">
-        {reusedPhotoUrls.length > 0 && (
-          <li className="flex items-start gap-2">
-            <ImageOff aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
-            <div>
-              <p className="font-semibold">{t("addr.scam.reused")}</p>
-              <Source href={reusedPhotoUrls[0]}>{plural(t, lang, "addr.scam.foundOn", reusedPhotoUrls.length)}</Source>
-            </div>
-          </li>
-        )}
-        {listerMatchesDeedOwner === false && (
-          <li className="flex items-start gap-2">
-            <UserX aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
-            <p className="font-semibold">{t("addr.scam.owner")}</p>
-          </li>
-        )}
-      </ul>
-      {flags && <p className="mt-3 text-ink-2">{t("addr.scam.hint")}</p>}
+      {sample && <SavedNote>{t("addr.saved.listing")}</SavedNote>}
     </Card>
   );
 }
@@ -224,9 +200,7 @@ export function CityRecordsCard({ r }: { r: AddressReport }) {
   return (
     <Card tone="record" title={t("addr.city.title")}>
       {active.length === 0 ? (
-        <p>{r.runLog.some(l => l.site === "Building history" && !l.ok)
-              ? "City records could not be retrieved. This does not mean the building has no violations."
-              : t("addr.city.none")}</p>
+        <p>{r.runLog.some((l) => stepCode(l) === "history" && !l.ok) ? t("addr.city.failed") : t("addr.city.none")}</p>
       ) : (
         <>
           <p>
@@ -263,36 +237,47 @@ export function CityRecordsCard({ r }: { r: AddressReport }) {
 
 export function RentCard({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
+  const mo = (n: number) => t("addr.rent.amountMo").replace("{amount}", usd(n, lang));
+  const building = r.buildingRent;
   return (
-    <Card title={lang === "es" ? "Alquileres del edificio" : "Rents in this building"} action={demoFor(r, "rent") && <DemoBadge />}>
-      {r.buildingRent ? (
+    <Card title={t("addr.rent.building")}>
+      {building ? (
         <section className="space-y-3">
-          <h3 className="text-xl font-bold">{r.buildingRent.buildingName || r.building.address}</h3>
-          <p className="text-sm text-ink-2">{lang === "es" ? "Anuncios consultados" : "Listings checked"}: {new Date(r.buildingRent.checkedAt).toLocaleString(lang)}</p>
-          {[...new Set(r.buildingRent.units.map(u => u.bedrooms))].sort((a,b) => a-b).map(beds => {
-            const units = r.buildingRent!.units.filter(u => u.bedrooms === beds);
-            const low = Math.min(...units.map(u => u.monthlyUsd));
-            const high = Math.max(...units.map(u => u.monthlyUsd));
-            return <details key={beds} className="rounded-md border border-rule p-3">
-              <summary className="cursor-pointer font-semibold">
-                {beds === 0 ? "Studio" : `${beds} ${lang === "es" ? "dorm." : beds === 1 ? "bedroom" : "bedrooms"}`} · {usd(low, lang)}{high !== low ? `–${usd(high, lang)}` : ""}/mo
-                <span className="block text-sm font-normal text-ink-2">{units.length} {lang === "es" ? "unidades anunciadas" : "advertised units"}</span>
-              </summary>
-              <ul className="mt-2 divide-y divide-rule text-sm">
-                {units.map(u => <li key={u.unit} className="py-2">
-                  <strong>#{u.unit} · {usd(u.monthlyUsd, lang)}/mo</strong>
-                  {u.bathrooms !== null && <span> · {u.bathrooms} bath</span>}
-                  {u.squareFeet !== null && <span> · {u.squareFeet} ft²</span>}
-                  {u.netEffectiveUsd !== null && <p>Net effective: {usd(u.netEffectiveUsd, lang)}/mo</p>}
-                </li>)}
-              </ul>
-            </details>;
+          <h3 className="text-xl font-bold">{building.buildingName || prettyAddress(r.building.address)}</h3>
+          <p className="text-sm text-ink-2">{t("addr.rent.checked").replace("{date}", formatDay(building.checkedAt, lang))}</p>
+          {[...new Set(building.units.map((u) => u.bedrooms))].sort((a, b) => a - b).map((beds) => {
+            const units = building.units.filter((u) => u.bedrooms === beds);
+            const low = Math.min(...units.map((u) => u.monthlyUsd));
+            const high = Math.max(...units.map((u) => u.monthlyUsd));
+            return (
+              <details key={beds} className="rounded-[var(--radius-control)] border border-rule">
+                <summary className="flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 font-semibold">
+                  <span>
+                    {beds === 0 ? t("addr.rent.studio") : plural(t, lang, "addr.rent.beds", beds)} ·{" "}
+                    <span className="tabular whitespace-nowrap">{high !== low ? `${usd(low, lang)}–${mo(high)}` : mo(low)}</span>
+                  </span>
+                  <span className="text-sm font-normal text-ink-2">{plural(t, lang, "addr.rent.units", units.length)}</span>
+                </summary>
+                <ul className="mx-3 mb-2 divide-y divide-rule text-sm">
+                  {units.map((u) => (
+                    <li key={u.unit} className="py-2">
+                      <strong className="tabular">#{u.unit} · {mo(u.monthlyUsd)}</strong>
+                      {u.bathrooms !== null && <span> · {plural(t, lang, "addr.rent.bath", u.bathrooms)}</span>}
+                      {u.squareFeet !== null && <span className="tabular"> · {formatNumber(u.squareFeet, lang)} ft²</span>}
+                      {u.netEffectiveUsd !== null && <p className="tabular">{t("addr.rent.netEffective").replace("{amount}", usd(u.netEffectiveUsd, lang))}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
           })}
-          <Source href={r.buildingRent.sourceUrl}>{lang === "es" ? "Ver disponibilidad" : "Check listing availability"}</Source>
-          <p className="text-sm text-ink-2">{lang === "es" ? "Precios anunciados; sujetos a cambios." : "Asking rents only, not signed leases. Missing apartment types may be unavailable or unlisted."}</p>
+          <Source href={building.sourceUrl}>{t("addr.rent.availability")}</Source>
+          <p className="text-sm text-ink-2">{t("addr.rent.askingNote")}</p>
         </section>
-      ) : <p className="text-ink-2">{lang === "es" ? "No se pudieron obtener precios por unidad." : "No exact-building unit prices could be retrieved."}</p>}
-      <h3 className="mt-5 border-t border-rule pt-4 font-semibold">{lang === "es" ? "Comparación del código postal (todos los tamaños)" : "ZIP-code comparison (all apartment sizes)"}</h3>
+      ) : (
+        <p className="text-ink-2">{t("addr.rent.noBuilding")}</p>
+      )}
+      <h3 className="mt-5 border-t border-rule pt-4 font-semibold">{t("addr.rent.zip")}</h3>
       {r.rent ? (
         <>
           <p className="tabular text-3xl font-extrabold">
@@ -309,6 +294,7 @@ export function RentCard({ r }: { r: AddressReport }) {
               ))}
             </div>
           )}
+          {savedFor(r, "rent") && <SavedNote>{t("addr.saved.rent")}</SavedNote>}
         </>
       ) : (
         <p className="text-ink-2">{t("addr.rent.none")}</p>
@@ -332,14 +318,18 @@ export function RentCard({ r }: { r: AddressReport }) {
 }
 
 export function QuotesCard({ r }: { r: AddressReport }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   // A search summary that repeats a quote already shown adds nothing.
   const discussions = (r.discussions ?? []).filter((d) => {
     const head = d.summary.replace(/(…|\.\.\.)$/, "").trim().slice(0, 40).toLowerCase();
     return !r.quotes.some((q) => q.text.toLowerCase().includes(head));
   });
+  // Recorded quotes say where and when they were saved, e.g. "Saved from openigloo.com on Dec 13, 2026".
+  const saved = savedFor(r, "quotes");
+  const sites = [...new Set(r.quotes.map((q) => (q.sourceUrl ? hostname(q.sourceUrl) : q.site)))].join(", ");
+  const savedFrom = (saved?.savedAt ? t("addr.saved.from").replace("{date}", formatDay(saved.savedAt, lang)) : t("addr.saved.fromNoDate")).replace("{site}", sites);
   return (
-    <Card title={t("addr.quotes.title")} action={(demoFor(r, "quotes")) && <DemoBadge />}>
+    <Card title={t("addr.quotes.title")}>
       {r.quotes.length === 0 ? (
         discussions.length === 0 && <p className="text-ink-2">{t("addr.quotes.none")}</p>
       ) : (
@@ -355,6 +345,7 @@ export function QuotesCard({ r }: { r: AddressReport }) {
           ))}
         </ul>
       )}
+      {saved && r.quotes.length > 0 && <SavedNote>{savedFrom}</SavedNote>}
       {discussions.length > 0 && (
         <section className={r.quotes.length ? "mt-4 space-y-3 border-t border-rule pt-4" : "space-y-3"}>
           <h4 className="font-semibold">{t("addr.quotes.discussions")}</h4>
@@ -372,6 +363,10 @@ export function QuotesCard({ r }: { r: AddressReport }) {
     </Card>
   );
 }
+
+/** The server's English failure reasons, in the reader's language (unknown ones stay as sent). */
+const REASONS: Record<string, string> = { "String credits unavailable": "addr.runlog.credits", "Request budget reached": "addr.runlog.budget" };
+const reasonText = (t: (k: string) => string, reason?: string) => (reason && REASONS[reason] ? t(REASONS[reason]) : reason);
 
 function stepLabel(t: (k: string) => string, l: Step) {
   const code = stepCode(l);
@@ -401,13 +396,15 @@ export function RunLog({ r }: { r: AddressReport }) {
       <ul className="tabular divide-y divide-rule pb-2">
         {rows.map((l, i) => (
           <li key={`${l.site}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
-            <span className="flex flex-wrap items-center gap-2">
-              {stepLabel(t, l)}
-              {isDemoStep(l) && <DemoBadge />}
-            </span>
-            <span className={`whitespace-nowrap ${l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}`}>
-              {time(l.ms)}, {l.reason ?? (l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail"))}
-            </span>
+            <span>{stepLabel(t, l)}</span>
+            {isSavedStep(l) ? (
+              // A replayed copy has no real fetch time: say what it is instead.
+              <span className="whitespace-nowrap text-ink-2">{t(stepCode(l) === "listing" ? "addr.runlog.sample" : "addr.runlog.saved")}</span>
+            ) : (
+              <span className={`whitespace-nowrap ${l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}`}>
+                {time(l.ms)}, {reasonText(t, l.reason) ?? (l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail"))}
+              </span>
+            )}
           </li>
         ))}
         {quiet.length > 0 && (

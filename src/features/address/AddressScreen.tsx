@@ -187,11 +187,11 @@ export function AddressScreen() {
   );
 }
 
-/** Explains the map marks: the searched building in blue, and red dots sized by open violations. */
+/** Explains the map marks: the searched building in lemon, and brick dots sized by open violations. */
 function MapLegend({ sized, className }: { sized: boolean; className: string }) {
   const { t } = useLang();
   const dot = (px: number) => (
-    <span aria-hidden className="block shrink-0 rounded-full border-2 border-white bg-alert/90 shadow-sm" style={{ width: px * 2, height: px * 2 }} />
+    <span aria-hidden className="block shrink-0 rounded-full border-2 border-sheet bg-brick shadow-sm" style={{ width: px * 2, height: px * 2 }} />
   );
   // Swatches sit in one fixed column so both labels start on the same line.
   const swatch = "flex w-14 shrink-0 items-center";
@@ -200,7 +200,7 @@ function MapLegend({ sized, className }: { sized: boolean; className: string }) 
       {sized && (
         <p className="flex items-center gap-2">
           <span className={`${swatch} justify-center`}>
-            <span aria-hidden className="size-3.5 rounded-[3px] bg-info" />
+            <span aria-hidden className="size-4 rounded-[3px] border-2 border-ink bg-lemon" />
           </span>
           {t("addr.legend.target")}
         </p>

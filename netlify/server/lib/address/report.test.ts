@@ -39,11 +39,10 @@ it("stops before enrichment when T9 cannot match the address", async () => {
   expect(buildingHistory).not.toHaveBeenCalled();
 });
 
-it("resolves a listing and keeps independently sourced rent, review, deed and TinEye results", async () => {
+it("resolves a listing and keeps independently sourced rent, review and deed results", async () => {
   const building = { bbl: "2033150044", address: "2800 CRESTON AVENUE, Bronx, NY 10458", borough: "Bronx", lat: 40.8665, lon: -73.8943 };
   const listing = "https://streeteasy.com/building/example";
   const review = "https://www.openigloo.com/building/example";
-  const photo = "https://images.example.com/unit.jpg";
   const a = "https://www.realtor.com/realestateandhomes-detail/unit-a";
   const b = "https://www.realtor.com/realestateandhomes-detail/unit-b";
   vi.stubEnv("STRING_API_KEY", "test");
@@ -67,16 +66,14 @@ it("resolves a listing and keeps independently sourced rent, review, deed and Ti
       expect(init.headers).toMatchObject({ Authorization: "Bearer test" });
       const args = JSON.parse(String(init.body));
       if (url.pathname === "/v1/search") return Response.json({ results: [{ url: review }] });
-      if (args.url === listing) return Response.json({ address: building.address, lister: "Demo LLC", photos: [photo] });
+      if (args.url === listing) return Response.json({ address: building.address, lister: "Demo LLC" });
       if (args.url === review) return Response.json({ street: "2800 Creston Avenue", borough: "Bronx", quotes: ["Demo review excerpt."] });
       if (args.url === "https://www.realtor.com/apartments/10458") return Response.json({ listings: [
         { url: a, zip: "10458", monthlyUsd: 2000 }, { url: b, zip: "10458", monthlyUsd: 3000 },
         { url: a + "?tracking=1", zip: "10458", monthlyUsd: 2000 }, { url: a, zip: "10001", monthlyUsd: 8000 },
       ] });
-      if (new URL(args.url).hostname === "tineye.com") {
-        expect(new URL(args.url).searchParams.get("url")).toBe(photo);
-        return Response.json({ matchPages: [listing, "https://example.com/another-listing"] });
-      }
+      // The listing photo check was dropped: nothing may ask for listing photos or reverse image search.
+      expect(JSON.stringify(args)).not.toMatch(/tineye|photos/i);
     }
     if (url.pathname.includes("8h5j-fqxa")) return Response.json([{ document_id: "ABC1" }]);
     if (url.pathname.includes("bnx9-e6tj")) return Response.json([{ document_id: "ABC1", percent_trans: "100" }]);
@@ -87,7 +84,8 @@ it("resolves a listing and keeps independently sourced rent, review, deed and Ti
   expect(lookupBuilding).toHaveBeenCalledWith(building.address);
   expect(report.rent).toEqual({ medianUsd: 2500, sampleSize: 2, sources: [a, b] });
   expect(report.quotes).toEqual([{ site: "openigloo", text: "Demo review excerpt.", sourceUrl: review }]);
-  expect(report.scamFlags).toEqual({ reusedPhotoUrls: [photo], listerMatchesDeedOwner: true });
+  expect(report.scamFlags).toEqual({ listerMatchesDeedOwner: true });
+  expect(report.runLog.map(row => row.code)).not.toContain("photos");
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "HPD nearby violations", ok: false }));
 });
 
@@ -124,7 +122,7 @@ it("handles an unreadable String source without inventing rents or reviews", asy
   expect(report.additionalRentals).toEqual([]);
 });
 
-it("without a String key, rent and quotes replay demo data and the run log says so", async () => {
+it("without a String key, rent and quotes replay saved copies and the run log says so", async () => {
   vi.stubEnv("MOCK_STRING", "1");
   const building = { bbl: "1010327501", address: "350 WEST 42 STREET, New York, NY 10036", borough: "Manhattan", lat: 40.758, lon: -73.992 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
@@ -150,6 +148,9 @@ it("without a String key, rent and quotes replay demo data and the run log says 
   expect(demoSites).toEqual(["Asking rents (String) - demo data", "Tenant quotes (String) - demo data"]);
   // Each row carries a stable code (localized on the client) and a demo flag.
   expect(report.runLog.filter(row => row.demo).map(row => row.code).sort()).toEqual(["quotes", "rent"]);
+  // The saved quotes carry the day they were recorded, for the card's source line.
+  expect(report.runLog.find(row => row.demo && row.code === "quotes")).toMatchObject({ savedAt: "2026-12-13" });
+  expect(report.runLog.find(row => row.demo && row.code === "rent")).not.toHaveProperty("savedAt");
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "NYC address", code: "address", ok: true }));
   expect(report.runLog.find(row => row.code === "address")).not.toHaveProperty("demo");
 });
@@ -175,7 +176,7 @@ it("a building with no recorded quotes gets none, even in demo mode", async () =
   expect(report.rent).not.toBeNull(); // citywide demo default, labeled in the run log
 });
 
-it("the demo listing runs the real ACRIS deed check and flags reused photos", async () => {
+it("the demo listing runs the real ACRIS deed check and no photo check", async () => {
   vi.stubEnv("MOCK_STRING", "1");
   const building = { bbl: "3053570005", address: "260 OCEAN PARKWAY, Brooklyn, NY 11218", borough: "Brooklyn", lat: 40.64, lon: -73.97 };
   vi.mocked(lookupBuilding).mockResolvedValue(building);
@@ -200,9 +201,9 @@ it("the demo listing runs the real ACRIS deed check and flags reused photos", as
   }));
   const report = await addressReport("https://streeteasy.com/rental/demo-260-ocean-parkway");
   expect(lookupBuilding).toHaveBeenCalledWith("260 Ocean Parkway, Brooklyn");
-  expect(report.scamFlags.listerMatchesDeedOwner).toBe(false);
-  expect(report.scamFlags.reusedPhotoUrls).toEqual(["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200"]);
+  expect(report.scamFlags).toEqual({ listerMatchesDeedOwner: false });
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "ACRIS deed", ok: true }));
+  expect(report.runLog.map(row => row.code)).not.toContain("photos");
 });
 
 it("with String live, the demo listing still replays (labeled) and runs the real ACRIS deed check", async () => {
@@ -237,8 +238,7 @@ it("with String live, the demo listing still replays (labeled) and runs the real
   vi.stubGlobal("fetch", fetchMock);
   const report = await addressReport("https://streeteasy.com/rental/demo-260-ocean-parkway");
   expect(lookupBuilding).toHaveBeenCalledWith("260 Ocean Parkway, Brooklyn");
-  expect(report.scamFlags.listerMatchesDeedOwner).toBe(false);
-  expect(report.scamFlags.reusedPhotoUrls).toEqual(["https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200"]);
+  expect(report.scamFlags).toEqual({ listerMatchesDeedOwner: false });
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "Listing (demo listing)", code: "listing", demo: true, ok: true }));
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "ACRIS deed", ok: true }));
   expect(report.runLog.map(row => row.site)).not.toContain("Listing");
@@ -267,7 +267,7 @@ it("with String live, an unreadable listing falls back to the address in its URL
   const report = await addressReport("https://streeteasy.com/building/260-ocean-parkway-brooklyn/4b");
   expect(lookupBuilding).toHaveBeenCalledWith("260 ocean parkway brooklyn");
   expect(report.building).toEqual(building);
-  expect(report.scamFlags).toEqual({ reusedPhotoUrls: [], listerMatchesDeedOwner: null });
+  expect(report.scamFlags).toEqual({ listerMatchesDeedOwner: null });
   expect(report.runLog).toContainEqual(expect.objectContaining({ site: "Listing", ok: false }));
 });
 

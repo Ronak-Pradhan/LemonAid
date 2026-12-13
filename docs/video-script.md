@@ -83,7 +83,7 @@ Record it in one sitting after the takes, at an easy pace (about 2.3 words a sec
 Alternates (same length as the line they replace):
 
 - Stopgap shot made it (replaces the 0:50 line): "He sends a leak tray through a real Bilt Checkout staging session, and books a licensed plumber in a Bilt prototype."
-- Scam card made it (replaces the 2:35 line): "Thinking of renting? Paste a listing. A 3D map flies to the building, String pulls rents and tenant quotes, and it flags reused listing photos."
+- Scam card made it (replaces the 2:35 line): "Thinking of renting? Paste a listing. A 3D map flies to the building, String pulls rents and tenant quotes, and it checks the lister against the owner on the deed."
 
 Spanish line on camera (Aneeza, 0:15-0:18): "Hay una fuga debajo del fregadero." Subtitle: "There's a leak under the sink."
 
@@ -114,7 +114,7 @@ All times are in the final cut. "Rec" is who records the screen. Captions are on
 | 1:58-2:10 | Phone A: S2 tenant link. Tap "Confirmar arreglado". The badge "Confirmado por el residente verificado del apto. 4B (contrato en Bilt)" appears with the prototype badge. Phone B (S2 landlord, recording at the same time) flips to confirmed | Aneeza, Daanvir | "Prototype of a Bilt capability. Sample lease data." |
 | 2:10-2:15 | Phone A: tap "Paquete de pruebas" (Proof package); the printable package opens | Aneeza | "Proof package: print or save as PDF." |
 | 2:15-2:35 | Phone B: S2 landlord screen, confirmed, scroll slowly. Overlays in sequence | Daanvir (footage), Ronak (overlays) | 2:15 "Residents happy with their repairs: 81% more likely to renew (AppFolio)". 2:20 "A move-out costs nearly $4,000 (Zego)". 2:24 "What Bilt could offer Alliance teams: proof of repair on every maintenance request, pay on proof for pro bookings, a repair-speed signal on listings". 2:31 "LemonAid for landlords: per-unit plan (planned, not built)" |
-| 2:35-2:50 | Laptop 1280: /address, type or paste 260 Ocean Parkway, Brooklyn, NY 11218, press Enter. The 3D map flies to the building while cards come in: repair speed ("Demo data" badge), city records, asking rent, what tenants have said. Open "How we checked" | Ronak (60 fps) | "Asking rents and tenant quotes pulled live by String." Optional, only if the demo listing loaded in pre-flight: 2 s on the Scam signs card, caption "Reused photo and ACRIS deed owner check on a demo listing" |
+| 2:35-2:50 | Laptop 1280: /address, type or paste 260 Ocean Parkway, Brooklyn, NY 11218, press Enter. The 3D map flies to the building while cards come in: repair and complaint history, city records, asking rent, what tenants have said. Open "How we checked" | Ronak (60 fps) | "Asking rents and tenant quotes pulled live by String." Optional, only if the demo listing loaded in pre-flight: 2 s on the Scam signs card, caption "ACRIS deed owner check on a sample listing" |
 | 2:50-3:00 | End card (edit): LemonAid wordmark, "Fixed means fixed.", https://lemonaid-nyc.netlify.app, Bilt asks as three lines, track row: Bilt, Netlify, String, Best UI/UX (Vert) | Ronak | "Asks for Bilt: maintenance requests in Bilt's agent tools. Consented proof a member holds a lease at an address. Checkout for services paid to any payee." |
 
 ### Shooting order on S1 (it matters)

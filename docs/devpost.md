@@ -4,7 +4,7 @@ Each section below is one Devpost field. Paste the text under the heading as is:
 
 Every sentence below was checked against https://lemonaid-nyc.netlify.app and the code on main on Sun Dec 13, 2026, at about 2 AM. Before pasting at 7:15 AM, run these checks and cut any sentence that is no longer true:
 
-1. **Listing scam check.** Open https://lemonaid-nyc.netlify.app/address?q=https%3A%2F%2Fstreeteasy.com%2Frental%2Fdemo-260-ocean-parkway. If the "Scam signs" card shows the reused photo and the deed owner check, keep the sentences marked [SCAM] (delete the marker). If the page shows an error, delete those sentences. At 2 AM it showed "The address lookup is temporarily unavailable": with String live, the demo listing URL goes to String instead of the recorded replay.
+1. **Listing scam check.** Open https://lemonaid-nyc.netlify.app/address?q=https%3A%2F%2Fstreeteasy.com%2Frental%2Fdemo-260-ocean-parkway. If the "Scam signs" card shows the deed owner check (the lister is not the owner on the deed), keep the sentences marked [SCAM] (delete the marker). If the page shows an error, delete those sentences. At 2 AM it showed "The address lookup is temporarily unavailable": with String live, the demo listing URL goes to String instead of the recorded replay.
 2. **Claude.** The AI runs on Claude through the Anthropic API, with our own `ANTHROPIC_API_KEY` in the Netlify site's env vars (set by hand, so Netlify AI Gateway does not proxy it). Open https://lemonaid-nyc.netlify.app/api/health: `ai.provider` should be `anthropic`. If it is not, the Claude switch is not deployed yet: cut the Claude sentences.
 3. **Peri.** Paste the Peri section only if a consult with a business name, the person's name and role, and a direct quote exists. Otherwise leave the track out.
 4. Paste the video link into the video field. Enter the tracks listed under "Track fit". Whop is not entered: nothing Whop ships in this build.
@@ -39,7 +39,7 @@ Two Bilt pieces are labeled prototypes on screen. "Book a licensed pro through B
 
 If a repair keeps failing, the tenant can choose "File with 311". String opens a practice copy of the 311 apartment complaint form in its live browser and fills the problem, location type, address and apartment. The tenant types their own name and contact details in the live view. The run stops before Submit, with a step log on screen. Nothing is filed.
 
-Before renting, anyone can check an address. A 3D map flies to the building while cards come in: how fast repairs get done there (demo data, labeled), HPD violations and 311 complaints from city records with nearby open violations on the map, and neighborhood asking rents and what tenants have said, pulled live by String. Each card has a source, and a "How we checked" log lists every site. [SCAM] Paste a listing link instead and it also checks for scam signs: listing photos that appear elsewhere, and whether the lister matches the owner on the building's ACRIS deed.
+Before renting, anyone can check an address. A 3D map flies to the building while cards come in: how fast the city closed 311 complaints and HPD violations there, HPD violations and 311 complaints from city records with nearby open violations on the map, and neighborhood asking rents and what tenants have said, pulled live by String. Each card has a source, and a "How we checked" log lists every site. [SCAM] Paste a listing link instead and it also checks for a scam sign: whether the lister matches the owner on the building's ACRIS deed.
 
 ## How we built it
 
@@ -95,7 +95,7 @@ Netlify Server runs the whole backend: one Express + WebSocket server (Express w
 
 ### String
 
-String does two jobs in LemonAid. First, escalation: when a repair keeps failing, String opens a browser session with a live view, loads a practice copy of the 311 apartment complaint form, fills the problem, location type, address and apartment, hands the contact fields to the tenant in the live view, and stops before Submit. The step log shows every step and its time. Nothing is filed. Second, the address check: String search and structured extraction pull neighborhood asking rents from Realtor.com listings and tenant reviews from openigloo, live, with a "How we checked" log of every site, how long it took and whether it worked. [SCAM] For a pasted listing it also checks the listing photos for reuse elsewhere and compares the lister with the owner on the building's ACRIS deed.
+String does two jobs in LemonAid. First, escalation: when a repair keeps failing, String opens a browser session with a live view, loads a practice copy of the 311 apartment complaint form, fills the problem, location type, address and apartment, hands the contact fields to the tenant in the live view, and stops before Submit. The step log shows every step and its time. Nothing is filed. Second, the address check: String search and structured extraction pull neighborhood asking rents from Realtor.com listings and tenant reviews from openigloo, live, with a "How we checked" log of every site, how long it took and whether it worked. [SCAM] For a pasted listing it also reads who is offering the unit and compares them with the owner on the building's ACRIS deed.
 
 ### Best UI/UX (Vert)
 

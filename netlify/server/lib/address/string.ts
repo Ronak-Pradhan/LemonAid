@@ -99,18 +99,6 @@ async function extract(url: string, properties: Record<string, object>, signal: 
   if (process.env.ADDRESS_DEBUG === "1") {
     console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
   }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-
-
-
   if (!data || data.extracted === false) throw new Error("Source could not be read");
   return { ...data, _checkedAt: response.headers.get("x-lemonaid-checked-at") ?? new Date().toISOString() } as Record<string, unknown>;
 }
@@ -121,15 +109,9 @@ export async function readListing(url: URL, signal: AbortSignal) {
   const data = await extract(url.href, {
     address: { type: "string", description: "NYC street address and borough of this listed unit, without apartment number. Empty if missing." },
     lister: { type: "string", description: "Exact name of the person or business offering this unit. Empty if missing." },
-    photos: textList("Up to two absolute HTTPS URLs of photos of this unit only. Omit logos and similar listings."),
   }, signal);
   if (typeof data.address !== "string" || !data.address.trim() || data.address.length > 200) throw new Error("No listing address");
-  const photos = Array.isArray(data.photos) ? data.photos.flatMap(raw => {
-    const photo = httpsUrl(raw);
-    return photo ? [photo.href] : [];
-  }) : [];
-  return { address: data.address.trim(), lister: typeof data.lister === "string" ? data.lister.trim() : "",
-    photos: [...new Set(photos)].slice(0, 2) };
+  return { address: data.address.trim(), lister: typeof data.lister === "string" ? data.lister.trim() : "" };
 }
 
 export async function askingRent(zip: string, signal: AbortSignal) {
@@ -179,19 +161,6 @@ export async function tenantQuotes(building: BuildingInfo, signal: AbortSignal) 
     .slice(0, 2).map(text => ({ text, sourceUrl: source.href, site: "openigloo" }));
 }
 
-export async function reusedPhoto(photo: string, listing: URL, signal: AbortSignal) {
-  const url = new URL("https://tineye.com/search");
-  url.searchParams.set("url", photo);
-  const data = await extract(url.href, { matchPages: textList("External pages explicitly listed as image matches in TinEye search results. Exclude navigation, ads and the search page.") }, signal);
-  if (!Array.isArray(data.matchPages)) throw new Error("Missing image match results");
-  return data.matchPages.some(raw => {
-    const match = httpsUrl(raw);
-    return match && !onSite(match, "tineye.com") && match.href !== photo &&
-      (match.hostname !== listing.hostname || match.pathname !== listing.pathname);
-  });
-}
-
-
 export type IndexedDiscussion = {
   title: string;
   summary: string;
@@ -217,15 +186,6 @@ export async function searchDiscussions(
   }, signal);
 
   const data = await response.json();
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
   if (process.env.ADDRESS_DEBUG === "1") {
     console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
   }
@@ -290,15 +250,6 @@ export async function searchRentalPrices(
   }, signal);
 
   const data = await response.json();
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
   if (process.env.ADDRESS_DEBUG === "1") {
     console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
   }
@@ -378,15 +329,6 @@ export async function buildingRentals(building: BuildingInfo, zip: string | null
       engine: "brave", searchCount: 4,
     }, signal);
     const data = await response.json();
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
-  if (process.env.ADDRESS_DEBUG === "1") {
-    console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
-  }
   if (process.env.ADDRESS_DEBUG === "1") {
     console.log("[String DATA]", JSON.stringify(data, null, 2).slice(0, 20000));
   }

@@ -15,7 +15,7 @@ export type AddressReport = {
   } | null;
   building: BuildingInfo;
   repairSpeed: { medianDays: number; confirmedRepairs: number; demo: boolean };
-  scamFlags: { reusedPhotoUrls: string[]; listerMatchesDeedOwner: boolean | null };
+  scamFlags: { listerMatchesDeedOwner: boolean | null };
   city: BuildingResponse;
   rent: { medianUsd: number; sampleSize: number; sources: string[] } | null;
   buildingRent?: {
@@ -46,8 +46,8 @@ export type AddressReport = {
     source: string;
   }[];
   nearbyViolations: { lat: number; lon: number; open: number }[];
-  /** site is the English label; code + param localize it; demo marks a recorded replay. */
-  runLog: { site: string; code?: string; param?: string; demo?: boolean; ms: number; ok: boolean; empty?: boolean; reason?: string }[];
+  /** site is the English label; code + param localize it; demo marks a saved copy replayed (savedAt: the day it was recorded). */
+  runLog: { site: string; code?: string; param?: string; demo?: boolean; savedAt?: string; ms: number; ok: boolean; empty?: boolean; reason?: string }[];
 };
 
 /** Where the camera goes. Comes from the report, or from NYC GeoSearch before the report arrives. */

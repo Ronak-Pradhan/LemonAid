@@ -1,6 +1,7 @@
-// Demo fallbacks for the String-backed cards (rent, tenant quotes, listing scam checks).
+// Saved fallbacks for the String-backed cards (rent, tenant quotes, the demo listing).
 // Used when String is not keyed, and for rent and quotes also when the live source fails
-// but this ZIP or building has a recorded entry. The run log marks them "demo data".
+// but this ZIP or building has a recorded entry. The run log marks them as saved copies
+// (demo: true), and the cards say where the copy came from instead of implying a live fetch.
 // Quotes are real recorded posts only: a building with no recorded quote gets none.
 import type { AddressReport } from "./report.ts";
 import { fixture } from "../mock.ts";
@@ -36,6 +37,11 @@ export function demoQuotes(bbl: string, signal?: AbortSignal): Promise<Quote[]> 
   return rec ? replayDemo(rec, signal) : Promise.resolve([]);
 }
 
+/** The day the saved quotes were recorded (YYYY-MM-DD), when the fixture says. */
+export function demoQuotesSavedAt(): string | undefined {
+  return fixture<{ recordedAt?: string }>("address/demo-quotes.json").recordedAt;
+}
+
 export function hasDemoQuotes(bbl: string): boolean {
   return Boolean(fixture<{ byBbl: Record<string, unknown> }>("address/demo-quotes.json").byBbl[bbl]);
 }
@@ -44,13 +50,13 @@ export function hasDemoRent(zip: string | null): boolean {
   return Boolean(zip && fixture<{ byZip: Record<string, unknown> }>("address/demo-rent.json").byZip[zip]);
 }
 
-export type DemoListing = { address: string; lister: string; photos: string[]; reused: string[] };
+export type DemoListing = { address: string; lister: string };
 
 /** The demo listing for a URL (fixtures/address/listings.json), or null when it is not one. */
 export function demoListing(key: string): DemoListing | null {
   const entry = fixture<Record<string, string | Partial<DemoListing>>>("address/listings.json")[key];
   if (!entry) return null;
-  if (typeof entry === "string") return { address: entry, lister: "", photos: [], reused: [] };
+  if (typeof entry === "string") return { address: entry, lister: "" };
   if (!entry.address) return null;
-  return { address: entry.address, lister: entry.lister ?? "", photos: entry.photos ?? [], reused: entry.reused ?? [] };
+  return { address: entry.address, lister: entry.lister ?? "" };
 }

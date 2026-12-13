@@ -1,5 +1,5 @@
 {
-  "_note": "Demo asking rent used when String is not keyed, or when the live source fails and this ZIP has an entry. The run log marks it 'demo data'. ms is the replayed timing.",
+  "_note": "Demo asking rent used when String is not keyed, or when the live source fails and this ZIP has an entry. The run log marks it as a saved copy and the card says so. ms is the replayed timing.",
   "byZip": {
     "10036": { "ms": 1450, "value": { "medianUsd": 4350, "sampleSize": 48, "sources": ["https://streeteasy.com/for-rent/hells-kitchen", "https://www.realtor.com/apartments/10036"] } },
     "11218": { "ms": 1380, "value": { "medianUsd": 2650, "sampleSize": 31, "sources": ["https://streeteasy.com/for-rent/kensington", "https://www.realtor.com/apartments/11218"] } },
