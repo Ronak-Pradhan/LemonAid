@@ -105,11 +105,10 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
     // Bottom padding keeps the last rows clear of the fixed "Powered by Netlify" badge (bottom right).
     <div className="space-y-6 pb-20">
       <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
             <Building aria-hidden className="size-5" /> {t("ll.role")}
           </span>
-          <span aria-hidden className="text-rule-strong">|</span>
           <span className="inline-flex items-center gap-1.5">
             <Icon aria-hidden className="size-5" /> {t(`cat.${issue.category}`)}
           </span>
@@ -327,6 +326,7 @@ function NextStep({ issue, token, act, refetch, photoPrimary }: ViewProps & { ph
             <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" /> {t("ll.upload.passed")}
           </p>
           <p>{t("ll.fixed.body", { when: formatWhen(fixedBy, lang) })}</p>
+          {issue.category === "heat_hot_water" && <p className="text-sm text-ink-2">{t("ll.heatNight")}</p>}
         </div>
       )}
       {issue.status === "confirmed" && (

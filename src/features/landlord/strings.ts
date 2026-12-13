@@ -74,6 +74,7 @@ const en: Dict = {
   "ll.upload.hint": "Same spot and angle as the before photo, with the repaired part in view.",
   "ll.upload.passed": "The after-photo passed the check.",
   "ll.fixed.body": "The repair passed our photo check. The resident has until {when} to say it is still not fixed. If they do nothing, it closes as not disputed.",
+  "ll.heatNight": "For heat, it closes on its own only after a night at or below 55°F outside (Central Park readings), so the heat gets a real test first.",
   "ll.confirmed.body": "The resident confirmed the repair. This record is closed.",
   "ll.not_disputed.body": "72 hours passed with no dispute, so the record closed as not disputed. The resident did not confirm it.",
   "ll.escalated.body": "The resident prepared a 311 complaint. You can still fix it and add the after-photo.",
@@ -207,6 +208,7 @@ const es: Dict = {
   "ll.upload.hint": "Mismo lugar y ángulo que la foto de antes, con la parte reparada a la vista.",
   "ll.upload.passed": "La foto de después pasó la revisión.",
   "ll.fixed.body": "La reparación pasó nuestra revisión de la foto. El residente tiene hasta el {when} para decir que sigue sin arreglarse. Si no hace nada, se cierra sin disputa.",
+  "ll.heatNight": "En la calefacción, solo se cierra sola después de una noche a 55 °F o menos afuera (mediciones de Central Park), para que la calefacción pase una prueba real.",
   "ll.confirmed.body": "El residente confirmó la reparación. El registro está cerrado.",
   "ll.not_disputed.body": "Pasaron 72 horas sin disputa, así que el registro se cerró sin disputa. El residente no lo confirmó.",
   "ll.escalated.body": "El residente preparó una queja al 311. Todavía puede arreglarlo y agregar la foto de después.",
@@ -343,6 +345,7 @@ const zh: Dict = {
   "ll.upload.hint": "与修前照片相同的位置和角度，并拍到修好的部位。",
   "ll.upload.passed": "修后照片通过了检查。",
   "ll.fixed.body": "这次维修通过了我们的照片检查。住户可以在 {when} 前反馈仍未修好。如果住户不做任何操作，记录会因无异议而关闭。",
+  "ll.heatNight": "暖气维修要先经历一个室外 55°F 或以下的夜晚（以中央公园读数为准）才会自动关闭，让暖气先经过真正的考验。",
   "ll.confirmed.body": "住户已确认维修完成。此记录已关闭。",
   "ll.not_disputed.body": "72 小时内没有异议，因此记录因无异议而关闭。住户没有确认。",
   "ll.escalated.body": "住户已准备好一份 311 投诉。您仍可以修好并上传修后照片。",
@@ -478,6 +481,7 @@ const hi: Dict = {
   "ll.upload.hint": "पहले की फ़ोटो वाली ही जगह और कोण, मरम्मत वाला हिस्सा साफ़ दिखे।",
   "ll.upload.passed": "बाद की फ़ोटो जांच में पास हो गई।",
   "ll.fixed.body": "मरम्मत हमारी फ़ोटो जांच में पास हो गई। निवासी के पास {when} तक यह कहने का समय है कि यह अब भी ठीक नहीं हुआ। अगर वे कुछ नहीं करते, तो यह बिना आपत्ति के बंद हो जाएगा।",
+  "ll.heatNight": "हीटिंग के मामले में यह अपने आप तभी बंद होता है जब बाहर कम से कम एक रात 55°F या उससे कम रहे (सेंट्रल पार्क की रीडिंग), ताकि हीटिंग की असली जांच हो सके।",
   "ll.confirmed.body": "निवासी ने मरम्मत की पुष्टि कर दी। यह रिकॉर्ड बंद हो गया है।",
   "ll.not_disputed.body": "72 घंटे में कोई आपत्ति नहीं आई, इसलिए रिकॉर्ड बिना आपत्ति के बंद हो गया। निवासी ने इसकी पुष्टि नहीं की।",
   "ll.escalated.body": "निवासी ने 311 शिकायत तैयार की है। आप अब भी मरम्मत करके बाद की फ़ोटो जोड़ सकते हैं।",
@@ -613,6 +617,7 @@ const bn: Dict = {
   "ll.upload.hint": "আগের ছবির একই জায়গা ও কোণ, মেরামত করা অংশটি যেন দেখা যায়।",
   "ll.upload.passed": "পরের ছবিটি যাচাইয়ে পাস করেছে।",
   "ll.fixed.body": "মেরামতটি আমাদের ছবি যাচাইয়ে পাস করেছে। এখনও ঠিক হয়নি কিনা জানাতে বাসিন্দার হাতে {when} পর্যন্ত সময় আছে। তিনি কিছু না করলে এটি আপত্তি ছাড়াই বন্ধ হবে।",
+  "ll.heatNight": "হিটের ক্ষেত্রে বাইরে অন্তত এক রাত 55°F বা তার কম হওয়ার পরেই (সেন্ট্রাল পার্কের রিডিং) এটি নিজে থেকে বন্ধ হয়, যাতে হিট আগে সত্যিকারের পরীক্ষা পায়।",
   "ll.confirmed.body": "বাসিন্দা মেরামত নিশ্চিত করেছেন। এই রেকর্ডটি বন্ধ।",
   "ll.not_disputed.body": "কোনো আপত্তি ছাড়াই 72 ঘণ্টা পার হয়েছে, তাই রেকর্ডটি আপত্তি ছাড়াই বন্ধ হয়েছে। বাসিন্দা নিশ্চিত করেননি।",
   "ll.escalated.body": "বাসিন্দা একটি 311 অভিযোগ প্রস্তুত করেছেন। আপনি এখনও মেরামত করে মেরামতের পরের ছবি যোগ করতে পারেন।",
@@ -690,7 +695,8 @@ export function useLandlordT() {
   const tl = useCallback(
     (key: string, vars?: Record<string, string | number>) => {
       let s = landlordDicts[lang]?.[key] ?? en[key] ?? t(key);
-      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+      // A value that ends in a period (Spanish "5:40 a.m.") swallows the template's own period.
+      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(String(v).endsWith(".") ? `{${k}}.` : `{${k}}`, String(v)).replaceAll(`{${k}}`, String(v));
       return s;
     },
     [lang, t],

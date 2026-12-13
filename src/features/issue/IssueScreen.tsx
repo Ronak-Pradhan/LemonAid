@@ -116,6 +116,7 @@ function IssueView({ issue, error, act }: Props) {
                 {t("issue.disputeBy").replace("{when}", formatWhen(disputeBy, lang))}
               </p>
             )}
+            {disputeBy && issue.category === "heat_hot_water" && <p className="mt-2 text-sm text-ink-2">{t("issue.heatNight")}</p>}
             <VerifiedBadge resident={issue.verifiedResident} className="mt-3" />
             {pay && (
               <p className="mt-3 flex items-start gap-2 text-sm text-ink-2">
