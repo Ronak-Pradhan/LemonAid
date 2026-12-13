@@ -52,6 +52,7 @@ export function AddressScreen() {
     setLoading(true);
     setError("");
     setReport(null);
+    setTarget(null);
     setDemo(false);
     setLanded(false);
     setShown(0);
@@ -89,7 +90,7 @@ export function AddressScreen() {
   }, []);
 
   // Cards slide in one by one once the camera has landed (or right away for flat maps and reduced motion).
-  const go = !!report && (landed || reduced || renderer === "flat");
+  const go = !!report;
   useEffect(() => {
     if (!go || reduced) return;
     let n = 0;
@@ -101,7 +102,10 @@ export function AddressScreen() {
     return () => clearInterval(id);
   }, [go, reduced]);
 
-  const visible = go && reduced ? CARDS.length : shown;
+  const visible =
+    go && (reduced || !landed || renderer === "flat")
+      ? CARDS.length
+      : shown;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
