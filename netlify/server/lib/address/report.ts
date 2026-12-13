@@ -3,7 +3,7 @@ import { fixture, isMock } from "../mock.ts";
 import { lookupBuilding } from "../nyc/address.ts";
 import { buildingHistory } from "../nyc/hpd.ts";
 import { buildingZip, matchesDeedOwner, nearbyViolations } from "./city.ts";
-import { askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes } from "./string.ts";
+import { askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, type IndexedDiscussion } from "./string.ts";
 
 type RepairSpeed = { medianDays: number; confirmedRepairs: number; demo: boolean };
 export type AddressReport = {
@@ -11,6 +11,8 @@ export type AddressReport = {
   scamFlags: { reusedPhotoUrls: string[]; listerMatchesDeedOwner: boolean | null };
   rent: Awaited<ReturnType<typeof askingRent>>;
   quotes: Awaited<ReturnType<typeof tenantQuotes>>;
+  discussions: IndexedDiscussion[];
+  additionalRentals: Awaited<ReturnType<typeof searchRentalPrices>>;
   nearbyViolations: Awaited<ReturnType<typeof nearbyViolations>>;
   runLog: { site: string; ms: number; ok: boolean }[];
 };
@@ -69,8 +71,34 @@ export async function addressReport(query: string): Promise<AddressReport> {
     if (!building) throw new AddressError(404, "No NYC building matched that address.");
     const history = read("Building history", () => buildingHistory(building.bbl)).catch(() => ({ categories: [], timeline: [] }));
     const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal)).catch(() => []);
+    const zipPromise = mock
+      ? Promise.resolve(null)
+      : buildingZip(building, signal).catch(() => null);
+
+    const discussions = mock ? Promise.resolve([]) : Promise.all(
+      ["openigloo.com", "reddit.com", "facebook.com"].map(domain =>
+        read(domain + " indexed search", () =>
+          searchDiscussions(building, domain, signal)
+        ).catch(() => [])
+      )
+    ).then(results => results.flat());
+
+    const additionalRentals = mock ? Promise.resolve([]) : Promise.all(
+      ["streeteasy.com", "zillow.com", "apartments.com", "redfin.com"].map(domain =>
+        read(domain + " rental search", async () => {
+          const zip = await zipPromise;
+          return zip ? searchRentalPrices(zip, domain, signal) : [];
+        }).catch(() => [])
+      )
+    ).then(results => {
+      const unique = new Map(
+        results.flat().map(item => [item.address, item])
+      );
+      return [...unique.values()];
+    });
+
     const rent = mock ? null : read("Realtor.com asking rents", async () => {
-      const zip = await buildingZip(building, signal);
+      const zip = await zipPromise;
       return zip ? askingRent(zip, signal) : null;
     }).catch(() => null);
     const quotes = mock ? [] : read("openigloo reviews", () => tenantQuotes(building, signal)).catch(() => []);
@@ -79,9 +107,9 @@ export async function addressReport(query: string): Promise<AddressReport> {
       const reused = await read("TinEye", () => reusedPhoto(photo, listing!, signal)).catch(() => false);
       return reused ? [photo] : [];
     }));
-    const [city, nearbyPoints, prices, excerpts, ownerMatch, photoResults] = await Promise.all([history, nearby, rent, quotes, matches, photos]);
+    const [city, nearbyPoints, prices, excerpts, ownerMatch, photoResults, indexedDiscussions, extraRentals] = await Promise.all([history, nearby, rent, quotes, matches, photos, discussions, additionalRentals]);
     const speeds = fixture<Record<string, RepairSpeed>>("address/repair-speed.json");
-    return { building, city: { building, ...city }, nearbyViolations: nearbyPoints, rent: prices, quotes: excerpts,
+    return { building, city: { building, ...city }, nearbyViolations: nearbyPoints, rent: prices, quotes: excerpts, discussions: indexedDiscussions, additionalRentals: extraRentals,
       repairSpeed: speeds[building.bbl] ?? { medianDays: 0, confirmedRepairs: 0, demo: true },
       scamFlags: { reusedPhotoUrls: photoResults.flat(), listerMatchesDeedOwner: ownerMatch }, runLog };
   } finally {

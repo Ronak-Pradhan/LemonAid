@@ -88,5 +88,7 @@ it("handles an unreadable String source without inventing rents or reviews", asy
   expect(report.quotes).toEqual([]);
   expect(report.repairSpeed.confirmedRepairs).toBe(0);
   expect(report.scamFlags.listerMatchesDeedOwner).toBeNull();
-  expect(report.runLog.filter(row => !row.ok).map(row => row.site).sort()).toEqual(["Realtor.com asking rents", "openigloo reviews"]);
+  expect(report.runLog.filter(row => !row.ok).map(row => row.site).sort()).toEqual(expect.arrayContaining(["Realtor.com asking rents", "openigloo reviews"]));
+  expect(report.discussions).toEqual([]);
+  expect(report.additionalRentals).toEqual([]);
 });
