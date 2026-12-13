@@ -128,7 +128,7 @@ const en: Dict = {
   "issue.next.fixed": "The repair passed our photo check. Is it really fixed? If you do nothing, it closes as not disputed after 72 hours.",
   "issue.next.confirmed": "You confirmed the repair. Thank you. The record is closed.",
   "issue.next.not_disputed": "72 hours passed with no dispute, so the record closed as not disputed.",
-  "issue.next.escalated": "You chose to file with 311. String is filling the city form; only you press Submit.",
+  "issue.next.escalated": "Your practice review is prepared. No complaint has been filed. Submit separately through NYC311.",
   "issue.confirm": "Confirm fixed",
   "issue.still": "Still leaking",
   "issue.stillGeneric": "Still not fixed",
@@ -137,7 +137,7 @@ const en: Dict = {
   "issue.still.body": "This opens the next attempt. Your landlord sees it right away and the clock keeps running.",
   "issue.still.yes": "Yes, it is still not fixed",
   "issue.file311": "File with 311",
-  "issue.file311.hint": "We fill the city form with you. You check it and press Submit yourself.",
+  "issue.file311.hint": "Prepare your complaint details and continue to the official NYC311 website.",
   "issue.disputeBy": "You can say it is still not fixed until",
   "issue.record": "Repair record",
   "issue.before": "Before",
@@ -169,7 +169,7 @@ const en: Dict = {
   "status.fixed_pending": "Fixed, waiting for the resident",
   "status.confirmed": "Confirmed by the resident",
   "status.not_disputed": "Closed, not disputed",
-  "status.escalated": "Sent to 311",
+  "status.escalated": "311 review prepared",
 };
 
 const es: Dict = {
@@ -289,7 +289,7 @@ const es: Dict = {
   "issue.next.fixed": "La reparación pasó nuestra revisión de foto. ¿De verdad está arreglado? Si no haces nada, se cierra sin disputa después de 72 horas.",
   "issue.next.confirmed": "Confirmaste la reparación. Gracias. El registro está cerrado.",
   "issue.next.not_disputed": "Pasaron 72 horas sin disputa, así que el registro se cerró sin disputa.",
-  "issue.next.escalated": "Elegiste presentar una queja al 311. String está llenando el formulario de la ciudad; solo tú presionas Enviar.",
+  "issue.next.escalated": "La revisión de práctica está preparada. Presenta la queja por separado en NYC311.",
   "issue.confirm": "Confirmar arreglado",
   "issue.still": "Sigue goteando",
   "issue.stillGeneric": "Sigue sin arreglarse",
@@ -330,7 +330,7 @@ const es: Dict = {
   "status.fixed_pending": "Arreglado, falta el residente",
   "status.confirmed": "Confirmado por el residente",
   "status.not_disputed": "Cerrado, sin disputa",
-  "status.escalated": "Enviado al 311",
+  "status.escalated": "Revisión 311 preparada",
 };
 
 const zh: Dict = {
@@ -349,7 +349,7 @@ const zh: Dict = {
   "status.fixed_pending": "已修好，等待住户确认",
   "status.confirmed": "住户已确认",
   "status.not_disputed": "已关闭，无异议",
-  "status.escalated": "已提交 311",
+  "status.escalated": "311 投诉已准备",
 };
 
 const hi: Dict = {

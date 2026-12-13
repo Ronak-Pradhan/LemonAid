@@ -111,3 +111,22 @@ it("steps arrive as string.step events on the issue and the run stops at review"
     vi.unstubAllEnvs();
   }
 }, 20_000);
+
+
+it("rejects invalid confirmed complaint details before starting String", async () => {
+  const h = await harness();
+  try {
+    for (const details of [
+      { address: "", unit: "2A", category: "plumbing" },
+      { address: "123 Demo St", unit: 42, category: "plumbing" },
+      { address: "123 Demo St", unit: "2A", category: "invalid" },
+    ]) {
+      const response = await h.post({ consent: true, details });
+      expect(response.status).toBe(400);
+    }
+
+    expect(h.publish).not.toHaveBeenCalled();
+  } finally {
+    h.close();
+  }
+});
