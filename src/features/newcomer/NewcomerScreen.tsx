@@ -104,7 +104,7 @@ export function NewcomerScreen() {
 
       <Link
         to="/building"
-        className="flex items-start gap-4 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-5 transition-colors hover:bg-paper lg:mt-[7.5rem]"
+        className="flex items-start gap-4 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-5 transition-colors hover:bg-paper lg:mt-[10rem]"
       >
         <Building2 aria-hidden className="mt-1 size-7 shrink-0" />
         <span className="grid gap-1">
