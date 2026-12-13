@@ -5,10 +5,10 @@ import { projectFile } from "../lib/paths.ts";
 import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
 import { openLive311, openPortal311, portalEnabled, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
-import type { Contact } from "../lib/string/portal311.ts";
+import { HEAT_KINDS, HEAT_TIMES, type Contact } from "../lib/string/portal311.ts";
 import { CATEGORIES, CATEGORY_LABELS, type RepairIssue } from "../../../shared/contract.ts";
 
-type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category"> & { description?: string; contact?: Contact };
+type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category"> & { description?: string; contact?: Contact; heatKind?: string; heatTime?: string; lang?: string };
 
 /** English only: the 311 form is in English, so never type the tenant-language label. */
 const describe = (issue: RepairIssue) =>
@@ -22,13 +22,13 @@ function contactOf(raw: unknown): Contact | undefined | null {
   if (typeof raw !== "object") return null;
   const c = raw as Record<string, unknown>;
   const out: Contact = {};
-  for (const k of ["name", "phone", "email"] as const) {
+  for (const k of ["firstName", "lastName", "phone", "email", "ownerFirstName", "ownerLastName", "ownerPhone", "name", "ownerName"] as const) {
     if (c[k] === undefined || c[k] === "") continue;
     if (typeof c[k] !== "string" || (c[k] as string).length > 120) return null;
     out[k] = (c[k] as string).trim();
   }
   if (out.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out.email)) return null;
-  if (out.phone && !/^[\d\s()+.-]{7,20}$/.test(out.phone)) return null;
+  for (const phone of [out.phone, out.ownerPhone]) if (phone && !/^[\d\s()+.-]{7,20}$/.test(phone)) return null;
   return out;
 }
 
@@ -51,12 +51,17 @@ function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | 
 
   const contact = contactOf(d.contact);
   if (contact === null) return null;
+  const heatKind = typeof d.heatKind === "string" && (HEAT_KINDS as readonly string[]).includes(d.heatKind) ? d.heatKind : undefined;
+  const heatTime = typeof d.heatTime === "string" && (HEAT_TIMES as readonly string[]).includes(d.heatTime) ? d.heatTime : undefined;
   return {
     address: d.address.trim(),
     unit: d.unit.trim(),
     category: d.category as RepairIssue["category"],
     description: describe(issue),
     contact,
+    heatKind,
+    heatTime,
+    lang: issue.lang,
   };
 }
 

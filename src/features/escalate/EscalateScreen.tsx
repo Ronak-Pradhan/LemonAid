@@ -10,6 +10,10 @@ import { TOTAL_STEPS, cityPage, latestRun, phaseOf, type Phase } from "./runStat
 import { StepLog } from "./StepLog.tsx";
 import { useEscalateT } from "./strings.ts";
 
+// The 311 heat form's own English options (netlify/server/lib/string/portal311.ts).
+const HEAT_KINDS = ["No Heat", "No Hot Water", "No Heat and No Hot Water"] as const;
+const HEAT_TIMES = ["9 AM - 12 PM", "12 PM - 4 PM", "4 PM - 9 PM", "9 PM - 11 PM", "11 PM - 9 AM", "All the time"] as const;
+
 // Shapes of netlify/server/routes/escalate.ts (T11 server, PR #26).
 type StartResponse = { runId: string; liveViewUrl: string };
 type Status = {
@@ -72,7 +76,15 @@ function Escalate({ issue }: { issue: PublicIssue }) {
   const [address, setAddress] = useState(issue.address);
   const [unit, setUnit] = useState(issue.unit);
   const [category, setCategory] = useState(issue.category);
-  const [contact, setContact] = useState({ name: "", phone: "", email: "" });
+  const [contact, setContact] = useState({ firstName: "", lastName: "", phone: "", email: "", ownerFirstName: "", ownerLastName: "", ownerPhone: "" });
+  // Heat complaints: the 311 form asks which problem and when. Guess the kind from the photo.
+  const [heatKind, setHeatKind] = useState<string>(() => {
+    const text = issue.detected.map((d) => (d.label_en ?? d.label) + " " + (d.evidence_en ?? "")).join(" ").toLowerCase();
+    const water = /hot water/.test(text);
+    const heat = /heat|radiator|cold apartment/.test(text.replace(/hot water/g, ""));
+    return water && heat ? HEAT_KINDS[2] : water ? HEAT_KINDS[1] : HEAT_KINDS[0];
+  });
+  const [heatTime, setHeatTime] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [startError, setStartError] = useState("");
@@ -94,6 +106,16 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       setStartError(t("details.needAddress"));
       return;
     }
+    if (portal && !replay && (!contact.firstName.trim() || !contact.lastName.trim())) {
+      setStartError(t("contact.needFull"));
+      document.getElementById(contact.firstName.trim() ? "contact-lastName" : "contact-firstName")?.focus();
+      return;
+    }
+    if (portal && !replay && category === "heat_hot_water" && !heatTime) {
+      setStartError(t("heat.when.need"));
+      document.getElementById("heat-time")?.focus();
+      return;
+    }
 
     setBusy(true);
     setStartError("");
@@ -101,7 +123,7 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       setStarted(
         await api<StartResponse>(`/api/issues/${issue.id}/escalate`, { method: "POST", json: {
           consent: true,
-          details: { address, unit, category, ...(portal && !replay ? { contact } : {}) },
+          details: { address, unit, category, ...(portal && !replay ? { contact, ...(category === "heat_hot_water" ? { heatKind, ...(heatTime ? { heatTime } : {}) } : {}) } : {}) },
           ...(replay ? { replay: true } : {}),
         } }),
       );
@@ -186,14 +208,37 @@ function Escalate({ issue }: { issue: PublicIssue }) {
       {portal && (phase === "consent" || phase === "failed") && (
         <Card title={t("contact.title")}>
           <p className="mb-4 text-sm text-ink-2">{t("contact.lede")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["firstName", "lastName", "phone", "email"] as const).map((k) => {
+              const missing = startError === t("contact.needFull") && (k === "firstName" || k === "lastName") && !contact[k].trim();
+              return (
+                <label key={k} className="grid gap-1 font-semibold">
+                  {t(`contact.${k}`)}
+                  <input
+                    id={`contact-${k}`}
+                    value={contact[k]}
+                    type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
+                    autoComplete={k === "firstName" ? "given-name" : k === "lastName" ? "family-name" : k === "phone" ? "tel" : "email"}
+                    required={k === "firstName" || k === "lastName"}
+                    aria-invalid={missing || undefined}
+                    disabled={busy}
+                    onChange={(e) => setContact((c) => ({ ...c, [k]: e.target.value }))}
+                    className={cx("min-h-12 rounded-md border bg-sheet px-3", missing ? "border-alert" : "border-rule")}
+                  />
+                </label>
+              );
+            })}
+          </div>
+          <h3 className="mt-5 font-semibold">{t("owner.title")}</h3>
+          <p className="mb-2 text-sm text-ink-2">{t("owner.lede")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
-            {(["name", "phone", "email"] as const).map((k) => (
+            {(["ownerFirstName", "ownerLastName", "ownerPhone"] as const).map((k) => (
               <label key={k} className="grid gap-1 font-semibold">
-                {t(`contact.${k}`)}
+                {t(k === "ownerFirstName" ? "owner.firstName" : k === "ownerLastName" ? "owner.lastName" : "owner.phone")}
                 <input
                   value={contact[k]}
-                  type={k === "email" ? "email" : k === "phone" ? "tel" : "text"}
-                  autoComplete={k === "name" ? "name" : k === "phone" ? "tel" : "email"}
+                  type={k === "ownerPhone" ? "tel" : "text"}
+                  autoComplete="off"
                   disabled={busy}
                   onChange={(e) => setContact((c) => ({ ...c, [k]: e.target.value }))}
                   className="min-h-12 rounded-md border border-rule bg-sheet px-3"
@@ -201,6 +246,27 @@ function Escalate({ issue }: { issue: PublicIssue }) {
               </label>
             ))}
           </div>
+          {category === "heat_hot_water" && (
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 font-semibold">
+                {t("heat.kind")}
+                <select value={heatKind} disabled={busy} onChange={(e) => setHeatKind(e.target.value)} className="min-h-12 rounded-md border border-rule bg-sheet px-3">
+                  {HEAT_KINDS.map((k, i) => (
+                    <option key={k} value={k}>{t((["heat.kind.heat", "heat.kind.water", "heat.kind.both"] as const)[i])}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 font-semibold">
+                {t("heat.when")}
+                <select id="heat-time" required aria-invalid={startError === t("heat.when.need") || undefined} value={heatTime} disabled={busy} onChange={(e) => setHeatTime(e.target.value)} className={cx("min-h-12 rounded-md border bg-sheet px-3", startError === t("heat.when.need") && !heatTime ? "border-alert" : "border-rule")}>
+                  <option value="">{t("heat.when.pick")}</option>
+                  {HEAT_TIMES.map((k) => (
+                    <option key={k} value={k}>{k === "All the time" ? t("heat.when.always") : k}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
         </Card>
       )}
 

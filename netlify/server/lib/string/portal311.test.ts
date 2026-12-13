@@ -94,4 +94,26 @@ describe("portal311 prefill", () => {
     expect(out).toBe("filed");
     expect(seen[0]).toEqual({ confirmation: "311-12345678" });
   });
+
+  it("stops at the real portal's Review page and never presses Complete and Submit", async () => {
+    const { b, clicks } = fakePortal([
+      [c("addr", "Address"), c("next1", "Next", "button")],
+      [c("back", "Back", "button"), c("submit-real", "Complete and Submit", "button")],
+    ]);
+    const steps: string[] = [];
+    expect(await prefill311(b, details, async (s, p) => void steps.push(s + (p?.reason ? ":" + p.reason : "")), noWait)).toBe("review");
+    expect(clicks).not.toContain("submit-real");
+    expect(steps.at(-1)).toBe("handoff:review");
+  });
+
+  it("matches the real Who page labels", () => {
+    expect(keyFor("Tenant First Name")).toBe("firstName");
+    expect(keyFor("Tenant Last Name")).toBe("lastName");
+    expect(keyFor("Tenant Phone Number")).toBe("phone");
+    expect(keyFor("Tenant Email")).toBe("email");
+    expect(keyFor("Building Owner First Name")).toBe("ownerFirst");
+    expect(keyFor("Building Owner Phone")).toBe("ownerPhone");
+    expect(keyFor("Primary Language")).toBe("language");
+    expect(keyFor("What time of day does the problem occur?")).toBe("heatTime");
+  });
 });
