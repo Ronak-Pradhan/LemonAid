@@ -10,6 +10,13 @@ import type { Lang } from "../../lib/i18n.tsx";
 type Dict = Record<string, string>;
 
 const en: Dict = {
+  "ev.filing.submitting": "Preparing the authorized NYC311 complaint.",
+  "ev.filing.submitted": "NYC311 confirmed receipt of the complaint.",
+  "ev.filing.failed": "NYC311 filing could not complete.",
+  "ev.filing.unknown": "NYC311 outcome is unknown. Check with NYC311 before filing again.",
+  "ev.filing.demo": "Demo complaint completed. Simulated result.",
+  "ev.filing.ready": "Complaint ready for review.",
+
   "ev.who.tenant": "Resident",
   "ev.who.landlord": "Landlord",
   "ev.who.pro": "Pro",
@@ -53,6 +60,13 @@ const en: Dict = {
 };
 
 const es: Dict = {
+  "ev.filing.submitting": "Preparando la queja autorizada para NYC311.",
+  "ev.filing.submitted": "NYC311 confirmó la recepción de la queja.",
+  "ev.filing.failed": "No se pudo completar la queja ante NYC311.",
+  "ev.filing.unknown": "El resultado es desconocido. Consulta NYC311 antes de volver a presentar la queja.",
+  "ev.filing.demo": "Demostración completada. Resultado simulado.",
+  "ev.filing.ready": "Queja lista para revisar.",
+
   "ev.who.tenant": "El residente",
   "ev.who.landlord": "El dueño",
   "ev.who.pro": "El técnico",
@@ -96,6 +110,13 @@ const es: Dict = {
 };
 
 const zh: Dict = {
+  "ev.filing.submitting": "正在准备已获授权的 NYC311 投诉。",
+  "ev.filing.submitted": "NYC311 已确认收到投诉。",
+  "ev.filing.failed": "无法完成 NYC311 投诉提交。",
+  "ev.filing.unknown": "NYC311 结果未知。再次提交前请联系 NYC311 查询。",
+  "ev.filing.demo": "演示投诉已完成。结果为模拟。",
+  "ev.filing.ready": "投诉已准备好供审核。",
+
   "ev.who.tenant": "住户",
   "ev.who.landlord": "房东",
   "ev.who.pro": "维修师傅",
@@ -139,6 +160,13 @@ const zh: Dict = {
 };
 
 const hi: Dict = {
+  "ev.filing.submitting": "अधिकृत NYC311 शिकायत तैयार हो रही है।",
+  "ev.filing.submitted": "NYC311 ने शिकायत मिलने की पुष्टि की।",
+  "ev.filing.failed": "NYC311 शिकायत पूरी नहीं हुई।",
+  "ev.filing.unknown": "NYC311 का परिणाम अज्ञात है। दोबारा दर्ज करने से पहले NYC311 से जांचें।",
+  "ev.filing.demo": "डेमो शिकायत पूरी हुई। परिणाम काल्पनिक है।",
+  "ev.filing.ready": "शिकायत समीक्षा के लिए तैयार है।",
+
   "ev.who.tenant": "निवासी",
   "ev.who.landlord": "मकान मालिक",
   "ev.who.pro": "मिस्त्री",
@@ -182,6 +210,13 @@ const hi: Dict = {
 };
 
 const bn: Dict = {
+  "ev.filing.submitting": "অনুমোদিত NYC311 অভিযোগ প্রস্তুত হচ্ছে।",
+  "ev.filing.submitted": "NYC311 অভিযোগ পাওয়ার নিশ্চয়তা দিয়েছে।",
+  "ev.filing.failed": "NYC311 অভিযোগ জমা সম্পূর্ণ হয়নি।",
+  "ev.filing.unknown": "NYC311 ফলাফল অজানা। আবার জমা দেওয়ার আগে NYC311-এ যাচাই করুন।",
+  "ev.filing.demo": "ডেমো অভিযোগ সম্পূর্ণ। ফলাফল অনুকরণ করা হয়েছে।",
+  "ev.filing.ready": "অভিযোগ যাচাইয়ের জন্য প্রস্তুত।",
+
   "ev.who.tenant": "বাসিন্দা",
   "ev.who.landlord": "বাড়িওয়ালা",
   "ev.who.pro": "মিস্ত্রি",

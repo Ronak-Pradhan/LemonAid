@@ -13,6 +13,11 @@ const issue = {
 const ev = (e: Partial<IssueEvent>): IssueEvent => ({ at: "2026-12-13T06:00:00.000Z", actor: "system", kind: "x", text: "English text.", ...e });
 
 describe("eventText", () => {
+  it("localizes persisted filing states without treating demo as confirmation", () => {
+    expect(eventText(ev({ kind: "string.filing", params: { state: "submitted" } }), issue, "es", t)).toBe("NYC311 confirmó la recepción de la queja.");
+    expect(eventText(ev({ kind: "string.filing", params: { state: "demo" } }), issue, "es", t)).toBe("Demostración completada. Resultado simulado.");
+    expect(eventText(ev({ kind: "string.filing", params: { state: "unknown" } }), issue, "es", t)).toContain("desconocido");
+  });
   it("shows the server text in English", () => {
     expect(eventText(ev({ kind: "claimed", text: "Landlord claimed the repair. Attempt 1 started.", params: { n: 1 } }), issue, "en", t)).toBe(
       "Landlord claimed the repair. Attempt 1 started.",
