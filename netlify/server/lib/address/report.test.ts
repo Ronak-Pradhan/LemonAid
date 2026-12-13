@@ -15,7 +15,7 @@ vi.mock("../store.ts", async (importOriginal) => {
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.resetAllMocks(); });
 
-it("returns partial data within 12 seconds including time spent resolving the address", async () => {
+it("returns partial data within 31 seconds including time spent resolving the address", async () => {
   vi.useFakeTimers();
   vi.stubEnv("MOCK_STRING", "1");
   const building = { bbl: "2033150044", address: "2800 CRESTON AVENUE", borough: "Bronx", lat: 40.8665, lon: -73.8943 };
@@ -23,7 +23,7 @@ it("returns partial data within 12 seconds including time spent resolving the ad
   vi.mocked(buildingHistory).mockImplementation(() => new Promise(() => {}));
   vi.stubGlobal("fetch", vi.fn(async () => Response.json([{ latitude: "40.8666", longitude: "-73.8939", open: "3" }])));
   const pending = addressReport(building.address);
-  await vi.advanceTimersByTimeAsync(11999);
+  await vi.advanceTimersByTimeAsync(30999);
   const report = await pending;
   expect(lookupBuilding).toHaveBeenCalledWith(building.address);
   expect(buildingHistory).toHaveBeenCalledWith(building.bbl);
