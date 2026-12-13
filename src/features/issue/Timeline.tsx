@@ -2,6 +2,7 @@ import { Bot, Building, HardHat, User } from "lucide-react";
 import type { IssueEvent, Party, PublicIssue } from "@shared/contract";
 import { Card } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
+import { PhotoPair } from "./Proof.tsx";
 import { formatWhen } from "./time.ts";
 
 const ACTOR_ICON: Record<Party | "system", typeof User> = { tenant: User, landlord: Building, pro: HardHat, system: Bot };
@@ -23,9 +24,13 @@ export function Timeline({ issue }: { issue: PublicIssue }) {
                   </h3>
                   <span className="text-sm text-ink-2">{formatWhen(a.startedAt, lang)}</span>
                 </div>
-                {a.afterPhotoUrl && <img src={a.afterPhotoUrl} alt={`${t("issue.after")}, ${t("issue.attempt")} ${a.n}`} className="mt-3 max-h-48 rounded-md object-cover" />}
+                {(a.afterPhotoUrl || a.precheck) && (
+                  <div className="mt-3">
+                    <PhotoPair before={issue.beforePhotoUrl || undefined} after={a.afterPhotoUrl} pass={a.precheck?.pass} />
+                  </div>
+                )}
                 {a.precheck && (
-                  <div className="mt-2">
+                  <div className="mt-3">
                     <p className="font-semibold">{a.precheck.pass ? t("issue.precheck.pass") : t("issue.precheck.fail")}</p>
                     {a.precheck.reasons.length > 0 && (
                       <ul className="mt-1 list-disc pl-5">

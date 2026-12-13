@@ -78,3 +78,13 @@ If they disagree, this brief wins, then `frontend-design`.
 1. Screenshots at 390px and 1280px (and Spanish for tenant screens).
 2. `npm run check`.
 3. Post `UI REVIEW: <route> | <PR> | <screenshots>` on #11.
+
+## T8 additions (wow pass)
+
+- **Clock board:** the repair clock is a dark ink panel with lemon tabular digits (days, hours, min, sec) that tick every second. It is the one bold element on the record. Units are always spelled out ("6 d 14 h", "3 h 12 min").
+- **Stamps:** proof of repair uses a rubber stamp (Passed in ok green, Rejected in alert red, -6deg) on the after photo. It lands with `stamp-in` once; reduced motion shows it at rest.
+- **Before and after** photos sit side by side at 4:3, `object-cover`, labeled on the photo.
+- **Progress tracker** under the record title: letter sent, repair claimed, photo checked, you confirm.
+- **Meter:** day 0 shows the daily rate, never "$0 - $0". After that the range counts up once.
+- **Home hero** shows a live example record (labeled "Example") on one raised surface with a soft shadow and lemon glow. That is the only drop shadow in the app.
+- Motion: transform and opacity only, `rise-in` / `card-in` / `stamp-in`, one or two moments per screen, all off under reduced motion.

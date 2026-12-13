@@ -9,27 +9,13 @@ import type {
   PhotoResponse,
   RightsResponse,
 } from "@shared/contract";
-import { Badge, Button, CATEGORY_ICON, Card, SEVERITY_CLASS, SkeletonLines, cx } from "../../components/ui/index.ts";
-import { ApiFailure, api } from "../../lib/api.ts";
+import { Button, CATEGORY_ICON, Card, SEVERITY_CLASS, SkeletonLines, cx } from "../../components/ui/index.ts";
+import { api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
 import { resizeImage } from "../../lib/resizeImage.ts";
-import { DEMO_ANALYZE, DEMO_LETTER, DEMO_RIGHTS } from "./demo.ts";
 import { Letter } from "./Letter.tsx";
 
 const PHASES = ["report.phase.0", "report.phase.1", "report.phase.2"];
-
-/** Calls the API; while a route is not merged yet (404) it returns the demo stand-in instead. */
-async function orDemo<T>(call: () => Promise<T>, demo: () => T, onDemo: () => void): Promise<T> {
-  try {
-    return await call();
-  } catch (err) {
-    if (err instanceof ApiFailure && err.status === 404) {
-      onDemo();
-      return demo();
-    }
-    throw err;
-  }
-}
 
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -62,8 +48,6 @@ export function ReportFlow() {
   const [busy, setBusy] = useState("");
   const [phase, setPhase] = useState(0);
   const [error, setError] = useState<{ at: string; msg: string } | null>(null);
-  const [demo, setDemo] = useState(false);
-  const markDemo = () => setDemo(true);
 
   useEffect(() => () => URL.revokeObjectURL(preview), [preview]);
 
@@ -103,11 +87,11 @@ export function ReportFlow() {
       const form = new FormData();
       form.append("image", blob, "photo.jpg");
       form.append("lang", lang);
-      const result = await orDemo(() => api<AnalyzeResponse>("/api/analyze-photo", { method: "POST", body: form }), () => DEMO_ANALYZE, markDemo);
+      const result = await api<AnalyzeResponse>("/api/analyze-photo", { method: "POST", body: form });
       setAnalysis(result);
       if (result.issues.length > 0) {
         const cats = [...new Set(result.issues.map((i) => i.category))];
-        setRights(await orDemo(() => api<RightsResponse>("/api/rights", { method: "POST", json: { categories: cats, lang } }), () => DEMO_RIGHTS, markDemo));
+        setRights(await api<RightsResponse>("/api/rights", { method: "POST", json: { categories: cats, lang } }));
       }
     });
   };
@@ -115,15 +99,10 @@ export function ReportFlow() {
   const writeLetter = () =>
     run("letter", async () => {
       setLetter(
-        await orDemo(
-          () =>
-            api<LetterResponse>("/api/letter", {
-              method: "POST",
-              json: { address: address.trim(), unit: unit.trim(), issues: analysis!.issues, lang, tenant_name: name.trim() || undefined },
-            }),
-          () => DEMO_LETTER(address.trim(), unit.trim()),
-          markDemo,
-        ),
+        await api<LetterResponse>("/api/letter", {
+          method: "POST",
+          json: { address: address.trim(), unit: unit.trim(), issues: analysis!.issues, lang, tenant_name: name.trim() || undefined },
+        }),
       );
     });
 
@@ -140,16 +119,7 @@ export function ReportFlow() {
         detected: analysis!.issues,
         beforePhotoUrl: photo.url,
       };
-      let created: CreateIssueResponse;
-      try {
-        created = await api<CreateIssueResponse>("/api/issues", { method: "POST", json: body });
-      } catch (err) {
-        if (err instanceof ApiFailure && err.status === 404) {
-          navigate("/issue/demo");
-          return;
-        }
-        throw err;
-      }
+      const created = await api<CreateIssueResponse>("/api/issues", { method: "POST", json: body });
       await api(`/api/issues/${created.issue.id}/notice`, { method: "POST", json: {} });
       sessionStorage.setItem(`landlordUrl:${created.issue.id}`, created.landlordUrl);
       navigate(`/issue/${created.issue.id}`);
@@ -170,11 +140,6 @@ export function ReportFlow() {
       <header>
         <h1 className="text-4xl font-extrabold">{t("report.title")}</h1>
         <p className="mt-2 text-lg text-ink-2">{t("report.lede")}</p>
-        {demo && (
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-ink-2">
-            <Badge kind="demo" /> {t("report.demo")}
-          </p>
-        )}
       </header>
 
       <Step n={1} title={t("report.step.photo")}>
