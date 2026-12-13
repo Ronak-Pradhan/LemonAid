@@ -345,6 +345,7 @@ export function QuotesCard({ r }: { r: AddressReport }) {
           ))}
         </ul>
       )}
+      {saved && r.quotes.length > 0 && <SavedNote>{savedFrom}</SavedNote>}
       {discussions.length > 0 && (
         <section className={r.quotes.length ? "mt-4 space-y-3 border-t border-rule pt-4" : "space-y-3"}>
           <h4 className="font-semibold">{t("addr.quotes.discussions")}</h4>
@@ -359,7 +360,6 @@ export function QuotesCard({ r }: { r: AddressReport }) {
         </section>
       )}
       {r.quotes.length > 0 && <p className="mt-2 text-sm text-ink-2">{t("addr.quotes.note")}</p>}
-      {saved && r.quotes.length > 0 && <SavedNote>{savedFrom}</SavedNote>}
     </Card>
   );
 }

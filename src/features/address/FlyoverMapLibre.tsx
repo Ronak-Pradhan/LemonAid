@@ -288,7 +288,9 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
 
       if (reducedMotion) {
         mm.jumpTo(end);
-        settle();
+        // Right after a jump the old view's tiles still count as loaded; the new ones are only
+        // requested on the next frame, so settle from there.
+        mm.once("render", settle);
         return;
       }
       await Promise.race([firstPaint.current, new Promise((r) => setTimeout(r, FIRST_PAINT_WAIT_MS))]);
@@ -629,6 +631,27 @@ function radiusMeters(poly: Poly, c: [number, number]) {
   return Math.min(70, Math.max(10, far));
 }
 
+/** Meters between two lon/lat points (flat approximation, fine at building scale). */
+function meters([x1, y1]: [number, number], [x2, y2]: [number, number]) {
+  const k = (Math.PI / 180) * 6371008.8;
+  return Math.hypot((x2 - x1) * k * Math.cos((y1 * Math.PI) / 180), (y2 - y1) * k);
+}
+
+/** Distance from a point to a segment, in meters (projected on the segment in degree space). */
+function toSegment(p: [number, number], a: [number, number], b: [number, number]) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const len = dx * dx + dy * dy;
+  const k = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0;
+  return meters(p, [a[0] + k * dx, a[1] + k * dy]);
+}
+
+/** True when two footprints share a wall: some corner of one lies within 3 m of an edge of the other. */
+function touches(a: Ring, b: Ring) {
+  const near = (pts: Ring, ring: Ring) => pts.some((p) => ring.some((q, i) => i > 0 && toSegment(p, ring[i - 1], q) < 3));
+  return near(a, b) || near(b, a);
+}
+
 function dimOthers(m: MLMap, dimmed: boolean) {
   if (!m.getLayer("building-3d")) return;
   m.setPaintProperty("building-3d", "fill-extrusion-opacity", dimmed ? OTHERS_DIMMED : OTHERS_OPACITY);
@@ -649,20 +672,28 @@ function highlightBuilding(m: MLMap, t: Target): { height: number; center: [numb
     polygons(f.geometry).map((poly) => ({ poly, height: Number(f.properties.render_height ?? 20), base: Number(f.properties.render_min_height ?? 0) })),
   );
   const near = (poly: Poly) => dist2({ lon: centroid(poly)[0], lat: centroid(poly)[1] }, t);
-  const best = parts.find((p) => inRing(here, p.poly[0])) ?? [...parts].sort((a, b) => near(a.poly) - near(b.poly))[0];
-  if (!best) return null;
+  const found = parts.find((p) => inRing(here, p.poly[0])) ?? [...parts].sort((a, b) => near(a.poly) - near(b.poly))[0];
+  if (!found) return null;
+  // An address point often lands on a low podium or a sliver between a complex's towers
+  // (1 Eagle Street). Then the tallest tower that shares a wall with it is the building.
+  const tower = found.height < 25 ? parts.filter((p) => p.height > 60 && touches(p.poly[0], found.poly[0])).sort((a, b) => b.height - a.height)[0] : undefined;
+  const best = tower ?? found;
   const center = centroid(best.poly);
   const radius = radiusMeters(best.poly, center);
+  // Towers are often mapped as several touching parts of one height: light them all, or the
+  // unlit part's wall stands in front of the lemon one.
+  const pieces = best.height > 60 ? [best, ...parts.filter((p) => p.poly !== best.poly && Math.abs(p.height - best.height) < 1 && touches(p.poly[0], best.poly[0]))] : [best];
   // The lit copy stands a little proud of the city's own extrusion (about 0.6 m out, 0.5 m up),
   // so their walls never share a plane and flicker against each other.
-  // Outer ring only: OSM often maps a tower as a shell with a hole that a building part fills,
-  // which would light as a hollow wall; the whole footprint reads as one building.
-  const grow = 1 + 0.6 / radius;
-  const proud = [best.poly[0].map(([x, y]) => [center[0] + (x - center[0]) * grow, center[1] + (y - center[1]) * grow])];
+  const proud = pieces.map(({ poly }) => {
+    const c = centroid(poly);
+    const grow = 1 + 0.6 / radiusMeters(poly, c);
+    return poly.map((ring) => ring.map(([x, y]) => [c[0] + (x - c[0]) * grow, c[1] + (y - c[1]) * grow]));
+  });
   (m.getSource("target-bldg") as GeoJSONSource | undefined)?.setData({
     type: "Feature",
     properties: { height: best.height + 0.5, base: best.base },
-    geometry: { type: "Polygon", coordinates: proud },
+    geometry: { type: "MultiPolygon", coordinates: proud },
   });
   return { height: best.height, center, radius };
 }
