@@ -54,29 +54,34 @@ const TINT = {
   labelSoft: "#7b7365",
   halo: "rgba(250, 247, 239, 0.94)",
 };
-/** Building colour by height: low walk-ups in pale stone, towers a few shades deeper. */
+/**
+  Building colour by height, NYC style: low walk-ups in red brick, mid-rise in
+  brownstone, prewar towers in limestone, the tallest in grey glass and steel.
+*/
 const STONE: ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["coalesce", ["get", "render_height"], 10],
-  0, "#efebe3",
-  15, "#e8e2d7",
-  40, "#ddd5c7",
-  100, "#cfc5b3",
-  250, "#bfb39f",
+  0, "#b9654b",
+  15, "#a85a42",
+  30, "#946048",
+  60, "#b9a993",
+  120, "#9ea4a8",
+  250, "#8d959c",
 ];
 /** The searched building: lemon walls, ink outline at the base. */
 const TARGET = { fill: "#ffd84d", deep: "#e8b80f", ink: "#14213d" };
-/** The same stone washed a third of the way towards paper: the neighbours step back once the building is lit. */
+/** The same palette washed towards paper: the neighbours step back once the building is lit. */
 const STONE_SOFT: ExpressionSpecification = [
   "interpolate",
   ["linear"],
   ["coalesce", ["get", "render_height"], 10],
-  0, "#f2efe9",
-  15, "#eeeae2",
-  40, "#e7e1d7",
-  100, "#ddd6ca",
-  250, "#d2c9ba",
+  0, "#d4a593",
+  15, "#c99d8b",
+  30, "#bfa08f",
+  60, "#d3c8b9",
+  120, "#c3c7ca",
+  250, "#b8bdc2",
 ];
 const OTHERS_OPACITY = 0.95;
 const OTHERS_DIMMED = 0.86;
