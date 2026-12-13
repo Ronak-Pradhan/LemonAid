@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { CircleCheck, CreditCard, Droplets, ExternalLink, Heater } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CreditCard, Droplets, ExternalLink, Heater } from "lucide-react";
 import type { Category, StopgapItem, StopgapModeResponse, StopgapStartResponse } from "@shared/contract";
 import { MOCK_STOPGAP_SESSION_PREFIX, STOPGAP_PRICE_CENTS } from "@shared/contract";
-import { Badge, Button, Card } from "../../components/ui/index.ts";
+import { Badge, Button, Card, PaymentConfirmed } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { formatCurrency } from "../../lib/locale.ts";
 import type { LandlordPanelProps } from "./slots.ts";
@@ -61,6 +61,13 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
   const [hostedUrl, setHostedUrl] = useState("");
+  // Animate only when the payment goes through while this screen is open.
+  const wasPaid = useRef(paid);
+  const [justPaid, setJustPaid] = useState(false);
+  useEffect(() => {
+    if (paid && !wasPaid.current) setJustPaid(true);
+    wasPaid.current = paid;
+  }, [paid]);
   const base = `/api/issues/${encodeURIComponent(issue.id)}`;
   const auth = `t=${encodeURIComponent(token)}`;
 
@@ -142,14 +149,14 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
       </div>
 
       {paid ? (
-        <div role="status" className="flex items-start gap-3 rounded-[var(--radius-control)] bg-ok-tint p-3 text-ok">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <div>
-            <p className="font-semibold">{t(stopgap?.simulated ? "ll.stop.received" : "ll.stop.paid")}</p>
-            <p className="text-ink">{t(stopgap?.simulated ? "ll.stop.paid.simulated" : demo ? "ll.stop.paid.mock" : "ll.stop.paid.staging")}</p>
-            <p className="text-ink">{t("ll.stop.paid.body")}</p>
-          </div>
-        </div>
+        <PaymentConfirmed
+          animate={justPaid}
+          title={t(stopgap?.simulated ? "ll.stop.received" : "ll.stop.paid")}
+          amount={formatCents(stopgap?.amountCents ?? STOPGAP_PRICE_CENTS[item], lang)}
+        >
+          <p>{t(stopgap?.simulated ? "ll.stop.paid.simulated" : demo ? "ll.stop.paid.mock" : "ll.stop.paid.staging")}</p>
+          <p className="text-sm text-ink-2">{t("ll.stop.paid.body")}</p>
+        </PaymentConfirmed>
       ) : pending ? (
         <div className="space-y-3">
           <p role="status" className="rounded-[var(--radius-control)] bg-wait-tint p-3 text-ink">
