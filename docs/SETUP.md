@@ -2,7 +2,7 @@
 
 ## 1. Tools
 - **Node 24+**: `node -v`. If lower, install Node 24 LTS from nodejs.org.
-- **Netlify CLI 27.17+**: `npm i -g netlify-cli`, then `netlify login` (needed for `netlify dev`, which runs the frontend and Netlify Server together on http://localhost:8888).
+- **Netlify CLI 27.17+**: `npm i -g netlify-cli`, then `netlify login` (for `netlify dev` and deploys; `npm run dev` works without it).
 - **GitHub CLI**: `gh auth status` should show your own account.
 
 ## 2. Repo
@@ -11,7 +11,8 @@ git clone https://github.com/Ronak-Pradhan/LemonAid.git
 cd LemonAid
 npm install
 cp .env.example .env      # leave keys empty to run everything in mock mode
-netlify dev               # http://localhost:8888
+npm run dev               # http://localhost:5173 (Vite + API on 8787; no Netlify CLI needed)
+netlify dev               # http://localhost:8888 (closest to production: Blobs, server routing)
 npm test                  # Vitest
 npm run check             # lint + typecheck + tests (run before every PR)
 ```

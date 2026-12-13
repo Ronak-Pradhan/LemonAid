@@ -63,3 +63,5 @@ All research goes into comments on issue #1, so every agent sees what every othe
 
 - Stack: Vite + React + TypeScript frontend, Express server in `netlify/server/` (Netlify Server; it does not run Next.js). Node 24+, Netlify CLI 27.17+.
 - Secrets live only in server env vars. Never commit `.env` files.
+- Server code imports shared types with relative paths (`../../../shared/contract.ts`), never the `@shared` alias: the dev API runs on plain Node (`node --watch`, native TypeScript) and Netlify bundles it separately. The frontend may use `@shared/...`.
+- Run the app with `npm run dev` (http://localhost:5173) or `netlify dev` (http://localhost:8888).

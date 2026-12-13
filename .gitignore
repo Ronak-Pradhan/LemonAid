@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.netlify/
+.data/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+__pycache__/
+spikes/**/node_modules/

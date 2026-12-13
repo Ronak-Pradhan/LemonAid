@@ -1,0 +1,21 @@
+import express, { type ErrorRequestHandler, type Router } from "express";
+import { router as health } from "./routes/health.ts";
+import { router as photos } from "./routes/photos.ts";
+
+// Every feature adds its router here (one line each, see the plan's ownership map).
+const routers: Router[] = [health, photos];
+
+export function createApp() {
+  const app = express();
+  app.use(express.json({ limit: "1mb" }));
+  for (const r of routers) app.use("/api", r);
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "Not found." });
+  });
+  const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: "Something went wrong on our side. Try again in a moment." });
+  };
+  app.use(onError);
+  return app;
+}
