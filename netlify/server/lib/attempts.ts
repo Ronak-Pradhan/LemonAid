@@ -101,8 +101,6 @@ export function recordAfterPhoto(
   const failedChecks: [failed: boolean, check: string, text: string][] = [
     [!p.sameSpot, "sameSpot", "it does not show the same spot as the before photo"],
     [!p.problemGone, "problemGone", "the problem still looks visible"],
-    [p.reused, "notReused", "this photo was used before"],
-    [!p.fresh, "fresh", "it was not taken in the last 10 minutes"],
   ];
   const failed = failedChecks.filter(([f]) => f);
   const why = failed.map(([, , text]) => text);

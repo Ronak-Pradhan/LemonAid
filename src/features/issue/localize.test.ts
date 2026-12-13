@@ -63,7 +63,7 @@ describe("precheckRows", () => {
 
   it("puts failed checks first with their labels", () => {
     const { rows, estimated } = precheckRows(base, "en");
-    expect(rows.map((r) => r.label)).toEqual(["precheck.problemGone.fail", "precheck.sameSpot.ok", "precheck.notReused.ok", "precheck.fresh.ok"]);
+    expect(rows.map((r) => r.label)).toEqual(["precheck.problemGone.fail", "precheck.sameSpot.ok"]);
     expect(estimated).toBe(false);
   });
 
@@ -80,10 +80,10 @@ describe("precheckRows", () => {
     expect(rows[1].detail).toBe("Same pipes.");
   });
 
-  it("adds a retake hint to failed local checks and flags estimated results", () => {
-    const p = { ...base, problemGone: true, reused: true, reasons: ["AI check unavailable, estimated"] };
+  it("shows only the AI checks and flags estimated results", () => {
+    const p = { ...base, problemGone: true, reused: true, fresh: false, reasons: ["AI check unavailable, estimated"] };
     const { rows, estimated } = precheckRows(p, "en");
-    expect(rows[0]).toMatchObject({ check: "notReused", ok: false, detailKey: "precheck.hint.notReused" });
+    expect(rows.map((r) => r.check)).toEqual(["sameSpot", "problemGone"]);
     expect(estimated).toBe(true);
   });
 });

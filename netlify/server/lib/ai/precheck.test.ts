@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { precheck, precheckPrompt, sha256Hex, type PrecheckDeps } from "./precheck.ts";
+import { precheck, precheckPrompt, type PrecheckDeps } from "./precheck.ts";
 
 const NOW = new Date("2026-12-12T15:00:00.000Z");
 const before = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
@@ -32,33 +32,11 @@ describe("precheck", () => {
     expect(images[0]).toEqual({ mime: "image/jpeg", base64: Buffer.from(before).toString("base64") });
   });
 
-  it("precheck flags a reused photo", async () => {
-    const known = sha256Hex(after);
-    const isKnownPhoto = vi.fn(async (sha: string) => sha === known);
-    const r = await precheck(before, after, PLUMBING, justNow, deps({ isKnownPhoto }));
-    expect(isKnownPhoto).toHaveBeenCalledWith(known);
-    expect(r.reused).toBe(true);
-    expect(r.pass).toBe(false);
-    expect(r.reasons.join(" ")).toMatch(/used before/i);
-
-    // Uploading the before photo itself as the "after" photo is also reuse.
-    const same = await precheck(before, before, PLUMBING, justNow, deps());
-    expect(same.reused).toBe(true);
-    expect(same.pass).toBe(false);
+  it("does not reject reused or older photos (freshness and reuse checks are off)", async () => {
+    const same = await precheck(before, before, PLUMBING, { capturedAt: "2026-12-12T10:00:00.000Z" }, deps());
+    expect(same).toMatchObject({ reused: false, fresh: true, pass: true });
   });
 
-  it("precheck marks a photo older than 10 minutes as not fresh", async () => {
-    const old = await precheck(before, after, PLUMBING, { capturedAt: "2026-12-12T14:49:59.000Z" }, deps());
-    expect(old.fresh).toBe(false);
-    expect(old.pass).toBe(false);
-    expect(old.reasons[0]).toMatch(/not taken in the last 10 minutes/);
-
-    const edge = await precheck(before, after, PLUMBING, { capturedAt: "2026-12-12T14:50:00.000Z" }, deps());
-    expect(edge.fresh).toBe(true);
-
-    const garbage = await precheck(before, after, PLUMBING, { capturedAt: "yesterday" }, deps());
-    expect(garbage.fresh).toBe(false);
-  });
 
   it("fails a photo of a different spot or with the problem still visible", async () => {
     const r = await precheck(
@@ -85,17 +63,6 @@ describe("precheck", () => {
     expect(r.reasons).toContain("AI check unavailable, estimated");
     expect(r).toMatchObject({ sameSpot: true, problemGone: true, reused: false, fresh: true, pass: true });
 
-    // The local checks still apply when the model is down.
-    const stale = await precheck(
-      before,
-      after,
-      PLUMBING,
-      { capturedAt: "2026-12-12T10:00:00.000Z" },
-      deps({ vision: async () => Promise.reject(new Error("boom")) }),
-    );
-    expect(stale.fresh).toBe(false);
-    expect(stale.pass).toBe(false);
-    expect(stale.reasons).toContain("AI check unavailable, estimated");
   });
 
   it("falls back when the model answers in the wrong shape", async () => {

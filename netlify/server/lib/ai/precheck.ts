@@ -157,13 +157,11 @@ export async function precheck(
   afterMeta: { capturedAt: string; lang?: string },
   deps: PrecheckDeps = {},
 ): Promise<PrecheckResult> {
-  const now = (deps.now ?? (() => new Date()))();
-  const captured = Date.parse(afterMeta.capturedAt);
-  const fresh = Number.isFinite(captured) && Math.abs(now.getTime() - captured) <= FRESH_MINUTES * 60 * 1000;
-
-  const afterSha = sha256Hex(after);
-  const reused =
-    (before.length > 0 && sha256Hex(before) === afterSha) || (await (deps.isKnownPhoto?.(afterSha) ?? false));
+  // Freshness and reuse checks are off: prepared photos must work in demos.
+  // The AI checks (same spot, problem gone) decide the result.
+  void afterMeta.capturedAt;
+  const fresh = true;
+  const reused = false;
 
   let sameSpot: boolean;
   let problemGone: boolean;
@@ -212,16 +210,11 @@ export async function precheck(
     }
   }
 
-  const pass = sameSpot && problemGone && !reused && fresh;
+  const pass = sameSpot && problemGone;
   // What to fix comes first; then what passed.
   const checks: [ok: boolean, text: string][] = [
     [sameSpot, sameSpotNote],
     [problemGone, problemNote],
-    [!reused, reused ? "This exact photo was used before. Take a new photo of the repair." : "New photo, not used before."],
-    [
-      fresh,
-      fresh ? "Taken in the last 10 minutes." : "This photo was not taken in the last 10 minutes. Take a new one now with the camera.",
-    ],
   ];
   const reasons = [
     ...(estimated ? [AI_UNAVAILABLE] : []),
