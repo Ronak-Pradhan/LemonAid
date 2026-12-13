@@ -1,0 +1,55 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[dev]
+  command = "vite"
+  targetPort = 5173
+  port = 8888
+
+# The server only gets API and WebSocket traffic; the CDN serves the app.
+[server]
+  path = ["/api/*", "/ws"]
+  includedFiles = ["data/**", "fixtures/**"]
+
+# Single-page app routes (keep in sync with src/routes.tsx). Never use a
+# catch-all /* rule: it would send /api to index.html instead of the server.
+[[redirects]]
+  from = "/report"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/issue/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/l/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/p/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/escalate/*"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/address"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/building"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/newcomer"
+  to = "/index.html"
+  status = 200
+[[redirects]]
+  from = "/kit"
+  to = "/index.html"
+  status = 200
