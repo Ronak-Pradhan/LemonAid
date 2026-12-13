@@ -33,7 +33,7 @@ function Tile({ src, label, children }: { src?: string; label: string; children?
           </span>
         </div>
       )}
-      <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-xs font-bold tracking-wide text-white uppercase">{label}</figcaption>
+      <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-sm font-semibold text-white">{label}</figcaption>
       {children}
     </figure>
   );

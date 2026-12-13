@@ -83,24 +83,24 @@ export function createEscalateRouter(storeFor = getStore, publish = hub.publish)
     const session = { runId, liveViewUrl: live?.liveViewUrl ?? replayUrl(issue.id, runId) };
 
     // Reload before each write so a long-running handoff preserves intervening edits.
-    async function record(kind: string, text: string, review = false) {
+    async function record(kind: string, text: string, review = false, params?: Record<string, string | boolean>) {
       const latest = await store.getIssue(issue.id);
       if (!latest || (kind !== "string.started" && latest.escalation?.runId !== runId)) throw Error("Run was replaced.");
       latest.escalation = review ? { runId, stoppedAt: "review" } : { runId };
       if (review) latest.status = "escalated";
-      latest.events.push({ at: new Date().toISOString(), actor: "system", kind, text });
+      latest.events.push({ at: new Date().toISOString(), actor: "system", kind, text, ...(params ? { params } : {}) });
       await store.putIssue(latest);
       publish(latest);
     }
 
     try {
-      await record("string.started", replay ? "Started the demo replay." : "Started the live practice session.");
+      await record("string.started", replay ? "Started the demo replay." : "Started the live practice session.", false, { replay });
     } catch (error) {
       await live?.close().catch(() => {});
       throw error;
     }
     active.set(issue.id, session);
-    const progress = (step: keyof typeof stepText) => record("string.step", stepText[step], step === "review");
+    const progress = (step: keyof typeof stepText) => record("string.step", stepText[step], step === "review", { step });
     async function finish() {
       try {
         if (live) await live.run(progress);

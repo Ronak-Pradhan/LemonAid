@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { FileText } from "lucide-react";
+import { ChevronRight, FileText } from "lucide-react";
 import { useProofT } from "./proofStrings.ts";
 
 /**
@@ -11,13 +11,14 @@ export function ProofLink({ issueId }: { issueId: string }) {
   return (
     <Link
       to={`/issue/${encodeURIComponent(issueId)}/proof`}
-      className="flex min-h-14 items-center gap-3 rounded-[var(--radius-surface)] border border-rule bg-sheet px-4 py-3 transition-colors duration-150 hover:bg-paper"
+      className="group flex min-h-14 items-center gap-3 rounded-[var(--radius-surface)] border border-rule bg-sheet px-4 py-3 transition-colors duration-150 hover:bg-paper"
     >
       <FileText aria-hidden className="size-6 shrink-0" />
       <span className="min-w-0">
         <span className="block font-semibold underline-offset-4">{t("proof.link")}</span>
         <span className="block text-sm text-ink-2">{t("proof.link.hint")}</span>
       </span>
+      <ChevronRight aria-hidden className="ml-auto size-5 shrink-0 text-ink-2 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
     </Link>
   );
 }

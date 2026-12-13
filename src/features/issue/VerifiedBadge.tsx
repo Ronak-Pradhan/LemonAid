@@ -10,7 +10,7 @@ import { useLang } from "../../lib/i18n.tsx";
 const STRINGS: Record<string, { verified: string; prototype: string }> = {
   en: {
     verified: "Confirmed by the verified resident of Apt {unit} (Bilt lease)",
-    prototype: "Prototype of a Bilt capability: stand-in lease data",
+    prototype: "Prototype of a Bilt capability: sample lease data",
   },
   es: {
     verified: "Confirmado por el residente verificado del apto. {unit} (contrato en Bilt)",

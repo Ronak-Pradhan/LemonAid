@@ -103,6 +103,35 @@ describe("precheck", () => {
     expect(r.reasons).toContain("AI check unavailable, estimated");
   });
 
+  it("keeps the model's sentences per check, in English and the resident's language", async () => {
+    const vision = vi.fn(async (_prompt: string, _schema: object) => ({
+      sameSpot: true,
+      sameSpotReason: "Same sink and tiles",
+      problemGone: false,
+      problemReason: "Water is still under the sink.",
+      sameSpotReasonLocal: "El mismo fregadero y azulejos",
+      problemReasonLocal: "Sigue habiendo agua bajo el fregadero.",
+    }));
+    const r = await precheck(before, after, PLUMBING, { ...justNow, lang: "es" }, deps({ vision }));
+    expect(r.details).toEqual({
+      sameSpot: { en: "Same sink and tiles.", es: "El mismo fregadero y azulejos." },
+      problemGone: { en: "Water is still under the sink.", es: "Sigue habiendo agua bajo el fregadero." },
+    });
+    // The schema asks for the local sentences only for a non-English resident.
+    const schema = vision.mock.calls[0][1] as { required: string[] };
+    expect(schema.required).toContain("problemReasonLocal");
+
+    const english = vi.fn(deps().vision!);
+    const en = await precheck(before, after, PLUMBING, { ...justNow, lang: "en" }, deps({ vision: english }));
+    expect((english.mock.calls[0][1] as { required: string[] }).required).not.toContain("problemReasonLocal");
+    expect(en.details).toEqual({ sameSpot: { en: "Same sink and tiles." }, problemGone: { en: "No water under the sink." } });
+  });
+
+  it("has no model sentences when the check is estimated", async () => {
+    const r = await precheck(before, after, PLUMBING, justNow, deps({ vision: async () => Promise.reject(new Error("boom")) }));
+    expect(r.details).toBeUndefined();
+  });
+
   it("fails closed when there is no before photo to compare with", async () => {
     const vision = vi.fn(deps().vision!);
     const r = await precheck(new Uint8Array(), after, PLUMBING, justNow, deps({ vision }));
