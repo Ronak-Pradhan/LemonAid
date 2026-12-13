@@ -21,7 +21,10 @@ import { Badge, Button, CATEGORY_ICON, Card, Figure, SEVERITY_CLASS, Skeleton, S
 import { api } from "../../lib/api.ts";
 import { resizeImage } from "../../lib/resizeImage.ts";
 import { useIssue } from "../../lib/useIssue.ts";
-import { elapsed, formatUsd, formatWhen, useNow } from "../issue/time.ts";
+import { elapsed, formatUsd, formatWhen, perDayUsd, useNow } from "../issue/time.ts";
+import { LiveClock } from "../issue/LiveClock.tsx";
+import { PhotoPair } from "../issue/Proof.tsx";
+import { useCountUp } from "../issue/useCountUp.ts";
 import { VerifiedBadge } from "../issue/VerifiedBadge.tsx";
 import { ProofLink } from "../issue/ProofLink.tsx";
 import { BookPro } from "./BookPro.tsx";
@@ -99,7 +102,8 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
   const { stopgap: Stopgap, register: Register } = LANDLORD_PANELS;
 
   return (
-    <div className="space-y-6">
+    // Bottom padding keeps the last rows clear of the fixed "Powered by Netlify" badge (bottom right).
+    <div className="space-y-6 pb-20">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2">
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
@@ -145,6 +149,10 @@ function LandlordView({ issue, token, act, refetch }: ViewProps) {
   );
 }
 
+/*
+  The tenant's dark clock board (ClockCard look, LiveClock digits), worded for the
+  landlord. A closed record stops the clock at the fix that closed it.
+*/
 function ClockPanel({ issue }: { issue: PublicIssue }) {
   const { lang, t } = useLandlordT();
   const now = useNow();
@@ -155,43 +163,51 @@ function ClockPanel({ issue }: { issue: PublicIssue }) {
   const due = issue.noticeSentAt ? Date.parse(issue.noticeSentAt) + TARGET_DAYS[hpdClass] * 24 * HOUR : null;
   const showDue = due !== null && !closed && issue.status !== "fixed_pending";
   const overdue = showDue && now > due;
-  // A closed record stops the clock at the fix that closed it.
   const fixedAt = closed ? issue.attempts.at(-1)?.fixedAt : undefined;
-  // T10's class detail is English only; other languages keep the short badge.
-  const citedDetail = lang === "en" ? clock?.ifCitedText : undefined;
 
   return (
-    <Card tone="record" className="space-y-4">
-      {issue.noticeSentAt ? (
-        <Figure
-          value={elapsed(issue.noticeSentAt, fixedAt ? Date.parse(fixedAt) : now)}
-          caption={fixedAt ? t("ll.clock.fixedIn") : `${t("ll.clock.since")} ${formatWhen(issue.noticeSentAt, lang)}`}
-        />
-      ) : (
-        <p className="text-lg text-ink-2">{t("ll.clock.notSent")}</p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusPill status={issue.status} />
-        <Badge>
-          {t("issue.attempt")} {attempt}
-        </Badge>
-        <Badge kind="info">{`${t("issue.class")} ${hpdClass} ${t("issue.ifCited")}`}</Badge>
-      </div>
-      {citedDetail && <p className="text-sm text-ink-2">{citedDetail}</p>}
-      {showDue && (
-        <div className={cx("flex items-start gap-3 rounded-[var(--radius-control)] p-3", overdue ? "bg-alert-tint text-alert" : "bg-paper")}>
-          <CalendarClock aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <div>
-            <p className="font-semibold">
-              {overdue ? t("ll.overdue") : t("ll.dueBy")} <span className="tabular">{formatWhen(new Date(due!).toISOString(), lang)}</span>
-            </p>
-            <p className={cx("text-sm", overdue ? "text-alert" : "text-ink-2")}>
-              {t("ll.targetLine", { days: t(`ll.target.${hpdClass}`) })}
-            </p>
-          </div>
+    <section aria-labelledby="ll-clock-title" className="relative overflow-hidden rounded-[var(--radius-surface)] bg-ink p-4 text-white sm:p-5">
+      <div aria-hidden className="pointer-events-none absolute -top-28 -right-24 size-64 rounded-full bg-lemon/25 blur-3xl" />
+      <div className="relative space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="ll-clock-title" className="font-bold text-white/85">
+            {t("issue.clock.title")}
+          </h2>
+          <span className="rounded-[var(--radius-pill)] bg-white/10 px-2.5 py-1 text-sm font-semibold">
+            {t("issue.attempt")} {attempt}
+          </span>
         </div>
-      )}
-    </Card>
+        {!issue.noticeSentAt ? (
+          <p className="text-lg text-white/85">{t("ll.clock.notSent")}</p>
+        ) : fixedAt ? (
+          <>
+            <p className="tabular text-5xl font-extrabold leading-none text-lemon">{elapsed(issue.noticeSentAt, Date.parse(fixedAt))}</p>
+            <p className="text-white/80">{t("ll.clock.fixedIn")}</p>
+          </>
+        ) : (
+          <>
+            <LiveClock from={issue.noticeSentAt} />
+            <p className="text-white/80">
+              {t("ll.clock.since")} {formatWhen(issue.noticeSentAt, lang)}
+            </p>
+          </>
+        )}
+        <div className="space-y-3 border-t border-white/15 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill status={issue.status} label={issue.status === "claimed" ? t("ll.status.claimed") : undefined} />
+            <span className="inline-flex min-h-8 items-center rounded-[var(--radius-pill)] bg-white/10 px-3 text-sm font-semibold">
+              {t("issue.class")} {hpdClass} {t("issue.ifCited")}
+            </span>
+          </div>
+          {showDue && (
+            <p className={cx("flex items-start gap-2", overdue ? "font-semibold text-white" : "text-white/80")}>
+              <CalendarClock aria-hidden className={cx("mt-0.5 size-5 shrink-0", overdue && "text-lemon")} />
+              <span>{t(overdue ? "ll.overdueLine" : "ll.dueLine", { when: formatWhen(new Date(due!).toISOString(), lang) })}</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -376,9 +392,9 @@ function ProLink({ issueId, token }: { issueId: string; token: string }) {
   );
 }
 
-/** F4 landlord side: the tenant's abatement estimate, framed as exposure. */
+/** F4 landlord side: the tenant's abatement estimate (same figure as the tenant's meter), framed as exposure. */
 function Exposure({ issue }: { issue: PublicIssue }) {
-  const { lang, t } = useLandlordT();
+  const { t } = useLandlordT();
   const [est, setEst] = useState<AbatementEstimate | null>(null);
   const [failed, setFailed] = useState(false);
   const rent = issue.monthlyRentUsd;
@@ -402,41 +418,46 @@ function Exposure({ issue }: { issue: PublicIssue }) {
   }, [issue.category, rent, from]);
 
   if (closed) return null;
-  if (!rent || !from) {
-    return (
-      <Card title={t("ll.exposure.title")}>
-        <p className="text-ink-2">{t(rent ? "ll.exposure.notSent" : "ll.exposure.noRent")}</p>
-      </Card>
-    );
-  }
-
-  const daily = (rent * 12) / 365;
   return (
     <Card title={t("ll.exposure.title")}>
-      {est ? (
-        <div className="space-y-2">
-          {est.days > 0 ? (
-            <Figure
-              size="md"
-              mark={false}
-              value={`${formatUsd(est.lowUsd, lang)} - ${formatUsd(est.highUsd, lang)}`}
-              caption={`${est.days} ${t(est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`}
-            />
-          ) : null}
-          <p className={cx(est.days > 0 ? "text-ink-2" : "text-lg font-semibold")}>
-            {t("ll.exposure.perDay", {
-              low: formatUsd(Math.max(1, Math.round((daily * est.lowPct) / 100)), lang),
-              high: formatUsd(Math.max(1, Math.round((daily * est.highPct) / 100)), lang),
-            })}
-          </p>
-          <p className="text-sm text-ink-2">{t("ll.exposure.label")}</p>
-        </div>
+      {!rent || !from ? (
+        <p className="text-ink-2">{t(rent ? "ll.exposure.notSent" : "ll.exposure.noRent")}</p>
+      ) : est ? (
+        <ExposureBody est={est} rent={rent} />
       ) : failed ? (
         <p className="text-ink-2">{t("ll.exposure.label")}</p>
       ) : (
         <SkeletonLines lines={2} label={t("ll.exposure.title")} />
       )}
     </Card>
+  );
+}
+
+/*
+  Mirrors the tenant's MeterBody: day 0 shows the daily rate, then the running
+  range counts up with the daily rate under it. The tenant's "Keep paying rent."
+  is advice to the resident, so the landlord's label leaves it out.
+*/
+function ExposureBody({ est, rent }: { est: AbatementEstimate; rent: number }) {
+  const { lang, t } = useLandlordT();
+  const low = useCountUp(est.lowUsd);
+  const high = useCountUp(est.highUsd);
+  const dayLow = formatUsd(perDayUsd(rent, est.lowPct), lang);
+  const dayHigh = formatUsd(perDayUsd(rent, est.highPct), lang);
+  return (
+    <div className="space-y-2">
+      {est.days < 1 ? (
+        <Figure size="md" mark={false} value={`${dayLow} - ${dayHigh}`} unit={t("issue.meter.perDay")} caption={t("issue.meter.startsTomorrow")} />
+      ) : (
+        <>
+          <Figure size="md" mark={false} value={`${formatUsd(low, lang)} - ${formatUsd(high, lang)}`} caption={`${est.days} ${t(est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`} />
+          <p className="tabular font-semibold text-alert">
+            + {dayLow} - {dayHigh} {t("issue.meter.eachDay")}
+          </p>
+        </>
+      )}
+      <p className="text-sm text-ink-2">{t("ll.exposure.label")}</p>
+    </div>
   );
 }
 
@@ -450,13 +471,13 @@ function Reported({ issue }: { issue: PublicIssue }) {
         {t("ll.reported")}
       </h2>
       {issue.beforePhotoUrl && (
-        <figure className="space-y-1">
+        <figure className="relative">
           <img
             src={issue.beforePhotoUrl}
             alt={t("issue.before")}
             className="aspect-[4/3] max-h-[360px] w-full rounded-[var(--radius-control)] border border-rule bg-paper object-cover"
           />
-          <figcaption className="text-sm text-ink-2">{t("issue.before")}</figcaption>
+          <figcaption className="absolute top-2 left-2 rounded-md bg-ink/85 px-2 py-0.5 text-sm font-semibold text-white">{t("issue.before")}</figcaption>
         </figure>
       )}
       {issue.detected.length > 0 && (
@@ -516,10 +537,7 @@ function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: s
         <span className="tabular text-sm text-ink-2">{formatWhen(a.startedAt, lang)}</span>
       </div>
       {a.afterPhotoUrl ? (
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          <Photo src={beforeUrl} caption={t("issue.before")} />
-          <Photo src={a.afterPhotoUrl} caption={t("issue.after")} stamp={pass} />
-        </div>
+        <PhotoPair before={beforeUrl} after={a.afterPhotoUrl} pass={pass} />
       ) : (
         <p className="text-ink-2">{t("ll.attempt.waiting")}</p>
       )}
@@ -547,27 +565,6 @@ function AttemptCard({ attempt: a, beforeUrl }: { attempt: Attempt; beforeUrl: s
       {a.outcome === "confirmed" && <p className="font-semibold text-ok">{t("ll.attempt.confirmed")}</p>}
       {a.outcome === "not_disputed" && <p className="font-semibold">{t("ll.attempt.notDisputed")}</p>}
     </Card>
-  );
-}
-
-function Photo({ src, caption, stamp }: { src: string; caption: string; stamp?: boolean }) {
-  return (
-    <figure className="space-y-1">
-      <div className="relative">
-        <img src={src} alt={caption} className="aspect-[4/3] w-full rounded-[var(--radius-control)] border border-rule bg-paper object-cover" />
-        {stamp !== undefined && (
-          <span
-            className={cx(
-              "absolute top-2 right-2 grid size-9 place-items-center rounded-full border-2 border-white",
-              stamp ? "bg-ok text-white" : "bg-alert text-white",
-            )}
-          >
-            {stamp ? <Check aria-hidden className="size-5" /> : <CircleX aria-hidden className="size-5" />}
-          </span>
-        )}
-      </div>
-      <figcaption className="text-sm text-ink-2">{caption}</figcaption>
-    </figure>
   );
 }
 
