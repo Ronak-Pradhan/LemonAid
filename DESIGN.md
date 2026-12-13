@@ -15,7 +15,6 @@ If they disagree, this brief wins, then `frontend-design`.
 
 - **Tenant** (phone, often a newcomer, often reading in a second language, often stressed: no heat, a leak).
 - **Small landlord or super** (phone, opened a link from a text, no account, wants to know "how bad is this and what do I do").
-- **Pro** (phone, on a job, one hand free: one big button to take the after-photo).
 - **Future tenant** (phone or laptop, deciding whether to sign).
 - **The audience today:** judges watching a **3-minute video** (run of show in the spec). Every screen must read in a 20-second clip at 1280px, and on a phone held up to the camera at 390px.
 
@@ -26,8 +25,7 @@ If they disagree, this brief wins, then `frontend-design`.
 | Home | `/` | Send people to the right flow in one tap | The two hero buttons over the 3D walk-up (hover or focus explains each), then "1 in 3" |
 | Report | `/report` | Photo in; problems, rights, letter out | Problems found on the photo, then the letter in two languages |
 | Repair record (tenant) | `/issue/:id` | Show where the repair stands and the one next action | The clock, then "Still leaking" or "Confirm fixed" |
-| Landlord | `/l/:id` | Claim it and fix it | Clock and exposure (same number the tenant sees), book a pro, send a stopgap |
-| Pro job | `/p/:id` | Take the after-photo | The AI pre-check passing or failing, with reasons |
+| Landlord | `/l/:id` | Claim it, fix it, upload the after-photo | Book a licensed pro through Bilt (prototype) first, then the after-photo with the AI pre-check passing or failing, with reasons; clock and exposure (same number the tenant sees), send a stopgap |
 | File with 311 | `/escalate/:id` | Watch String fill the form, type your contact, stop at Review | The live run log; Submit is never pressed |
 | Check an address | `/address` | Decide whether to sign | 3D flyover lands on the building while the cards arrive |
 | Building, newcomer | `/building`, `/newcomer` | Ported LemonAid 1 screens | City records timeline |

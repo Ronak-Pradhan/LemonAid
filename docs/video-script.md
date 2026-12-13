@@ -10,8 +10,8 @@ Rules for every frame: product on screen within the first 15 seconds, "LemonAid"
 |---|---|---|
 | 4:00-4:15 | Pre-flight: health check, seed S0, S1, then S2, DM links, phones set up | Ronak |
 | 4:15-4:35 | Laptop takes: home hero, address check, 311 rehearsals (free: it is our own practice page) | Ronak |
-| 4:35-5:00 | Phone takes on S0 and S1, each phone recorded on its own (S1 before anyone taps "Still leaking") | Aneeza, Daanvir, Swastik |
-| 5:00-5:10 | The three-phone live-sync shot on S1, recorded once | All four |
+| 4:35-5:00 | Phone takes on S0 and S1, each phone recorded on its own (S1 before anyone taps "Still leaking") | Aneeza, Daanvir |
+| 5:00-5:10 | The two-phone live-sync shot on S1, recorded once | All four |
 | 5:10-5:20 | 311 take from Phone A on S1, laptop records the live view | Aneeza, Ronak |
 | 5:20-5:30 | S2: passed photo, confirm, proof package. Optional Bilt stopgap beat | All four |
 | 5:30-6:30 | Voiceover recording and edit | Ronak (Swastik helps with captions) |
@@ -25,10 +25,9 @@ Rules for every frame: product on screen within the first 15 seconds, "LemonAid"
 |---|---|---|---|
 | Tenant | Phone A | Aneeza | Español (tenant links open in the record's language, Spanish) |
 | Landlord | Phone B | Daanvir | English |
-| Plumber | Phone C | Swastik | English |
 | Voiceover, laptop (home, address check, 311 live view), side camera, edit | Laptop + a fourth phone on a stand | Ronak | English |
 
-Each phone records its own screen with the built-in screen recorder, one take per screen. The fourth phone films the three phones side by side for the live-sync shot only.
+Each phone records its own screen with the built-in screen recorder, one take per screen. The fourth phone films the two phones side by side for the live-sync shot only. There is no pro phone: the landlord uploads the after-photo from the landlord link.
 
 ## The three records
 
@@ -36,8 +35,8 @@ Base URL: https://lemonaid-nyc.netlify.app. Same address and photos in all three
 
 | Record | Seed command | State after seeding | Used in |
 |---|---|---|---|
-| S0 | `--until rejected --backdate-hours 24` | Attempt 1: the plumber's reused, old after-photo was rejected. Only its pro page is filmed | 1:00-1:12 |
-| S1 | `--until passed --backdate-hours 48` | Clock at about 2 days. Attempt 1: a reused, old photo was rejected (a line in the history), then a real photo passed. Fixed, waiting for the resident | 0:34-1:50 |
+| S0 | `--until rejected --backdate-hours 24` | Attempt 1: the landlord's after-photo still showed the leak and was rejected. Only its landlord page is filmed | 1:00-1:12 |
+| S1 | `--until passed --backdate-hours 48` | Clock at about 2 days. Attempt 1: a photo with the leak still visible was rejected (a line in the history), then a real photo passed. Fixed, waiting for the resident | 0:34-1:50 |
 | S2 | `--until waiting --backdate-hours 72` | Clock at about 3 days. Attempt 2 photo passed. Fixed, waiting for the resident | 1:50-2:35 |
 
 ---
@@ -52,11 +51,11 @@ Base URL: https://lemonaid-nyc.netlify.app. Same address and photos in all three
    node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until passed --backdate-hours 48
    node scripts/seed-demo.mjs https://lemonaid-nyc.netlify.app --until waiting --backdate-hours 72
    ```
-   The runs are S0, S1 and S2, in that order (S2 last, so its 72 hours are fresh). A pre-check keeps only its latest photo, so S1 no longer shows the rejected photo itself: that is why S0 exists. Each prints tenant, landlord and pro links. DM each link only to the person filming that phone (landlord and pro links act as passwords). If the script stops with "did not pass the pre-check", tell Ronak's Claude; do not just rerun.
-3. **Open the links** and leave the tabs open: Phone A gets the S1 and S2 tenant links, Phone B the S1 and S2 landlord links, Phone C the S0, S1 and S2 pro links.
+   The runs are S0, S1 and S2, in that order (S2 last, so its 72 hours are fresh). A pre-check keeps only its latest photo, so S1 no longer shows the rejected photo itself: that is why S0 exists. Each prints tenant and landlord links. DM each link only to the person filming that phone (landlord links act as passwords). If the script stops with "did not pass the pre-check", tell Ronak's Claude; do not just rerun.
+3. **Open the links** and leave the tabs open: Phone A gets the S1 and S2 tenant links, Phone B the S0, S1 and S2 landlord links.
 4. **Phone A, report flow:** put `fixtures/demo/photos/before-leak-under-sink.jpg` in the gallery. Open https://lemonaid-nyc.netlify.app/report and pick Español once.
 5. **Warm the address check** on the laptop: open https://lemonaid-nyc.netlify.app/address?q=260%20Ocean%20Parkway%2C%20Brooklyn%2C%20NY%2011218 and wait until every card has loaded and the 3D map is drawn. Then open https://lemonaid-nyc.netlify.app/address?q=https%3A%2F%2Fstreeteasy.com%2Frental%2Fdemo-260-ocean-parkway: if the "Scam signs" card loads, the optional scam line is in; if it shows an error, it is out (it failed at 2 AM).
-6. **Phones:** Do Not Disturb on, brightness up, battery above 50%, other tabs closed, zoom 100%. Hide the URL bar on the landlord and pro phones, or crop it in the edit.
+6. **Phones:** Do Not Disturb on, brightness up, battery above 50%, other tabs closed, zoom 100%. Hide the URL bar on the landlord phone, or crop it in the edit.
 
 ---
 
@@ -65,16 +64,16 @@ Base URL: https://lemonaid-nyc.netlify.app. Same address and photos in all three
 Record it in one sitting after the takes, at an easy pace (about 2.3 words a second, about 2:50 spoken). The time marks are where each line lands in the edit; they are not read aloud. Two lines have an alternate: read the alternate only if its shot made it into the cut.
 
 > (0:00) When New York City inspectors recheck repairs landlords swore were fixed, one in three isn't.
-> (0:07) LemonAid makes every fix prove itself, in one record the tenant, the landlord and the plumber share.
+> (0:07) LemonAid makes every fix prove itself, in one record the tenant and the landlord share.
 > (0:19, after the Spanish line) Our tenant reads Spanish first. One photo, and LemonAid names the leak, explains her rights with the city's own sources, and writes the letter in English and Spanish.
 > (0:31) Once it is sent, the repair clock starts, next to an abatement estimate from past NYC court decisions.
 > (0:40) Her landlord opens a link. No account, no app. He sees the same clock, and the same estimate as his exposure.
-> (0:50) He picks a licensed plumber from city license records, in a prototype of booking through Bilt, and sends the plumber a job link.
-> (1:00) The plumber's first after-photo was reused from an old job. LemonAid checks the capture time and every stored photo, and an AI compares it with her before photo. Rejected.
+> (0:50) He books a licensed plumber from city license records, in a prototype of booking through Bilt.
+> (1:00) When the work is done, he uploads the after-photo from the same link. His first one still shows the leak. An AI compares it with her before photo. Rejected.
 > (1:12) His next photo passes, but she still has the last word: seventy-two hours to tap Still leaking.
-> (1:19) All three phones update at once, from one Netlify Server.
+> (1:19) Both phones update at once, from one Netlify Server.
 > (1:25) Still broken? She can file with 311. String opens a practice copy of the 311 form in its live browser, and fills the problem, location, address and apartment. She types her own contact details. String stops before Submit. Nothing is filed.
-> (1:50) Attempt two: same spot, leak gone, photo taken minutes ago. Passed.
+> (1:50) Attempt two: same spot, leak gone. Passed.
 > (1:56) She confirms, and the record says: confirmed by the verified resident of 4B. That badge is a prototype of a Bilt lease check, on sample lease data. Both sides get a proof package.
 > (2:15) Who pays? Landlords: residents happy with their repairs are 81% more likely to renew, and a move-out costs nearly four thousand dollars.
 > (2:24) Bilt could offer Alliance teams proof on every maintenance request, pay on proof for pros, and repair speed on listings. We plan a per-unit landlord price.
@@ -104,14 +103,14 @@ All times are in the final cut. "Rec" is who records the screen. Captions are on
 | 0:28-0:34 | Phone A: the letter, English and Spanish. Stop here. Do not tap send | Aneeza | none |
 | 0:34-0:40 | Phone A: S1 tenant link. Repair clock and the abatement card ("Demo data" badge visible) | Aneeza | "Estimate based on past NYC court decisions. Not legal advice." |
 | 0:40-0:50 | Phone B: S1 landlord link. Clock and exposure number, then the activity list showing the claim | Daanvir | "No account. No app. Just a link." |
-| 0:50-1:00 | Phone B: "Book a licensed pro through Bilt" card (prototype badge visible), the DOB license list with "License active", then the plumber's job link | Daanvir | "Prototype of a Bilt capability. Licensed pros from NYC DOB records." |
+| 0:50-1:00 | Phone B: "Book a licensed pro through Bilt" card (prototype badge visible) at the top of the landlord's actions, the DOB license list with "License active", then the checkout sheet and its receipt | Daanvir | "Prototype of a Bilt capability. Licensed pros from NYC DOB records." |
 | (optional, replaces 0:50-0:56) | Phone B: "Send a stopgap", leak tray, Bilt Checkout staging, wait for "Paid through Bilt". Only if Ronak unlocked the staging page before recording started | Daanvir | "Real Bilt Checkout staging session. No money moves." |
-| 1:00-1:12 | Phone C: S0 pro link. The photo check card for attempt 1: did not pass, with its reasons (photo used before, not taken in the last 10 minutes). Scroll slowly through the reasons | Swastik | "Capture time and photo hash checked on our server. AI compares before and after." |
-| 1:12-1:16 | Phone C: S1 pro link. The photo check card: passed | Swastik | none |
-| 1:16-1:22 | Side camera: Phones A, B, C on the table. Aneeza taps "Sigue goteando", confirms in the sheet; all three show attempt 2. Cut in each phone's own screen recording for the close-ups | Ronak (side camera), each phone records itself | 1:19-1:22 overlay: "Netlify Server: one Express + WebSocket server, Netlify Blobs, a scheduled function every 15 minutes, Claude checks the repair photos" |
+| 1:00-1:12 | Phone B: S0 landlord link. The "Upload the after-photo" card: before and after side by side, the REJECTED stamp, and the reason (the problem is still visible). Scroll slowly through the reason | Daanvir | "AI compares the after-photo with the before photo: same spot, problem gone." |
+| 1:12-1:16 | Phone B: S1 landlord link. The after-photo with the PASSED stamp | Daanvir | none |
+| 1:16-1:22 | Side camera: Phones A and B on the table. Aneeza taps "Sigue goteando", confirms in the sheet; both show attempt 2. Cut in each phone's own screen recording for the close-ups | Ronak (side camera), each phone records itself | 1:19-1:22 overlay: "Netlify Server: one Express + WebSocket server, Netlify Blobs, a scheduled function every 15 minutes, Claude checks the repair photos" |
 | 1:22-1:25 | Phone A close-up: "Intento 2" on the record | Aneeza | none |
 | 1:25-1:50 | Phone A: S1 record, "Presentar al 311", consent, start. Then laptop 1280, already open on https://lemonaid-nyc.netlify.app/escalate/<S1 id> (the S1 tenant link with /issue/ changed to /escalate/): the String live view filling the practice form and the step log with times. Aneeza types "Demo Tenant", 555-0100, demo@example.com in the live view on the laptop (easier than on the phone), then the log shows the stop at Review. Hold 2 s on the log | Aneeza (phone), Ronak (laptop) | "String fills a practice copy of the 311 form. It stops before Submit. Nothing is filed." |
-| 1:50-1:58 | Phone C: S2 pro link. Attempt 2 card, "Passed": same spot, problem gone, new photo, taken just now | Swastik | none |
+| 1:50-1:58 | Phone B: S2 landlord link. Attempt 2 card, "Passed": same spot, problem gone | Daanvir | none |
 | 1:58-2:10 | Phone A: S2 tenant link. Tap "Confirmar arreglado". The badge "Confirmado por el residente verificado del apto. 4B (contrato en Bilt)" appears with the prototype badge. Phone B (S2 landlord, recording at the same time) flips to confirmed | Aneeza, Daanvir | "Prototype of a Bilt capability. Sample lease data." |
 | 2:10-2:15 | Phone A: tap "Paquete de pruebas" (Proof package); the printable package opens | Aneeza | "Proof package: print or save as PDF." |
 | 2:15-2:35 | Phone B: S2 landlord screen, confirmed, scroll slowly. Overlays in sequence | Daanvir (footage), Ronak (overlays) | 2:15 "Residents happy with their repairs: 81% more likely to renew (AppFolio)". 2:20 "A move-out costs nearly $4,000 (Zego)". 2:24 "What Bilt could offer Alliance teams: proof of repair on every maintenance request, pay on proof for pro bookings, a repair-speed signal on listings". 2:31 "LemonAid for landlords: per-unit plan (planned, not built)" |
@@ -124,8 +123,8 @@ All times are in the final cut. "Rec" is who records the screen. Captions are on
 
 1. Phone A: S1 clock and meter (0:34-0:40).
 2. Phone B: S1 landlord screen and the Bilt booking card (0:40-1:00).
-3. Phone C: S1 pro page with the passed photo check (1:12-1:16). S0 is never changed, so its rejected shot can be refilmed any time.
-4. Three-phone live-sync shot (1:16-1:25), once.
+3. Phone B: S1 landlord page with the passed photo check (1:12-1:16). S0 is never changed, so its rejected shot can be refilmed any time.
+4. Two-phone live-sync shot (1:16-1:25), once.
 5. 311 take (1:25-1:50).
 
 The /report take (0:15-0:34) creates nothing as long as nobody taps send, so it can be retaken freely.
@@ -138,7 +137,7 @@ The /report take (0:15-0:34) creates nothing as long as nobody taps send, so it 
 |---|---|---|
 | 0:08-0:15 home hero | The stamps are gone from the home page (PR #42 removes them if merged) | Laptop 1280: the S0 tenant link (attempt photo with the REJECTED stamp), then the S1 tenant link (PASSED stamp), 3 s each |
 | 0:15-0:34 report | The AI result is slow (falls back to an estimate after 15 s) | Retake after a fresh `/api/health`. If still slow, skip to the letter and say only "One photo, and LemonAid writes the letter in English and Spanish" |
-| 0:40-1:00 landlord | DOB list shows "We could not reach NYC license records" | Tap retry once; if it still fails, film the card header and the job link only, and drop "from city license records" from the voiceover |
+| 0:40-1:00 landlord | DOB list shows "We could not reach NYC license records" | Tap retry once; if it still fails, book "any licensed pro" and drop "from city license records" from the voiceover |
 | optional stopgap | Staging page locked or down, or no "Paid" | Leave it out. Never say "sends a leak tray" unless "Paid through Bilt" was on screen |
 | 1:00-1:12 rejected photo | S0 did not seed, or its card shows no reasons | Reseed `--until rejected --backdate-hours 24`. If that fails too, film the S1 tenant history line "No pasó la revisión de la foto: ..." instead |
 | 1:16-1:25 live sync | One phone did not update, or the tap was missed | Reseed `--until passed --backdate-hours 48` (about a minute) and shoot again. Hard stop at 5:15: after that, use Phone A's own screen recording plus Phone B's, side by side in the edit |
@@ -152,12 +151,12 @@ The /report take (0:15-0:34) creates nothing as long as nobody taps send, so it 
 
 1. A dripping pipe under a sink, slow push in (5 s). A wet sponge squeezed above the pipe works.
 2. A hand taking a photo under the sink (3 s).
-3. Three phones side by side on the table (3 s), for the live-sync shot setup.
+3. Two phones side by side on the table (3 s), for the live-sync shot setup.
 4. The team at the table for the end card (2 s).
 
 ## Edit notes
 
 - Subtitles on every spoken line; the Spanish line subtitled in English.
 - Keep "Prototype of a Bilt capability" and "Demo data" badges readable.
-- Crop URL bars on the landlord and pro phones; blur any link token that shows up anyway.
+- Crop the URL bar on the landlord phone; blur any link token that shows up anyway.
 - Export 1080p, 3:00 or less.
