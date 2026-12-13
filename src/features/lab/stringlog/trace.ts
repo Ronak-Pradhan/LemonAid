@@ -41,6 +41,8 @@ export type TraceStep = {
   /** One line once the step finishes ("Found 26 asking rents", "Nothing listed for this building"). */
   result: string;
   findings: Finding[];
+  /** Verbatim lines from the response that the source itself showed (titles, quotes, record rows). */
+  evidence?: string[];
   /** Why it moves on, in a quieter voice. */
   next?: string;
   /** Recorded replay of an earlier live run (the response's runLog marks it demo). */
@@ -123,6 +125,7 @@ export function buildTrace(id: RunTrace["id"], label: string, input: string, r: 
       outcome: "found",
       result: `Tax lot ${r.building.bbl} in ${r.building.borough}`,
       findings: [{ card: "building", text: `Tax lot ${r.building.bbl}` }],
+      evidence: [r.building.address],
       next: "Building found. Pulling its city records.",
     }),
     history: () => ({
@@ -134,6 +137,7 @@ export function buildTrace(id: RunTrace["id"], label: string, input: string, r: 
         { card: "city", text: `${n(stats?.openViolations ?? 0)} open HPD violations` },
         ...(stats?.complaints ? [{ card: "repairs" as const, text: `Complaints closed in ${stats.complaints.medianDays} days (median)` }] : []),
       ],
+      evidence: r.city.timeline.slice(0, 4).map((e) => `${e.date}  ${e.source === "311" ? "311" : "HPD"}  ${e.text}`),
       next: r.scamFlags.listerMatchesDeedOwner !== null ? "Checking who owns the building on the deed." : "Now the blocks around it.",
     }),
     deed: ([row]) => ({
@@ -177,6 +181,7 @@ export function buildTrace(id: RunTrace["id"], label: string, input: string, r: 
       outcome: openigloo ? "found" : row.ok ? "empty" : "failed",
       result: openigloo ? "Found the building's page on openigloo.com" : "No tenant posts found",
       findings: openigloo ? [{ card: "tenants", text: firstClause(openigloo.summary) }] : [],
+      evidence: openigloo ? [openigloo.title, openigloo.summary] : undefined,
       next: openigloo ? "Opening the openigloo page to read the reviews." : "Trying listing sites next.",
     }),
     reputation: ([row]) => ({
@@ -208,6 +213,7 @@ export function buildTrace(id: RunTrace["id"], label: string, input: string, r: 
       caption: "Pulling short tenant quotes from openigloo.com",
       outcome: r.quotes.length ? "found" : "empty",
       result: r.quotes.length ? `${r.quotes.length} tenant quotes` : "No quotes found",
+      evidence: r.quotes.map((q) => q.text),
       findings: r.quotes.slice(-1).map((q) => ({ card: "tenants" as const, text: firstWords(q.text), quote: true })),
     }),
   };

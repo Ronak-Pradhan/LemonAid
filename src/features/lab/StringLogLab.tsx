@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router";
 import { Badge } from "../../components/ui/index.ts";
 import { DIRECTIONS } from "./stringlog/parts.tsx";
 import { Direction1 } from "./stringlog/Direction1.tsx";
+import { Direction2 } from "./stringlog/Direction2.tsx";
 
 /* /lab/stringlog: three throwaway prototype directions for the animated String run log (not linked from the app). */
 export function StringLogLab() {
@@ -9,6 +10,7 @@ export function StringLogLab() {
     <Routes>
       <Route index element={<LabIndex />} />
       <Route path="1" element={<Direction1 />} />
+      <Route path="2" element={<Direction2 />} />
       <Route path="*" element={<LabIndex />} />
     </Routes>
   );
