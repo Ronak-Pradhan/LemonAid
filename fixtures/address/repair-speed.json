@@ -1,3 +1,7 @@
 {
-  "2033150044": { "medianDays": 3, "confirmedRepairs": 5, "demo": true }
+  "_note": "Seeded repair speed per BBL (demo: true, shown with the Demo data label) until LemonAid has resident-confirmed repairs for a building. 'default' covers every other building.",
+  "default": { "medianDays": 9, "confirmedRepairs": 14, "demo": true },
+  "2033150044": { "medianDays": 3, "confirmedRepairs": 5, "demo": true },
+  "1010327501": { "medianDays": 6, "confirmedRepairs": 23, "demo": true },
+  "3053570005": { "medianDays": 17, "confirmedRepairs": 8, "demo": true }
 }
