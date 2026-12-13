@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { CATEGORY_LABELS, type RepairIssue } from "../../../../shared/contract.ts";
+import { projectFile } from "../paths.ts";
 import capture from "../../../../fixtures/string/run311.json" with { type: "json" };
 
 export const recording = capture;
@@ -43,7 +44,7 @@ async function request(url: string, method: string, body?: unknown, headers?: Re
 // The official portal creates a draft on entry. Load the network-isolated local
 // practice document into String's browser so even a live rehearsal cannot file.
 export async function openLive311(issue: Pick<RepairIssue, "category" | "address" | "unit">, runId: string) {
-  const html = await readFile(new URL("../../../../fixtures/string/practice.html", import.meta.url), "utf8");
+  const html = await readFile(projectFile("fixtures/string/practice.html"), "utf8");
   const headers = { Authorization: 'Bearer ' + process.env.STRING_API_KEY };
   const session = await request(sessions, "POST", {
     takeover: true, timeout: "8m", record: false,
