@@ -191,7 +191,7 @@ export type RepairIssue = {
   stopgaps: Stopgap[];
   status: IssueStatus;
   verifiedResident?: VerifiedResident;
-  escalation?: { runId: string; liveViewUrl?: string; stoppedAt?: "review" };
+  escalation?: { runId: string; liveViewUrl?: string; stoppedAt?: "review"; filing?: NYC311Filing };
   /**
    * Demo reliability: true once POST /api/demo/backdate/:id moved this record's
    * times into the past (seeded demo story). Screens show the "Demo data" badge.
@@ -365,3 +365,21 @@ export const VIA_MCP = "mcp";
 export type LandlordLinkResponse = { landlordUrl: string };
 // POST /api/issues/:id/before-photo (multipart image; resident only) -> IssueResponse.
 // For records filed without a photo (an agent filed it from text): the resident adds it later.
+
+
+// NYC311 details are private request data. Never attach them to RepairIssue.
+export type NYC311Details = {
+  address: string; unit: string; borough: string; zip: string;
+  category: Category; problem: string; description: string;
+  contactName: string; phone: string; email: string;
+};
+export type NYC311Filing = {
+  runId: string;
+  state: "ready" | "submitting" | "submitted" | "failed" | "unknown" | "demo";
+  fingerprint: string;
+  startedAt: string;
+  updatedAt: string;
+  confirmationNumber?: string;
+  submittedAt?: string;
+  error?: string;
+};

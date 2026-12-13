@@ -1,93 +1,132 @@
-import { readFile } from "node:fs/promises";
-import { setTimeout as delay } from "node:timers/promises";
-import { CATEGORY_LABELS, type RepairIssue } from "../../../../shared/contract.ts";
-import { projectFile } from "../paths.ts";
-import capture from "../../../../fixtures/string/run311.json" with { type: "json" };
-
-export const recording = capture;
-export const stepText = {
-  open: "Opened the practice form.",
-  problem: "Filled in the problem.",
-  location: "Selected apartment as the location.",
-  address: "Filled in the building address.",
-  apartment: "Filled in the apartment number.",
-  contact: "Handed contact entry to the tenant.",
-  review: "Stopped at Review. Nothing was filed.",
-} as const;
-type Step = keyof typeof stepText;
-type Progress = (step: Step) => Promise<void>;
-export const replayUrl = (id: string, runId: string) =>
-  recording.liveViewUrl.replace("{id}", encodeURIComponent(id)).replace("{runId}", encodeURIComponent(runId));
-
-export async function replay311(progress: Progress, wait = (ms: number) => delay(ms)) {
-  let elapsed = 0;
-  for (const frame of recording.steps) {
-    await wait(frame.atMs - elapsed);
-    await progress(frame.action as Step);
-    elapsed = frame.atMs;
-  }
+import type { NYC311Details } from '../../../../shared/contract.ts';
+import { manualUrl, validateDetails } from './details311.ts';
+import { openBrowser311, official, type Browser311, type Control } from './browser311.ts';
+import { map311Fields, verify311Model, semanticKeys, type SemanticKey } from './gemini311.ts';
+export type FilingResult = { state: 'submitted' | 'failed' | 'unknown' | 'demo'; confirmationNumber?: string; submittedAt?: string; error?: string; manualUrl: string };
+export type FilingHooks = {
+  consent?: boolean; demo?: boolean;
+  beforeSubmit?: () => Promise<void>;
+  progress?: (step: string) => Promise<void>;
+  /** Test dependency injection. Never expose through an HTTP request. */
+  verifyModel?: () => Promise<unknown>;
+  browser?: (url: string) => Promise<Browser311>;
+};
+const labels: Record<SemanticKey, RegExp> = {
+  address: /^(building |street )?address\s*\*?$/i,
+  unit: /^(apartment|apt\.?|unit)( number)?\s*\*?$/i,
+  borough: /^borough\s*\*?$/i, zip: /^(zip|postal)( code)?\s*\*?$/i,
+  description: /^(complaint |problem )?(description|details)\s*\*?$/i,
+  firstName: /^first name\s*\*?$/i, lastName: /^last name\s*\*?$/i,
+  location: /^(location|location type|problem location)\s*\*?$/i,
+  contactName: /^(contact |full )?name\s*\*?$/i,
+  phone: /^(contact )?(phone|telephone)( number)?\s*\*?$/i,
+  email: /^(contact )?e-?mail( address)?\s*\*?$/i,
+  problem: /^(specific )?(problem|condition|complaint type)\s*\*?$/i,
+};
+export function fieldCandidates(control: Control): SemanticKey[] {
+  return semanticKeys.filter(k => labels[k].test(control.label.trim()));
 }
-
-const sessions = "https://browser.usestring.ai/v1/sessions";
-
-async function request(url: string, method: string, body?: unknown, headers?: Record<string, string>) {
-  const response = await fetch(url, {
-    method, headers: { "Content-Type": "application/json", ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(12_000),
-  });
-  // Driver URLs and provider error bodies can contain session credentials.
-  if (!response.ok) throw new Error("String could not continue this session.");
-  return response.status === 204 ? null : response.json();
+const normalized = (s: string) => s.normalize('NFKC').replace(/\s+/g, ' ').trim().toLowerCase();
+export function confirmation(text: string) {
+  return /(?:service request|confirmation)(?:\s+(?:number|no\.?|id))?\s*[:#]?\s*((?:311-)?\d{8,14})\b/i.exec(text)?.[1];
 }
-
-// The official portal creates a draft on entry. Load the network-isolated local
-// practice document into String's browser so even a live rehearsal cannot file.
-export async function openLive311(issue: Pick<RepairIssue, "category" | "address" | "unit">, runId: string) {
-  const html = await readFile(projectFile("fixtures/string/practice.html"), "utf8");
-  const headers = { Authorization: 'Bearer ' + process.env.STRING_API_KEY };
-  const session = await request(sessions, "POST", {
-    takeover: true, timeout: "8m", record: false,
-  }, { ...headers, "Idempotency-Key": runId });
-  const sessionUrl = sessions + "/" + encodeURIComponent(session.id);
-  const close = async () => { await request(sessionUrl, "DELETE", undefined, headers); };
+export async function file311(raw: NYC311Details, hooks: FilingHooks = {}): Promise<FilingResult> {
+  const fallback = manualUrl(raw?.category);
+  const result = (state: FilingResult['state'], error?: string): FilingResult => ({ state, manualUrl: fallback, ...(error ? { error } : {}) });
+  if (hooks.consent !== true) return result('failed', 'Resident authorization is required.');
+  let details: NYC311Details;
+  try { details = validateDetails(raw); } catch { return result('failed', 'Complete and review the required complaint information.'); }
+  if (hooks.demo || process.env.MOCK_STRING === '1') return result('demo');
+  if (process.env.ENABLE_NYC311_FILING !== '1') return result('failed', 'Live filing is disabled. Use the official manual filing link.');
+  let browser: Browser311 | undefined;
+  let dispatched = false;
   try {
-    const driver = new URL(session.webDriverUrl);
-    if (driver.protocol !== "https:" || !driver.hostname.endsWith(".usestring.ai")) throw Error("Invalid driver URL.");
-    const endpoint = driver.href.replace(/\/$/, "") + "/session";
-    const created = await request(endpoint, "POST", { capabilities: { alwaysMatch: { browserName: "chrome" } } });
-    const tab = endpoint + "/" + encodeURIComponent(created.value.sessionId);
-    await request(tab + "/url", "POST", { url: "data:text/html;charset=utf-8," + encodeURIComponent(html) });
-    const link = await request(sessionUrl + "/links", "POST", { type: "takeover", ttl: "7m" }, headers);
-    const viewer = new URL(link.url);
-    if (viewer.protocol !== "https:" || !viewer.hostname.endsWith(".usestring.ai")) throw Error("Invalid viewer URL.");
-    const execute = (script: string, args: unknown[] = []) => request(tab + "/execute/sync", "POST", { script, args });
-    return {
-      liveViewUrl: viewer.href,
-      close,
-      async run(progress: Progress) {
-        await progress("open");
-        const fields = { problem: CATEGORY_LABELS[issue.category], location: "Apartment", address: issue.address, apartment: issue.unit };
-        for (const field of ["problem", "location", "address", "apartment"] as const) {
-          await execute("document.getElementById(arguments[0]).value = arguments[1]", [field, fields[field]]);
-          await progress(field);
+    await (hooks.verifyModel || verify311Model)();
+    const names = details.contactName.split(/\s+/);
+    const values = { ...details, firstName: names[0], lastName: names.slice(1).join(" "), location: "Apartment" };
+    browser = await (hooks.browser || openBrowser311)(fallback);
+    await hooks.progress?.('Preparing the official complaint form.');
+    const deadline = Date.now() + 180000;
+    const supplied = new Set<SemanticKey>();
+    let entered = false;
+    const expanded = new Set<string>();
+    for (let page = 0; page < 30 && Date.now() < deadline; page++) {
+      const view = await browser.observe();
+      if (!official(view.url)) throw Error('Official portal authentication required.');
+      if (/captcha|verify (you are|your identity)|sign in to|log in to/i.test(view.text)) throw Error('The portal requires human verification or authentication.');
+      if (view.errors.some(e => e.trim())) throw Error('The portal requires additional or corrected information.');
+      const final = view.controls.filter(c => /^(submit|submit (complaint|request|service request)|file complaint)\s*$/i.test(c.label.trim()));
+      if (final.length) {
+        // Every resident-approved value must be visible on the official review.
+        // Fail closed if the portal hides, changes, or omits a material value.
+        const review = normalized(view.text);
+        const keys = (['address','unit','borough','zip','description','phone','email','problem'] as SemanticKey[]).filter(k => values[k].trim());
+        const nameMatches = review.includes(normalized(details.contactName)) && (supplied.has('contactName') || (supplied.has('firstName') && supplied.has('lastName')));
+        if (!nameMatches || !/review/i.test(view.heading) || keys.some(k => !supplied.has(k) || !review.includes(normalized(values[k])))) throw Error('The portal review does not match all approved information. Please file manually.');
+        if (final.length !== 1) throw Error('The final submission control is ambiguous.');
+        await hooks.beforeSubmit?.();
+        dispatched = true; // Persisted boundary must precede the single click.
+        await browser.click(final[0].id);
+        for (let poll = 0; poll < 10; poll++) {
+          const receipt = await browser.observe();
+          if (!official(receipt.url)) throw Error('Confirmation unavailable.');
+          const number = confirmation(receipt.text);
+          if (number && /(?:successfully|submitted|received|thank you)/i.test(receipt.text)) return { ...result('submitted'), confirmationNumber: number, submittedAt: new Date().toISOString() };
+          await new Promise(resolve => setTimeout(resolve, 500));
         }
-        await execute("document.querySelector('#details').hidden = true; document.querySelector('#contact').hidden = false");
-        await progress("contact");
-        // Only observe the Review heading. Never read or drive the contact fields.
-        const until = Date.now() + 6 * 60_000;
-        while (Date.now() < until) {
-          await delay(1000);
-          if ((await execute("return document.querySelector('#review')?.hidden === false")).value === true) {
-            await progress("review");
-            return;
-          }
+        return result('unknown', 'Submission may have completed. Check NYC 311 before filing again.');
+      }
+      if (!entered) {
+        const pattern = details.category === 'heat_hot_water' ? /report a heat or hot water problem affecting a single apartment/i : /report (an? )?(apartment maintenance|maintenance problem)/i;
+        const entry = view.controls.filter(c => pattern.test(c.label));
+        if (entry.length !== 1) {
+          const section = view.controls.find(c => c.disclosure && !expanded.has(c.label) && (details.category === 'heat_hot_water'
+            ? /^heat or hot water complaint apartment$/i.test(c.label.trim())
+            : /^apartment maintenance complaint$/i.test(c.label.trim())));
+          if (!section) throw Error('The official complaint entry could not be identified.');
+          expanded.add(section.label);
+          await browser.click(section.id);
+          await new Promise(resolve => setTimeout(resolve, 350));
+          continue;
         }
-        throw Error("The tenant handoff expired.");
-      },
-    };
-  } catch (error) {
-    await close().catch(() => {});
-    throw error;
-  }
+        await browser.click(entry[0].id);
+        entered = true;
+        continue;
+      }
+      const fields = view.controls.filter(c => ['text','tel','email','select','radio','checkbox','textarea','number'].includes(c.kind));
+      const ambiguous = fields.filter(c => fieldCandidates(c).length > 1);
+      const mappings = ambiguous.length ? await map311Fields(ambiguous.map(c => ({ id: c.id, kind: c.kind, candidates: fieldCandidates(c), options: c.options.map(o => o.id) }))) : [];
+      for (const c of fields) {
+        const candidates = fieldCandidates(c);
+        const key = candidates.length === 1 ? candidates[0] : mappings.find(m => m.control === c.id)?.key;
+        if (!key && ['radio','checkbox'].includes(c.kind) && normalized(c.label) === 'apartment') { await browser.fill(c.id, 'true'); supplied.add('location'); continue; }
+        if (!key) { if (c.required) throw Error('The portal requires additional information.'); continue; }
+        const value = values[key];
+        if (!value) { if (c.required) throw Error('Required information is missing.'); continue; }
+        if (['checkbox','radio'].includes(c.kind)) {
+          if (normalized(c.label) !== normalized(value)) throw Error('A portal choice requires resident review.');
+          await browser.fill(c.id, 'true'); supplied.add(key); continue;
+        }
+        if (c.kind === 'select' && !c.options.some(o => normalized(o.label) === normalized(value))) throw Error('The portal requires a different problem or address selection.');
+        await browser.fill(c.id, value);
+        supplied.add(key);
+      }
+      // Refresh after field events because address suggestions may have appeared.
+      let updated = await browser.observe();
+      const suggestions = updated.controls.filter(c => c.kind === 'option');
+      if (suggestions.length) {
+        const exact = suggestions.filter(c => normalized(c.label) === normalized(details.address));
+        if (exact.length !== 1) throw Error('The address suggestion differs from the approved address.');
+        await browser.click(exact[0].id);
+        updated = await browser.observe();
+      }
+      if (!official(updated.url)) throw Error('Official portal navigation required.');
+      const next = updated.controls.filter(c => /^(next|continue|review|review complaint)\s*$/i.test(c.label.trim()));
+      if (next.length !== 1) throw Error('The portal requires additional information or an address selection.');
+      await browser.click(next[0].id);
+    }
+    throw Error('Portal preparation timed out.');
+  } catch {
+    return result(dispatched ? 'unknown' : 'failed', dispatched ? 'Submission may have completed. Check NYC 311 before filing again.' : 'Automatic filing could not complete. Use the official manual filing link.');
+  } finally { await browser?.close().catch(() => {}); }
 }

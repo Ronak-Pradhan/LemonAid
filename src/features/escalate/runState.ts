@@ -1,4 +1,4 @@
-import type { IssueEvent, PublicIssue } from "@shared/contract";
+import type { IssueEvent, PublicIssue, NYC311Details, NYC311Filing } from "@shared/contract";
 import { intlLocale } from "../../lib/locale.ts";
 
 /**
@@ -79,4 +79,20 @@ export function cityPage(category: PublicIssue["category"]): string {
   return category === "heat_hot_water"
     ? "https://portal.311.nyc.gov/article/?kanumber=KA-01036"
     : "https://portal.311.nyc.gov/article/?kanumber=KA-01074";
+}
+
+export type { NYC311Details, NYC311Filing } from "@shared/contract";
+export type FilingResponse = {
+  details: NYC311Details; filing: NYC311Filing | null; enabled: boolean;
+  mode: "live" | "demo"; manualUrl: string;
+};
+export function canSubmit(filing: NYC311Filing | null): boolean {
+  return !filing || filing.state === "ready";
+}
+export function officialUrl(url: string | undefined, category: PublicIssue["category"]): string {
+  try {
+    const parsed = new URL(url ?? "");
+    if (parsed.protocol === "https:" && parsed.hostname === "portal.311.nyc.gov") return parsed.href;
+  } catch { /* Use the category's official article. */ }
+  return cityPage(category);
 }

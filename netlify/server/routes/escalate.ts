@@ -1,155 +1,98 @@
 import { Router } from "express";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { isMock } from "../lib/mock.ts";
-import { projectFile } from "../lib/paths.ts";
-import { hub } from "../lib/realtime.ts";
-import { getStore } from "../lib/store.ts";
-import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
-import { CATEGORIES, type RepairIssue } from "../../../shared/contract.ts";
+import { issueService } from "./issues.ts";
+import type { IssueService } from "../lib/issuesService.ts";
+import { getFilingStore } from "../lib/nyc311Store.ts";
+import { file311 } from "../lib/string/run311.ts";
+import { initialDetails, manualUrl, validateDetails } from "../lib/string/details311.ts";
+import type { NYC311Filing } from "../../../shared/contract.ts";
 
-type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category">;
-
-function complaintDetails(raw: unknown, issue: RepairIssue): ComplaintDetails | null {
-  if (raw === undefined) {
-    return { address: issue.address, unit: issue.unit, category: issue.category };
-  }
-  if (!raw || typeof raw !== "object") return null;
-
-  const d = raw as Record<string, unknown>;
-
-  if (
-    typeof d.address !== "string" ||
-    !d.address.trim() ||
-    d.address.length > 200 ||
-    typeof d.unit !== "string" ||
-    d.unit.length > 40 ||
-    !CATEGORIES.includes(d.category as RepairIssue["category"])
-  ) return null;
-
-  return {
-    address: d.address.trim(),
-    unit: d.unit.trim(),
-    category: d.category as RepairIssue["category"],
-  };
-}
-
-// projectFile, not process.cwd(): the Netlify bundle runs from another directory.
-const fixtureDir = projectFile("fixtures/string");
-const endpoint = "/issues/:id/escalate";
-type Session = { runId: string; liveViewUrl: string };
-
-export function createEscalateRouter(storeFor = getStore, publish = hub.publish) {
+export function createEscalateRouter(
+  service: IssueService = issueService,
+  filingsFor = getFilingStore,
+  execute = file311,
+) {
   const router = Router();
-  const starting = new Map<string, Promise<Session>>();
-  const active = new Map<string, Session>();
-
-  // T2 identifies landlord and pro links by the presence of a token.
+  const endpoint = "/issues/:id/escalate";
   router.use(endpoint, (req, res, next) => {
     res.set("Cache-Control", "no-store");
-    if ("t" in req.query || req.body?.token || req.body?.t) {
-      res.status(403).json({ error: "Open this session from your tenant repair record." });
-    } else next();
+    if ("t" in req.query || req.body?.token || req.body?.t) return void res.status(403).json({ error: "Open your resident repair record." });
+    next();
   });
 
-  router.get(endpoint, async (req, res) => {
-    const issue = await (await storeFor()).getIssue(String(req.params.id));
-    if (!issue) return void res.status(404).json({ error: "Repair record not found." });
-    const run = issue.escalation;
-    const replay = run?.runId.startsWith("replay-");
-    const liveViewUrl = run && (replay ? replayUrl(issue.id, run.runId) : active.get(issue.id)?.liveViewUrl);
-    const start = issue.events.findLastIndex(e => e.kind === "string.started");
-    res.json({
-      lang: issue.lang, mode: isMock("string") ? "replay" : "live",
-      session: run && { ...run, liveViewUrl, mode: replay ? "replay" : "live",
-        interrupted: !run.stoppedAt && !active.has(issue.id) && !starting.has(issue.id) },
-      events: issue.events.slice(Math.max(0, start)).filter(e => e.kind.startsWith("string.")),
+  async function sync(id: string, filing: NYC311Filing) {
+    await service.update(id, undefined, current => {
+      if (current.escalation?.filing?.runId === filing.runId && current.escalation.filing.state === filing.state) return null;
+      const confirmed = filing.state === "submitted" && !!filing.confirmationNumber;
+      return {
+        ...current,
+        status: confirmed && !["confirmed", "not_disputed"].includes(current.status) ? "escalated" : current.status,
+        escalation: { runId: filing.runId, filing },
+        events: [...current.events, {
+          at: new Date().toISOString(), actor: "system", kind: "string.filing",
+          text: confirmed ? "NYC311 confirmed receipt of the complaint." : filing.state === "demo" ? "Demo complaint completed. Simulated result." : filing.state === "unknown" ? "NYC311 outcome is unknown. Check with NYC311 before filing again." : filing.state === "failed" ? "NYC311 filing could not complete." : "Preparing the authorized NYC311 complaint.",
+          params: { state: filing.state },
+        }],
+      };
     });
-  });
-
-  router.get(endpoint + "/replay/:runId", async (req, res) => {
-    const issue = await (await storeFor()).getIssue(String(req.params.id));
-    if (!issue || issue.escalation?.runId !== req.params.runId || !req.params.runId.startsWith("replay-")) {
-      return void res.sendStatus(404);
-    }
-    const last = issue.events.findLast(e => e.kind === "string.step" || e.kind === "string.started");
-    const frame = recording.steps.find(s => stepText[s.action as keyof typeof stepText] === last?.text) ?? recording.steps[0];
-    res.sendFile(frame.screenshot, { root: fixtureDir, cacheControl: false });
-  });
-
-  async function start(issue: RepairIssue, replay: boolean, details: ComplaintDetails): Promise<Session> {
-    const store = await storeFor();
-    const runId = (replay ? "replay-" : "live-") + randomUUID();
-    const live = replay ? undefined : await openLive311(details, runId);
-    const session = { runId, liveViewUrl: live?.liveViewUrl ?? replayUrl(issue.id, runId) };
-
-    // Reload before each write so a long-running handoff preserves intervening edits.
-    async function record(kind: string, text: string, review = false, params?: Record<string, string | boolean>) {
-      const latest = await store.getIssue(issue.id);
-      if (!latest || (kind !== "string.started" && latest.escalation?.runId !== runId)) throw Error("Run was replaced.");
-      latest.escalation = review ? { runId, stoppedAt: "review" } : { runId };
-      if (review) latest.status = "escalated";
-      latest.events.push({ at: new Date().toISOString(), actor: "system", kind, text, ...(params ? { params } : {}) });
-      await store.putIssue(latest);
-      publish(latest);
-    }
-
-    try {
-      await record("string.started", replay ? "Started the demo replay." : "Started the live practice session.", false, { replay });
-    } catch (error) {
-      await live?.close().catch(() => {});
-      throw error;
-    }
-    active.set(issue.id, session);
-    const progress = (step: keyof typeof stepText) => record("string.step", stepText[step], step === "review", { step });
-    async function finish() {
-      try {
-        if (live) await live.run(progress);
-        else await replay311(progress);
-      } catch {
-        await record("string.failed", "Session interrupted before Review.");
-      } finally {
-        active.delete(issue.id);
-        await live?.close().catch(() => {});
-      }
-    }
-    void finish().catch(() => { /* The status endpoint detects an interrupted run after a store failure. */ });
-    return session;
   }
 
+  router.get(endpoint, async (req, res) => {
+    const id = String(req.params.id);
+    const { issue } = await service.loadWithRole(id);
+    const filing = await (await filingsFor()).read(id);
+    if (filing) await sync(id, filing);
+    else if (issue.escalation?.stoppedAt === "review" && !issue.escalation.filing) {
+      await service.update(id, undefined, current => {
+        if (current.escalation?.filing || current.escalation?.stoppedAt !== "review") return null;
+        const pending = current.attempts.at(-1);
+        return { ...current, escalation: undefined,
+          status: current.status === "escalated"
+            ? pending?.fixedAt && !pending.outcome ? "fixed_pending" : current.claimedAt ? "claimed" : "open"
+            : current.status };
+      });
+    }
+    res.json({ details: initialDetails(issue), filing, mode: isMock("string") ? "demo" : "live",
+      enabled: process.env.ENABLE_NYC311_FILING === "1", manualUrl: manualUrl(issue.category) });
+  });
+
   router.post(endpoint, async (req, res) => {
-    if (req.body?.consent !== true) return void res.status(400).json({ error: "Your consent is required to start." });
-    const issue = await (await storeFor()).getIssue(String(req.params.id));
-    if (!issue) return void res.status(404).json({ error: "Repair record not found." });
-    const details = complaintDetails(req.body.details, issue);
-    if (!details) {
-      return void res.status(400).json({ error: "Check the complaint address, apartment and problem." });
-    }
-
-    if (issue.status === "confirmed" || issue.status === "not_disputed") {
-      return void res.status(409).json({ error: "This repair is already closed." });
-    }
-
-    const current = active.get(issue.id);
-    if (current) return void res.json(current);
-    if (issue.escalation?.stoppedAt === "review") {
-      const { runId } = issue.escalation;
-      return void res.json({ runId, liveViewUrl: runId.startsWith("replay-")
-        ? replayUrl(issue.id, runId) : "/escalate/" + encodeURIComponent(issue.id) });
-    }
-    let pending = starting.get(issue.id);
-    if (!pending) {
-      pending = start(issue, isMock("string") || req.body.replay === true, details);
-      starting.set(issue.id, pending);
-    }
-    try {
-      res.json(await pending);
-    } catch {
-      res.status(503).json({ error: "Could not open the session. Try the demo replay." });
-    } finally {
-      starting.delete(issue.id);
-    }
+    if (req.body?.consent !== true) return void res.status(400).json({ error: "Authorize submission before filing." });
+    let details;
+    try { details = validateDetails(req.body.details); }
+    catch (error) { return void res.status(400).json({ error: (error as Error).message }); }
+    const id = String(req.params.id);
+    const { issue } = await service.loadWithRole(id);
+    if (["confirmed", "not_disputed"].includes(issue.status)) return void res.status(409).json({ error: "This repair is already closed." });
+    const demo = isMock("string");
+    if (!demo && process.env.ENABLE_NYC311_FILING !== "1") return void res.status(503).json({ error: "Automated filing is disabled. Use the official manual filing page.", manualUrl: manualUrl(details.category) });
+    const store = await filingsFor();
+    const previous = await store.read(id);
+    if (previous) return void res.json(previous);
+    const now = new Date().toISOString();
+    const filing: NYC311Filing = {
+      runId: randomUUID(), fingerprint: createHash("sha256").update(JSON.stringify(details)).digest("hex"),
+      state: "submitting", startedAt: now, updatedAt: now,
+    };
+    if (!await store.claim(id, filing)) return void res.json(await store.read(id));
+    await sync(id, filing);
+    res.status(202).json(filing);
+    // The claimed persisted state survives process exit. An interrupted run is
+    // reconciled to unknown rather than automatically executing again.
+    void (async () => {
+      let result: Partial<NYC311Filing>;
+      try {
+        result = demo ? { state: "demo" } : await execute(details, { consent: true });
+      } catch {
+        result = { state: "unknown", error: "Outcome unknown. Check NYC311 before trying again." };
+      }
+      const final: NYC311Filing = { ...filing, ...result, updatedAt: new Date().toISOString() };
+      if (final.state === "submitted" && !final.confirmationNumber) final.state = "unknown";
+      await store.update(id, filing.runId, final);
+      await sync(id, final);
+    })().catch(() => { /* The persisted claim prevents a duplicate after a write failure. */ });
   });
   return router;
 }
-
 export const router = createEscalateRouter();

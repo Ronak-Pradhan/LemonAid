@@ -114,6 +114,10 @@ function localized(e: IssueEvent, issue: PublicIssue, lang: string, t: Tr): stri
       const item = tx(`ev.item.${key}`);
       return tx(e.kind === "stopgap.sent" ? "ev.stopgapSent" : "ev.stopgapPaid", { item });
     }
+    case "string.filing": {
+      const state = p.state;
+      return typeof state === "string" && ["ready", "submitting", "submitted", "failed", "unknown", "demo"].includes(state) ? tx(`ev.filing.${state}`) : null;
+    }
     case "string.started":
     case "string.step":
     case "string.failed": {
