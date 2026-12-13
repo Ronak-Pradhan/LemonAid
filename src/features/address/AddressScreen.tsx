@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { MapPin, Search, TriangleAlert } from "lucide-react";
-import { Button, SkeletonLines } from "../../components/ui/index.ts";
+import { Button } from "../../components/ui/index.ts";
 import { ApiFailure, api } from "../../lib/api.ts";
 import { useLang } from "../../lib/i18n.tsx";
-import { CityRecordsCard, QuotesCard, RentCard, RepairSpeedCard, RunLog, ScamCard } from "./cards/AddressCards.tsx";
+import { CityRecordsCard, QuotesCard, RentCard, RepairSpeedCard, ScamCard } from "./cards/AddressCards.tsx";
+import { LiveFeed, ResultTiles, RunList } from "./feed/LiveFeed.tsx";
+import { EMPTY_FEED, NO_PACE, applyEvent, livePace, codeOf, landingsOf, replayEvents, settleTime, type FeedState } from "./feed/model.ts";
 import { Flyover3D, GOOGLE_KEY } from "./Flyover3D.tsx";
 import { DOT_STOPS, FlyoverMapLibre, hasWebGL } from "./FlyoverMapLibre.tsx";
 import { prettyAddress } from "./format.ts";
-import { geocode, looksLikeUrl } from "./geocode.ts";
+import { looksLikeUrl } from "./geocode.ts";
 import { useReducedMotion } from "./useReducedMotion.ts";
 import type { AddressReport, Target } from "./types.ts";
 
 const CARDS = [RepairSpeedCard, ScamCard, CityRecordsCard, RentCard, QuotesCard];
-const CARD_GAP_MS = 450;
 const EXAMPLE = "260 Ocean Parkway, Brooklyn";
 /** Stable empty list, so the map does not reset its dots on every render. */
 const NO_DOTS: AddressReport["nearbyViolations"] = [];
+/** The feed holds its last frame this long after the final chip lands, then the full cards take over. */
+const SETTLE_PAUSE_MS = 900;
 
 type Renderer = "google" | "maplibre" | "flat";
 
 export function AddressScreen() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [target, setTarget] = useState<Target | null>(null);
@@ -29,7 +32,12 @@ export function AddressScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [landed, setLanded] = useState(false);
-  const [shown, setShown] = useState(0);
+  const [feed, setFeed] = useState<FeedState>(EMPTY_FEED);
+  const [runStart, setRunStart] = useState(0);
+  const [running, setRunning] = useState("");
+  const [settled, setSettled] = useState(false);
+  const [dots, setDots] = useState(NO_DOTS);
+  const mapBox = useRef<HTMLDivElement>(null);
   const [renderer, setRenderer] = useState<Renderer>(() => (!hasWebGL() ? "flat" : GOOGLE_KEY ? "google" : "maplibre"));
   const reduced = useReducedMotion();
   const run = useRef<AbortController | null>(null);
@@ -40,28 +48,34 @@ export function AddressScreen() {
     run.current?.abort();
     const ctl = new AbortController();
     run.current = ctl;
+    const start = performance.now();
     setLoading(true);
     setError("");
     setReport(null);
     setTarget(null);
+    setDots(NO_DOTS);
     setLanded(false);
-    setShown(0);
-
-    // Start the camera as soon as we know where the building is.
-    const geo = looksLikeUrl(text) ? Promise.resolve(null) : geocode(text, ctl.signal).catch(() => null);
-    void geo.then((g) => g && !ctl.signal.aborted && setTarget(g));
+    setSettled(false);
+    setFeed(EMPTY_FEED);
+    setRunStart(start);
+    setRunning(text);
+    // Phone: bring the map into view; the newest step rides on it.
+    if (matchMedia("(max-width: 1023px)").matches) mapBox.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
 
     try {
+      // While the request runs the feed says it is starting; the real runLog then plays through it.
       const r = await api<AddressReport>(`/api/address?q=${encodeURIComponent(text)}`, { signal: ctl.signal });
       if (ctl.signal.aborted) return;
+      const at = performance.now() - start;
+      const pace = reduced ? NO_PACE : livePace(r.runLog.length);
+      setFeed(replayEvents(r).reduce((f, e) => applyEvent(f, e, at, pace), EMPTY_FEED));
+      if (ctl.signal.aborted) return;
       setReport(r);
-      setTarget((cur) => cur ?? { lat: r.building.lat, lon: r.building.lon, label: r.building.address, bbl: r.building.bbl });
     } catch (err) {
       if (ctl.signal.aborted) return;
-      const g = await geo;
       if (err instanceof ApiFailure && err.status === 422 && looksLikeUrl(text)) {
         setError(t("addr.listingUnread"));
-      } else if ((err instanceof ApiFailure && err.status === 404) || !g) {
+      } else if (err instanceof ApiFailure && (err.status === 404 || err.status === 400)) {
         setError(t("addr.notFound"));
       } else {
         setError(err instanceof Error ? err.message : t("addr.notFound"));
@@ -69,7 +83,35 @@ export function AddressScreen() {
     } finally {
       if (!ctl.signal.aborted) setLoading(false);
     }
-  }, [t]);
+  }, [t, reduced]);
+
+  // The map flies when the address step lands, and the dots drop when the nearby step lands.
+  useEffect(() => {
+    const address = feed.items.find((i) => codeOf(i) === "address" && i.reveal !== undefined && i.detail?.lat !== undefined);
+    const nearby = feed.items.find((i) => codeOf(i) === "nearby" && i.reveal !== undefined && i.detail?.points?.length);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const at = (time: number, fn: () => void) => timers.push(setTimeout(fn, Math.max(0, time - (performance.now() - runStart))));
+    if (address && !target) {
+      const d = address.detail!;
+      at(address.reveal!, () => setTarget({ lat: d.lat!, lon: d.lon!, label: d.address ?? "", bbl: d.bbl, borough: d.borough }));
+    }
+    if (nearby && dots === NO_DOTS) at(nearby.reveal!, () => setDots(nearby.detail!.points!));
+    return () => timers.forEach(clearTimeout);
+  }, [feed, runStart, target, dots]);
+
+  // Once the report is in and the last chip has landed, the full cards replace the feed.
+  useEffect(() => {
+    if (!report || settled) return;
+    if (feed.items.some((i) => i.reveal === undefined)) return;
+    const end = reduced ? 0 : settleTime(feed.items, landingsOf(t, lang, feed.items)) + SETTLE_PAUSE_MS;
+    const id = setTimeout(() => {
+      setSettled(true);
+      // A report without an address step (old server) still flies the map.
+      setTarget((cur) => cur ?? { lat: report.building.lat, lon: report.building.lon, label: report.building.address, bbl: report.building.bbl });
+      setDots((cur) => (cur === NO_DOTS ? report.nearbyViolations : cur));
+    }, Math.max(0, end - (performance.now() - runStart)));
+    return () => clearTimeout(id);
+  }, [report, settled, feed, reduced, runStart, t, lang]);
 
   // Deep link: /address?q=... runs on open (used for the video).
   useEffect(() => {
@@ -78,23 +120,10 @@ export function AddressScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Cards slide in one by one as soon as the report arrives, while the camera is still flying
-  // (all at once for flat maps and reduced motion).
-  const go = !!report;
-  useEffect(() => {
-    if (!go || reduced) return;
-    let n = 0;
-    const id = setInterval(() => {
-      n += 1;
-      setShown(n);
-      if (n >= CARDS.length) clearInterval(id);
-    }, CARD_GAP_MS);
-    return () => clearInterval(id);
-  }, [go, reduced]);
-
-  const visible = go && (reduced || renderer === "flat") ? CARDS.length : shown;
   // The dots are on the 3D maps only; the legend shows once they have dropped in.
-  const legend = !!report && report.nearbyViolations.length > 0 && renderer !== "flat" && landed;
+  const legend = dots.length > 0 && renderer !== "flat" && landed;
+  const live = !settled && !error && feed.items.length + (loading ? 1 : 0) > 0;
+  const feedProps = { feed, runStart, live, complete: !!report, query: running, reduced };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -104,7 +133,7 @@ export function AddressScreen() {
 
   const flyover = {
     target,
-    violations: report?.nearbyViolations ?? NO_DOTS,
+    violations: dots,
     reducedMotion: reduced,
     onLanded: () => setLanded(true),
     onFail: () => setRenderer((r) => (r === "google" ? "maplibre" : "flat")),
@@ -148,7 +177,7 @@ export function AddressScreen() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
         {/* Sticky from 1024px: the map stays in view while the cards column scrolls past it. */}
-        <div className="relative h-[52dvh] min-h-80 overflow-hidden rounded-[var(--radius-surface)] border border-rule bg-paper lg:sticky lg:top-6 lg:h-[calc(100dvh-8rem)] lg:max-h-[720px]">
+        <div ref={mapBox} data-card="map" className="relative h-[52dvh] min-h-80 scroll-mt-3 overflow-hidden rounded-[var(--radius-surface)] border border-rule bg-paper lg:sticky lg:top-6 lg:h-[calc(100dvh-8rem)] lg:max-h-[720px]">
           {renderer === "google" && <Flyover3D {...flyover} />}
           {renderer === "maplibre" && <FlyoverMapLibre {...flyover} />}
           {renderer === "flat" && target && (
@@ -166,18 +195,31 @@ export function AddressScreen() {
               {legend && <MapLegend sized={renderer === "maplibre"} className="hidden rounded-[var(--radius-control)] bg-sheet/95 px-3 py-2 shadow-sm motion-safe:animate-[card-in_420ms_var(--ease-out)] sm:grid" />}
             </div>
           )}
+          {/* Phone: the newest step on a sheet over the map. */}
+          {live && (
+            <div className="absolute inset-x-2 bottom-2 lg:hidden">
+              <LiveFeed {...feedProps} compact />
+            </div>
+          )}
         </div>
         {legend && <MapLegend sized={renderer === "maplibre"} className="-mt-2 grid text-ink-2 sm:hidden" />}
 
         <section aria-live="polite" aria-label={t("addr.results")} className="space-y-4">
-          {loading && !report && <SkeletonLines lines={5} label={t("addr.loading")} />}
-          {report &&
-            CARDS.slice(0, visible).map((C, i) => (
+          {/* Laptop: the feed runs beside the map, the result tiles under it. */}
+          {(live || (error && feed.items.length > 0)) && (
+            <div className="hidden h-[380px] lg:block">
+              <LiveFeed {...feedProps} live={live} />
+            </div>
+          )}
+          {live && <ResultTiles feed={feed} runStart={runStart} live={live} reduced={reduced} />}
+          {/* When the run settles the feed folds into "How we checked" in its place, and the full cards fade in where the tiles were. */}
+          {report && settled && <RunList items={feed.items} query={running} />}
+          {report && settled &&
+            CARDS.map((C, i) => (
               <div key={i} className="motion-safe:animate-[card-in_420ms_var(--ease-out)]">
                 <C r={report} />
               </div>
             ))}
-          {report && visible >= CARDS.length && <RunLog r={report} />}
           {!target && !loading && (
             <p className="rounded-[var(--radius-surface)] border border-dashed border-rule-strong p-5 text-ink-2">{t("addr.empty")}</p>
           )}
