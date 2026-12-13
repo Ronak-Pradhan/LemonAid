@@ -115,3 +115,128 @@ export async function reusedPhoto(photo: string, listing: URL, signal: AbortSign
       (match.hostname !== listing.hostname || match.pathname !== listing.pathname);
   });
 }
+
+
+export type IndexedDiscussion = {
+  title: string;
+  summary: string;
+  sourceUrl: string;
+  site: string;
+};
+
+const normalized = (s: string) =>
+  s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+export async function searchDiscussions(
+  building: BuildingInfo,
+  domain: string,
+  signal: AbortSignal,
+): Promise<IndexedDiscussion[]> {
+  const street = building.address.split(",")[0].trim();
+  const response = await request("search", {
+    query: `site:${domain} "${street}" "${building.borough}"`,
+    engine: "brave",
+    searchCount: 5,
+  }, signal);
+
+  const data = await response.json();
+  if (!Array.isArray(data.results)) {
+    throw new Error("Search results unavailable");
+  }
+
+  const address = normalized(street);
+  const borough = normalized(building.borough);
+
+  const results: IndexedDiscussion[] = [];
+
+  for (const item of data.results) {
+    const url = httpsUrl(item.url);
+    if (!url || !onSite(url, domain)) continue;
+
+    const title = typeof item.title === "string" ? item.title : "";
+    const summary = typeof item.snippet === "string" ? item.snippet : "";
+
+    const text = normalized(
+      title + " " + summary + " " + decodeURIComponent(url.pathname)
+    );
+
+    if (!text.includes(address) || !text.includes(borough)) continue;
+    if (!summary.trim()) continue;
+
+    results.push({
+      title: title.slice(0, 180),
+      summary: summary.slice(0, 500),
+      sourceUrl: url.href,
+      site: domain,
+    });
+  }
+
+  return results.slice(0, 3);
+}
+
+export async function searchRentalPrices(
+  zip: string,
+  domain: string,
+  signal: AbortSignal,
+) {
+  const response = await request("search", {
+    query: `site:${domain} apartments for rent NYC ${zip} monthly rent`,
+    engine: "brave",
+    searchCount: 6,
+  }, signal);
+
+  const data = await response.json();
+  if (!Array.isArray(data.results)) {
+    throw new Error("Rental search unavailable");
+  }
+
+  const urls: URL[] = [];
+
+  for (const item of data.results) {
+    const url = httpsUrl(item.url);
+    if (!url || !onSite(url, domain)) continue;
+    if (urls.some(u => u.href === url.href)) continue;
+    urls.push(url);
+  }
+
+  const listings = await Promise.allSettled(
+    urls.slice(0, 3).map(async url => {
+      const item = await extract(url.href, {
+        address: {
+          type: "string",
+          description: "Exact street address and apartment number of the advertised unit",
+        },
+        zip: {
+          type: "string",
+          description: "ZIP code of this exact apartment",
+        },
+        monthlyUsd: {
+          type: "number",
+          description: "Explicit monthly asking rent for one apartment. Return 0 for ranges, sales, or unavailable prices.",
+        },
+      }, signal);
+
+      if (
+        item.zip !== zip ||
+        typeof item.address !== "string" ||
+        !item.address.trim() ||
+        typeof item.monthlyUsd !== "number" ||
+        !Number.isFinite(item.monthlyUsd) ||
+        item.monthlyUsd <= 0
+      ) return null;
+
+      url.search = "";
+      url.hash = "";
+
+      return {
+        address: normalized(item.address),
+        monthlyUsd: item.monthlyUsd,
+        source: url.href,
+      };
+    })
+  );
+
+  return listings.flatMap(result =>
+    result.status === "fulfilled" && result.value ? [result.value] : []
+  );
+}
