@@ -6,12 +6,15 @@ import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
 import { openLive311, openPortal311, portalEnabled, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
 import type { Contact } from "../lib/string/portal311.ts";
-import { CATEGORIES, type RepairIssue } from "../../../shared/contract.ts";
+import { CATEGORIES, CATEGORY_LABELS, type RepairIssue } from "../../../shared/contract.ts";
 
 type ComplaintDetails = Pick<RepairIssue, "address" | "unit" | "category"> & { description?: string; contact?: Contact };
 
+/** English only: the 311 form is in English, so never type the tenant-language label. */
 const describe = (issue: RepairIssue) =>
-  issue.detected.map((d) => [d.label_en ?? d.label, d.evidence_en ?? d.evidence].filter(Boolean).join(": ")).join(". ").slice(0, 900) || undefined;
+  issue.detected
+    .map((d) => (issue.lang === "en" ? [d.label_en ?? d.label, d.evidence_en ?? d.evidence] : [d.label_en ?? CATEGORY_LABELS[d.category], d.evidence_en]).filter(Boolean).join(": "))
+    .join(". ").slice(0, 900) || undefined;
 
 /** Contact details go only to the portal form: trimmed, length-checked, never stored. */
 function contactOf(raw: unknown): Contact | undefined | null {
