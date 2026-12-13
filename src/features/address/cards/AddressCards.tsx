@@ -111,7 +111,35 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
 export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { lang, t } = useLang();
   return (
-    <Card title={t("addr.rent.title")} action={demo && <Badge kind="demo" />}>
+    <Card title={lang === "es" ? "Alquileres del edificio" : "Rents in this building"} action={demo && <Badge kind="demo" />}>
+      {r.buildingRent ? (
+        <section className="space-y-3">
+          <h3 className="text-xl font-bold">{r.buildingRent.buildingName || r.building.address}</h3>
+          <p className="text-sm text-ink-2">{lang === "es" ? "Anuncios consultados" : "Listings checked"}: {new Date(r.buildingRent.checkedAt).toLocaleString(lang)}</p>
+          {[...new Set(r.buildingRent.units.map(u => u.bedrooms))].sort((a,b) => a-b).map(beds => {
+            const units = r.buildingRent!.units.filter(u => u.bedrooms === beds);
+            const low = Math.min(...units.map(u => u.monthlyUsd));
+            const high = Math.max(...units.map(u => u.monthlyUsd));
+            return <details key={beds} className="rounded-md border border-rule p-3">
+              <summary className="cursor-pointer font-semibold">
+                {beds === 0 ? "Studio" : `${beds} ${lang === "es" ? "dorm." : beds === 1 ? "bedroom" : "bedrooms"}`} · {usd(low, lang)}{high !== low ? `–${usd(high, lang)}` : ""}/mo
+                <span className="block text-sm font-normal text-ink-2">{units.length} {lang === "es" ? "unidades anunciadas" : "advertised units"}</span>
+              </summary>
+              <ul className="mt-2 divide-y divide-rule text-sm">
+                {units.map(u => <li key={u.unit} className="py-2">
+                  <strong>#{u.unit} · {usd(u.monthlyUsd, lang)}/mo</strong>
+                  {u.bathrooms !== null && <span> · {u.bathrooms} bath</span>}
+                  {u.squareFeet !== null && <span> · {u.squareFeet} ft²</span>}
+                  {u.netEffectiveUsd !== null && <p>Net effective: {usd(u.netEffectiveUsd, lang)}/mo</p>}
+                </li>)}
+              </ul>
+            </details>;
+          })}
+          <Source href={r.buildingRent.sourceUrl}>{lang === "es" ? "Ver disponibilidad" : "Check listing availability"}</Source>
+          <p className="text-sm text-ink-2">{lang === "es" ? "Precios anunciados; sujetos a cambios." : "Asking rents only, not signed leases. Missing apartment types may be unavailable or unlisted."}</p>
+        </section>
+      ) : <p className="text-ink-2">{lang === "es" ? "No se pudieron obtener precios por unidad." : "No exact-building unit prices could be retrieved."}</p>}
+      <h3 className="mt-5 border-t border-rule pt-4 font-semibold">{lang === "es" ? "Comparación del código postal (todos los tamaños)" : "ZIP-code comparison (all apartment sizes)"}</h3>
       {r.rent && r.rent.sampleSize < 5 && (
         <p className="mb-2 text-sm text-ink-2">
           Limited sample. This is not a reliable neighborhood rent estimate.
@@ -155,7 +183,7 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   return (
     <Card title={t("addr.quotes.title")} action={demo && <Badge kind="demo" />}>
       {r.quotes.length === 0 ? (
-        <p className="text-ink-2">{t("addr.quotes.none")}</p>
+        <p className="text-ink-2">{r.discussions?.length ? "Individual review excerpts could not be retrieved; indexed information is shown below." : t("addr.quotes.none")}</p>
       ) : (
         <ul className="space-y-4">
           {r.quotes.slice(0, 3).map((q) => (
@@ -202,7 +230,7 @@ export function RunLog({ r }: { r: AddressReport }) {
           <li key={l.site} className="flex justify-between gap-3 py-1">
             <span>{l.site}</span>
             <span className={l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}>
-              {(l.ms / 1000).toFixed(1)} s, {l.empty ? "No results" : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
+              {(l.ms / 1000).toFixed(1)} s, {l.reason ?? (l.empty ? "No results" : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail"))}
             </span>
           </li>
         ))}

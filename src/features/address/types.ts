@@ -10,6 +10,13 @@ export type AddressReport = {
   scamFlags: { reusedPhotoUrls: string[]; listerMatchesDeedOwner: boolean | null };
   city: BuildingResponse;
   rent: { medianUsd: number; sampleSize: number; sources: string[] } | null;
+  buildingRent?: {
+    buildingName: string;
+    checkedAt: string;
+    sourceUrl: string;
+    units: { unit: string; bedrooms: number; bathrooms: number | null; monthlyUsd: number;
+      netEffectiveUsd: number | null; squareFeet: number | null; sourceUrl: string }[];
+  } | null;
   quotes: { text: string; sourceUrl: string; site: string }[];
   discussions?: {
     title: string;
@@ -23,7 +30,7 @@ export type AddressReport = {
     source: string;
   }[];
   nearbyViolations: { lat: number; lon: number; open: number }[];
-  runLog: { site: string; ms: number; ok: boolean; empty?: boolean }[];
+  runLog: { site: string; ms: number; ok: boolean; empty?: boolean; reason?: string }[];
 };
 
 /** Where the camera goes. Comes from the report, or from NYC GeoSearch before the report arrives. */

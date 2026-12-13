@@ -1,4 +1,5 @@
 import type { BuildingInfo } from "../../../../shared/contract.ts";
+import { canonicalStreet, validateBuildingRent } from "./buildingRent.ts";
 import { validMonthlyRent, validStreetAddress, individualRental, safePath, relevantDiscussion } from "./quality.ts";
 
 const rentalSites = ["streeteasy.com", "realtor.com", "zillow.com", "apartments.com", "redfin.com"];
@@ -18,21 +19,61 @@ export function listingUrl(raw: string) {
   return url && rentalSites.some(domain => onSite(url, domain)) ? url : null;
 }
 
+const requestBudgets = new WeakMap<AbortSignal, number>();
+const responseCache = new Map<string, { body: string; expires: number; checkedAt: string }>();
+let currentKey: string | undefined;
+let blockedUntil = 0;
+export function setStringBudget(signal: AbortSignal, count: number) {
+  requestBudgets.set(signal, count);
+}
+export function stringBudgetLeft(signal: AbortSignal) {
+  return requestBudgets.get(signal) ?? Infinity;
+}
+
 async function request(endpoint: "search" | "fetch", payload: object, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const test = process.env.NODE_ENV === "test";
+  if (currentKey !== process.env.STRING_API_KEY) {
+    currentKey = process.env.STRING_API_KEY;
+    responseCache.clear();
+    blockedUntil = 0;
+  }
+  const key = endpoint + ":" + JSON.stringify(payload);
+  const cached = responseCache.get(key);
+  if (!test && cached && cached.expires > Date.now()) {
+    return new Response(cached.body, { headers: { "Content-Type": "application/json", "x-lemonaid-checked-at": cached.checkedAt } });
+  }
+  if (!test && blockedUntil > Date.now()) throw new Error("String credits unavailable (402 cooldown)");
+  const remaining = requestBudgets.get(signal);
+  if (remaining !== undefined) {
+    if (remaining <= 0) throw new Error("String request budget reached");
+    requestBudgets.set(signal, remaining - 1);
+  }
   const response = await fetch("https://request.usestring.ai/v1/" + endpoint, {
     method: "POST", signal, headers: {
       Authorization: "Bearer " + process.env.STRING_API_KEY, "Content-Type": "application/json",
     }, body: JSON.stringify(payload),
   });
   const status = Number(response.headers.get("x-status-code") ?? 200);
+  if (!test && response.status === 402) blockedUntil = Date.now() + 5 * 60_000;
   if (!response.ok || status < 200 || status >= 300) {
     console.warn("[String]", endpoint, {
       httpStatus: response.status,
       upstreamStatus: status
     });
-    throw new Error("String source unavailable");
+    throw new Error(response.status === 402 ? "String credits unavailable (402)" : "String source unavailable");
   }
-  return response;
+  if (test) return response;
+  const body = await response.text();
+  const checkedAt = new Date().toISOString();
+  try {
+    const parsed = JSON.parse(body);
+    const empty = !parsed || parsed.extracted === false ||
+      Object.values(parsed).some(value => Array.isArray(value) && value.length === 0);
+    if (responseCache.size >= 200) responseCache.delete(responseCache.keys().next().value!);
+    responseCache.set(key, { body, checkedAt, expires: Date.now() + (empty ? 15 : 360) * 60_000 });
+  } catch { /* Do not cache non-JSON responses. */ }
+  return new Response(body, { headers: { "Content-Type": "application/json", "x-lemonaid-checked-at": checkedAt } });
 }
 
 async function extract(url: string, properties: Record<string, object>, signal: AbortSignal) {
@@ -41,7 +82,7 @@ async function extract(url: string, properties: Record<string, object>, signal: 
   } }, signal);
   const data = await response.json();
   if (!data || data.extracted === false) throw new Error("Source could not be read");
-  return data as Record<string, unknown>;
+  return { ...data, _checkedAt: response.headers.get("x-lemonaid-checked-at") ?? new Date().toISOString() } as Record<string, unknown>;
 }
 
 const textList = (description: string) => ({ type: "array", items: { type: "string" }, description });
@@ -247,4 +288,72 @@ export async function searchRentalPrices(
   return listings.flatMap(result =>
     result.status === "fulfilled" && result.value ? [result.value] : []
   );
+}
+
+
+export async function buildingRentals(building: BuildingInfo, zip: string | null, signal: AbortSignal) {
+  const street = building.address.split(",")[0].trim();
+  const candidates: URL[] = [];
+  const add = (raw: unknown) => {
+    const url = httpsUrl(raw);
+    if (!url) return;
+    url.search = "";
+    url.hash = "";
+    if (!candidates.some(c => c.href === url.href)) candidates.push(url);
+  };
+  // A known official source is a shortcut, not a hardcoded rent or unit inventory.
+  if (canonicalStreet(street) === "180 ashland pl" && building.borough.toLowerCase() === "brooklyn") {
+    add("https://theeverlybk.com/availability/");
+  }
+  const discover = async () => {
+    const response = await request("search", {
+      query: `"${street}" "${building.borough}" apartments availability rent studio bedrooms site:streeteasy.com/building/`,
+      engine: "brave", searchCount: 4,
+    }, signal);
+    const data = await response.json();
+    if (!Array.isArray(data.results)) throw new Error("Building search unavailable");
+    for (const item of data.results) {
+      const url = httpsUrl(item?.url);
+      if (url && onSite(url, "streeteasy.com") && /^\/building\/[^/]+\/?$/.test(url.pathname)) add(url.href);
+    }
+  };
+  const get = async (url: URL) => {
+    const data = await extract(url.href, {
+      buildingName: { type: "string", description: "Exact property name, empty if absent." },
+      street: { type: "string", description: "Exact street address of this property only, without city or unit." },
+      borough: { type: "string", description: "NYC borough of this property." },
+      zip: { type: "string", description: "ZIP of this property." },
+      units: { type: "array", description: "Only individually identified currently advertised AVAILABLE rental units at this exact property. Exclude historical, closed, nearby and sale listings, aggregate floorplans, ranges and inferred prices. Return [] if unavailable. Do not guess unit numbers or prices.", items: {
+        type: "object", properties: {
+          unit: { type: "string", description: "Explicit apartment number." },
+          street: { type: "string", description: "Street address of this unit, without apartment number." },
+          bedrooms: { type: "integer", description: "Explicit bedroom count, studio=0, unknown=-1." },
+          bathrooms: { type: "number", description: "Bathrooms, 0 if unknown." },
+          monthlyUsd: { type: "number", description: "Explicit gross/base monthly asking rent USD, 0 if unknown. Never use net effective rent as base rent." },
+          netEffectiveUsd: { type: "number", description: "Separately stated net effective monthly rent, 0 if unknown." },
+          squareFeet: { type: "number", description: "Explicit square footage, 0 if unknown." },
+          available: { type: "boolean", description: "True only for explicitly currently advertised available rental." },
+        }, required: ["unit", "street", "bedrooms", "bathrooms", "monthlyUsd", "netEffectiveUsd", "squareFeet", "available"],
+      } },
+    }, signal);
+    return validateBuildingRent(data, street, building.borough, zip, url.href, String(data._checkedAt));
+  };
+  if (!candidates.length) await discover();
+  let attempted = 0;
+  let failed = 0;
+  let lastError: unknown;
+  for (let i = 0; i < candidates.length && attempted < 2; i++) {
+    signal.throwIfAborted();
+    attempted++;
+    try {
+      const result = await get(candidates[i]);
+      if (result) return result;
+    } catch (error) { failed++; lastError = error; }
+    // For the known official page, discover a fallback only if necessary.
+    if (i === 0 && candidates.length === 1 && candidates[0].hostname === "theeverlybk.com") {
+      await discover();
+    }
+  }
+  if (attempted && attempted === failed) throw lastError;
+  return null;
 }
