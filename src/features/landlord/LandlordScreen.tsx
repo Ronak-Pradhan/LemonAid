@@ -420,7 +420,7 @@ function Exposure({ issue }: { issue: PublicIssue }) {
               size="md"
               mark={false}
               value={`${formatUsd(est.lowUsd, lang)} - ${formatUsd(est.highUsd, lang)}`}
-              caption={`${est.days} ${t("ll.exposure.days")}`}
+              caption={`${est.days} ${t(est.days === 1 ? "ll.exposure.day" : "ll.exposure.days")}`}
             />
           ) : null}
           <p className={cx(est.days > 0 ? "text-ink-2" : "text-lg font-semibold")}>
