@@ -1,0 +1,23 @@
+{
+  "issues": [
+    {
+      "category": "mold_leak",
+      "label": "Mold on bathroom ceiling",
+      "severity": "high",
+      "evidence": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining.",
+      "confidence": 0.91,
+      "label_en": "Mold on bathroom ceiling",
+      "evidence_en": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining."
+    },
+    {
+      "category": "plumbing",
+      "label": "Possible active leak",
+      "severity": "medium",
+      "evidence": "Brown water stain ring around the light fixture suggests water coming from the unit above.",
+      "confidence": 0.68,
+      "label_en": "Possible active leak",
+      "evidence_en": "Brown water stain ring around the light fixture suggests water coming from the unit above."
+    }
+  ],
+  "summary": "The photo shows mold on the bathroom ceiling and signs of a leak from above. Both are the landlord's responsibility to fix."
+}

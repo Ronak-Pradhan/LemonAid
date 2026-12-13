@@ -1,0 +1,23 @@
+{
+  "issues": [
+    {
+      "category": "mold_leak",
+      "label": "Moho en el techo del baño",
+      "severity": "high",
+      "evidence": "Manchas oscuras que se extienden por la esquina del techo sobre la ducha, con marcas de agua.",
+      "confidence": 0.91,
+      "label_en": "Mold on bathroom ceiling",
+      "evidence_en": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining."
+    },
+    {
+      "category": "plumbing",
+      "label": "Posible filtración activa",
+      "severity": "medium",
+      "evidence": "Un anillo de mancha de agua marrón alrededor de la lámpara indica que entra agua del apartamento de arriba.",
+      "confidence": 0.68,
+      "label_en": "Possible active leak",
+      "evidence_en": "Brown water stain ring around the light fixture suggests water coming from the unit above."
+    }
+  ],
+  "summary": "La foto muestra moho en el techo del baño y señales de una filtración desde arriba. El propietario es responsable de arreglar ambos problemas."
+}

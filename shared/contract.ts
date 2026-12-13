@@ -42,6 +42,7 @@ export type DetectedIssue = {
 export type AnalyzeResponse = {
   issues: DetectedIssue[];
   summary: string; // in the requested language
+  estimated?: boolean; // true when the AI call failed or timed out and this is the fixture
 };
 
 // GET /api/building?address=...
