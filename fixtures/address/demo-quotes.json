@@ -1,5 +1,5 @@
 {
-  "_note": "Recorded with String search on 2026-12-13: real public posts, quoted as written, with their source. Used when String is not keyed or the live source fails. Buildings with no recorded quote get none (never invented).",
+  "_note": "Recorded with String search on 2026-12-13: real public posts, quoted as written (a private person's name replaced in brackets), with their source. Used when String is not keyed or the live source fails. Buildings with no recorded quote get none (never invented).",
   "byBbl": {
     "1010327501": {
       "ms": 1620,
@@ -8,6 +8,21 @@
           "text": "I toured and the vibe seems to be: it's a nice apartment but there is Port Authority homeless people, so it can be a bit seedy.",
           "sourceUrl": "https://www.reddit.com/r/AskNYC/comments/1518f3j/reviews_on_350_west_42nd_street_apartments/",
           "site": "reddit.com"
+        }
+      ]
+    },
+    "3053570005": {
+      "ms": 1540,
+      "value": [
+        {
+          "text": "[The super] is as good as he can be given the constraints management puts on him.",
+          "sourceUrl": "https://www.openigloo.com/contact/nyc/ea665739-24c2-4025-87bc-965a46f82f14/260-ocean-tenants-corp",
+          "site": "openigloo.com"
+        },
+        {
+          "text": "The management company is completely dishonest, unresponsive to complaints, and generally does not care about the state of the building or the satisfaction of the people who live there.",
+          "sourceUrl": "https://www.openigloo.com/contact/nyc/ea665739-24c2-4025-87bc-965a46f82f14/260-ocean-tenants-corp",
+          "site": "openigloo.com"
         }
       ]
     }

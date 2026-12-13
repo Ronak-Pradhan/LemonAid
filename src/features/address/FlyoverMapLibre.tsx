@@ -39,6 +39,8 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
   const ready = useRef<Promise<void> | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
   const cbs = useRef({ onLanded, onFail });
+  // Slow drift over the city while nothing is searched; ends on the first search or touch.
+  const drift = useRef(!reducedMotion);
   useEffect(() => {
     cbs.current = { onLanded, onFail };
   });
@@ -59,7 +61,23 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
     m.on("error", (e) => {
       if (!m.loaded() && String(e.error?.message ?? "").includes("style")) cbs.current.onFail();
     });
+    const stopDrift = () => {
+      if (!drift.current) return;
+      drift.current = false;
+      m.stop();
+    };
+    m.once("mousedown", stopDrift);
+    m.once("touchstart", stopDrift);
+    m.once("wheel", stopDrift);
+    // A quarter turn a minute: keeps the idle map alive (and painted) without pulling the eye.
+    const driftOn = () => {
+      if (!drift.current) return;
+      m.rotateTo(m.getBearing() - 90, { duration: 60_000, easing: (k) => k });
+      m.once("moveend", driftOn);
+    };
     void ready.current.then(() => {
+      m.resize(); // the grid can settle after the map was created (MapLibre tracks later resizes itself)
+      driftOn();
       m.addSource("violations", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({
         id: "violations",
@@ -87,6 +105,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
     let cancelled = false;
     const stopOrbit = () => m.stop();
 
+    drift.current = false;
     void ready.current.then(() => {
       if (cancelled) return;
       marker.current?.remove();

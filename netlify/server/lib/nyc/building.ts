@@ -107,6 +107,8 @@ export function buildHistory(
       source: "hpd",
       category,
       text: details ? `${text} (${details})` : text,
+      ...(violation.class ? { violationClass: violation.class.trim() } : {}),
+      ...(status === "open" || status === "close" ? { status: status === "open" ? "open" as const : "closed" as const } : {}),
     });
   }
 

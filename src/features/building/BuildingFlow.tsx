@@ -1,31 +1,20 @@
-
-
 import { Search, TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import type { BuildingResponse } from "../../../shared/contract.ts";
-import BuildingRecord from "./BuildingRecord";
+import { Button, SkeletonLines } from "../../components/ui/index.ts";
+import { useLang } from "../../lib/i18n.tsx";
 import NewcomerTraps from "../newcomer/NewcomerTraps";
-import { api, buttonClass, inputClass, labelClass, secondaryButtonClass } from "./ui";
-
-function Skeleton() {
-  return (
-    <div aria-hidden className="grid animate-pulse gap-6 lg:grid-cols-[5fr_7fr] lg:gap-10">
-      <div className="space-y-4">
-        <div className="h-9 w-3/4 rounded bg-line" />
-        <div className="h-56 rounded-xl bg-line" />
-      </div>
-      <div className="space-y-4">
-        <div className="h-24 w-1/3 rounded bg-line" />
-        <div className="h-24 rounded bg-line" />
-        <div className="h-48 rounded-xl bg-line" />
-      </div>
-    </div>
-  );
-}
+import BuildingRecord from "./BuildingRecord";
+import { ApiFailure } from "../../lib/api.ts";
+import { api } from "./ui";
 
 export default function BuildingFlow({ initialAddress }: { initialAddress: string }) {
-  const [address, setAddress] = useState(initialAddress);
-  const [query, setQuery] = useState(initialAddress);
+  const { t } = useLang();
+  const [params, setParams] = useSearchParams();
+  const start = initialAddress || params.get("address") || "";
+  const [address, setAddress] = useState(start);
+  const [query, setQuery] = useState(start);
   const [data, setData] = useState<BuildingResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,67 +27,71 @@ export default function BuildingFlow({ initialAddress }: { initialAddress: strin
     setError("");
     setData(null);
     try {
-      const result = await api<BuildingResponse>(`/api/building?address=${encodeURIComponent(value)}`, {
-        cache: "no-store",
-      });
+      const result = await api<BuildingResponse>(`/api/building?address=${encodeURIComponent(value)}`, { cache: "no-store" });
       if (request === latest.current) setData(result);
     } catch (err) {
-      if (request === latest.current) setError(err instanceof Error ? err.message : "The search did not finish.");
+      const notFound = err instanceof ApiFailure && err.status < 500;
+      if (request === latest.current) setError(t(notFound ? "bld.notFound" : "bld.error"));
     } finally {
       if (request === latest.current) setBusy(false);
     }
+  }, [t]);
+
+  // Deep link: /building?address=... runs on open.
+  useEffect(() => {
+    if (!start) return;
+    const timer = setTimeout(() => search(start), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    if (!initialAddress) return;
-    const timer = setTimeout(() => search(initialAddress), 0);
-    return () => clearTimeout(timer);
-  }, [initialAddress, search]);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const value = address.trim();
+    if (!value) return;
+    setParams({ address: value }, { replace: true });
+    void search(value);
+  };
 
   return (
     <div className="space-y-8">
-      <form
-        className="max-w-2xl space-y-3"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (address.trim()) search(address.trim());
-        }}
-      >
-        <label className={labelClass}>
-          Street address in New York City
+      <header className="max-w-3xl">
+        <h1 className="text-4xl font-extrabold">{t("bld.title")}</h1>
+        <p className="mt-2 text-lg text-ink-2">{t("bld.lede")}</p>
+      </header>
+
+      <form onSubmit={submit} role="search" className="flex max-w-3xl flex-col gap-3 sm:flex-row">
+        <label className="flex-1">
+          <span className="sr-only">{t("bld.input")}</span>
           <input
-            className={inputClass}
-            placeholder="For example, 260 Ocean Parkway, Brooklyn"
-            autoComplete="street-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
+            placeholder={t("bld.placeholder")}
+            autoComplete="street-address"
+            className="block min-h-14 w-full rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-4 text-lg placeholder:text-ink-2/70"
           />
         </label>
-        <button className={`${buttonClass} sm:w-auto`} disabled={!address.trim() || busy}>
-          <Search aria-hidden className="size-5" />
-          {busy ? "Checking city records" : "Check this building"}
-        </button>
+        <Button type="submit" size="lg" icon={<Search aria-hidden className="size-5" />} loading={busy} disabled={!address.trim()}>
+          {busy ? t("bld.checking") : t("bld.check")}
+        </Button>
       </form>
 
       <div aria-live="polite">
         {busy && (
-          <div className="space-y-4">
-            <p className="font-bold">Reading 311 complaints and HPD violations. Large buildings take up to 15 seconds.</p>
-            <Skeleton />
+          <div className="max-w-3xl space-y-3">
+            <p className="font-semibold">{t("bld.loading")}</p>
+            <SkeletonLines lines={6} label={t("bld.checking")} />
           </div>
         )}
 
         {error && (
-          <div role="alert" className="flex max-w-2xl gap-3 rounded-xl border-2 border-high bg-high-wash p-4">
-            <TriangleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-high" />
+          <div role="alert" className="flex max-w-3xl gap-3 rounded-[var(--radius-control)] border-2 border-alert bg-alert-tint p-4">
+            <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
             <div className="space-y-3">
-              <p>
-                <strong>{error}</strong> Check the house number, street and borough, then try again.
-              </p>
-              <button className={secondaryButtonClass} onClick={() => search(query)}>
-                Try again
-              </button>
+              <p>{error}</p>
+              <Button variant="secondary" onClick={() => search(query)}>
+                {t("bld.retry")}
+              </Button>
             </div>
           </div>
         )}
@@ -106,7 +99,7 @@ export default function BuildingFlow({ initialAddress }: { initialAddress: strin
         {data && <BuildingRecord data={data} />}
       </div>
 
-      <NewcomerTraps />
+      <NewcomerTraps embedded />
     </div>
   );
 }

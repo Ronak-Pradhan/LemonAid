@@ -16,8 +16,15 @@ export type AddressReport = {
   discussions: IndexedDiscussion[];
   additionalRentals: Awaited<ReturnType<typeof searchRentalPrices>>;
   nearbyViolations: Awaited<ReturnType<typeof nearbyViolations>>;
-  runLog: { site: string; ms: number; ok: boolean; empty?: boolean }[];
+  runLog: RunStep[];
 };
+
+/*
+  One run-log row. site is the English label (kept so old records still render);
+  code + param let the client show the step in the reader's language; demo marks a
+  recorded replay (no String key, or the live source failed).
+*/
+export type RunStep = { site: string; code?: string; param?: string; demo?: true; ms: number; ok: boolean; empty?: boolean };
 
 export class AddressError extends Error {
   status: number;
@@ -44,13 +51,14 @@ export async function addressReport(query: string): Promise<AddressReport> {
     }, 11_000);
   });
   const runLog: AddressReport["runLog"] = [];
-  async function read<T>(site: string, source: () => Promise<T>): Promise<T> {
+  async function read<T>(site: string, source: () => Promise<T>, code?: string, param?: string): Promise<T> {
     const start = Date.now();
+    const step = { site, ...(code ? { code } : {}), ...(param ? { param } : {}), ...(site.endsWith(DEMO_SUFFIX) ? { demo: true as const } : {}) };
     try {
       signal.throwIfAborted();
       const value = await Promise.race([source(), deadline]);
       runLog.push({
-        site,
+        ...step,
         ms: Date.now() - start,
         ok: true,
         ...(value === null || (Array.isArray(value) && value.length === 0)
@@ -58,7 +66,7 @@ export async function addressReport(query: string): Promise<AddressReport> {
       });
       return value;
     } catch (error) {
-      runLog.push({ site, ms: Date.now() - start, ok: false });
+      runLog.push({ ...step, ms: Date.now() - start, ok: false });
       throw error;
     }
   }
@@ -69,23 +77,23 @@ export async function addressReport(query: string): Promise<AddressReport> {
     let demoReused: string[] | null = null;
     if (listing) {
       if (mock) {
-        const demo = await read("Listing (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1100, value: demoListing(listing.origin + listing.pathname.replace(/\/$/, "")) }, signal));
+        const demo = await read("Listing (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1100, value: demoListing(listing.origin + listing.pathname.replace(/\/$/, "")) }, signal), "listing");
         if (!demo) throw new AddressError(422, "Enter the street address to check this listing in demo mode.");
         input = { address: demo.address, lister: demo.lister, photos: demo.photos };
         demoReused = demo.reused;
       } else {
-        input = await read("Listing", () => readListing(listing, signal));
+        input = await read("Listing", () => readListing(listing, signal), "listing");
       }
     }
-    const building = await read("NYC address", () => lookupBuilding(input.address));
+    const building = await read("NYC address", () => lookupBuilding(input.address), "address");
     if (!building) throw new AddressError(404, "No NYC building matched that address.");
-    const history = read("Building history", () => buildingHistory(building.bbl)).catch(() => ({ categories: [], timeline: [] }));
-    const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal)).catch(() => []);
-    const speed = read("LemonAid repair records", () => repairSpeedFor(building.bbl)).catch(() => seededRepairSpeed(building.bbl));
+    const history = read("Building history", () => buildingHistory(building.bbl), "history").catch(() => ({ categories: [], timeline: [] }));
+    const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal), "nearby").catch(() => []);
+    const speed = read("LemonAid repair records", () => repairSpeedFor(building.bbl), "repairs").catch(() => seededRepairSpeed(building.bbl));
     const zip = buildingZip(building, signal).catch(() => null);
     const discussions = mock ? Promise.resolve([]) : Promise.all(
       ["openigloo.com", "reddit.com", "facebook.com"].map(domain =>
-        read(domain + " indexed search", () => searchDiscussions(building, domain, signal)).catch(() => []),
+        read(domain + " indexed search", () => searchDiscussions(building, domain, signal), "discussions", domain).catch(() => []),
       ),
     ).then(results => results.flat());
     const additionalRentals = mock ? Promise.resolve([]) : Promise.all(
@@ -93,24 +101,24 @@ export async function addressReport(query: string): Promise<AddressReport> {
         read(domain + " rental search", async () => {
           const z = await zip;
           return z ? searchRentalPrices(z, domain, signal) : [];
-        }).catch(() => []),
+        }, "rentals", domain).catch(() => []),
       ),
     ).then(results => [...new Map(results.flat().map(item => [item.address.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), item])).values()]);
     const demoRentCard = (exact: boolean) =>
-      read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal })).catch(() => null);
-    const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal)).catch(() => []);
+      read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal }), "rent").catch(() => null);
+    const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal), "quotes").catch(() => []);
     // Live String first; if it fails or finds nothing, a recorded entry for this exact ZIP or building (never a guess).
     const rent = mock ? demoRentCard(false) : read("Realtor.com asking rents", async () => {
       const z = await zip;
       return z ? askingRent(z, signal) : null;
-    }).catch(() => null).then(async live => live ?? (hasDemoRent(await zip) ? demoRentCard(true) : null));
-    const quotes = mock ? (hasDemoQuotes(building.bbl) ? demoQuotesCard() : Promise.resolve([])) : read("openigloo reviews", () => tenantQuotes(building, signal))
+    }, "rent").catch(() => null).then(async live => live ?? (hasDemoRent(await zip) ? demoRentCard(true) : null));
+    const quotes = mock ? (hasDemoQuotes(building.bbl) ? demoQuotesCard() : Promise.resolve([])) : read("openigloo reviews", () => tenantQuotes(building, signal), "quotes")
       .catch(() => []).then(live => live.length || !hasDemoQuotes(building.bbl) ? live : demoQuotesCard());
-    const matches = input.lister ? read("ACRIS deed", () => matchesDeedOwner(building.bbl, input.lister, signal)).catch(() => null) : null;
+    const matches = input.lister ? read("ACRIS deed", () => matchesDeedOwner(building.bbl, input.lister, signal), "deed").catch(() => null) : null;
     const photos = demoReused
-      ? read("TinEye (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1750, value: demoReused }, signal)).catch(() => [])
+      ? read("TinEye (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1750, value: demoReused }, signal), "photos").catch(() => [])
       : Promise.all(input.photos.map(async photo => {
-        const reused = await read("TinEye", () => reusedPhoto(photo, listing!, signal)).catch(() => false);
+        const reused = await read("TinEye", () => reusedPhoto(photo, listing!, signal), "photos").catch(() => false);
         return reused ? [photo] : [];
       })).then(found => found.flat());
     const [city, nearbyPoints, prices, excerpts, ownerMatch, photoResults, repairSpeed, indexedDiscussions, extraRentals] =

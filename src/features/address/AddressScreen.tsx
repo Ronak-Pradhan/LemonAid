@@ -7,7 +7,9 @@ import { useLang } from "../../lib/i18n.tsx";
 import { CityRecordsCard, QuotesCard, RentCard, RepairSpeedCard, RunLog, ScamCard } from "./cards/AddressCards.tsx";
 import { Flyover3D, GOOGLE_KEY } from "./Flyover3D.tsx";
 import { FlyoverMapLibre, hasWebGL } from "./FlyoverMapLibre.tsx";
+import { prettyAddress } from "./format.ts";
 import { geocode, looksLikeUrl } from "./geocode.ts";
+import { useReducedMotion } from "./useReducedMotion.ts";
 import type { AddressReport, Target } from "./types.ts";
 
 const CARDS = [RepairSpeedCard, ScamCard, CityRecordsCard, RentCard, QuotesCard];
@@ -15,17 +17,6 @@ const CARD_GAP_MS = 650;
 const EXAMPLE = "260 Ocean Parkway, Brooklyn";
 
 type Renderer = "google" | "maplibre" | "flat";
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const mq = matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
-}
 
 export function AddressScreen() {
   const { t } = useLang();
@@ -164,8 +155,8 @@ export function AddressScreen() {
           )}
           {target && (
             <div className="pointer-events-none absolute top-3 right-14 left-3 flex flex-col items-start gap-2">
-              <p className="flex max-w-full items-center gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-2 font-semibold shadow-sm">
-                <MapPin aria-hidden className="size-5 shrink-0" /> <span className="truncate">{target.label}</span>
+              <p className="flex max-w-full items-start gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-2 font-semibold shadow-sm">
+                <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" /> <span className="min-w-0 break-words">{prettyAddress(target.label)}</span>
               </p>
               {report && report.nearbyViolations.length > 0 && (
                 <p className="hidden items-center gap-2 rounded-[var(--radius-control)] bg-sheet/95 px-3 py-1.5 text-sm shadow-sm sm:flex">
