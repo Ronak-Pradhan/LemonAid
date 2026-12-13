@@ -1,4 +1,5 @@
 import type { BuildingInfo } from "../../../../shared/contract.ts";
+import { validMonthlyRent, validStreetAddress, individualRental, safePath, relevantDiscussion } from "./quality.ts";
 
 const rentalSites = ["streeteasy.com", "realtor.com", "zillow.com", "apartments.com", "redfin.com"];
 
@@ -72,7 +73,7 @@ export async function askingRent(zip: string, signal: AbortSignal) {
   for (const item of data.listings) {
     const source = httpsUrl(item?.url);
     if (!source || !onSite(source, "realtor.com") || source.pathname === new URL(url).pathname ||
-        item.zip !== zip || !Number.isFinite(item.monthlyUsd) || item.monthlyUsd <= 0) continue;
+        item.zip !== zip || !individualRental(source, "realtor.com") || !validMonthlyRent(item.monthlyUsd)) continue;
     source.search = "";
     source.hash = "";
     prices.set(source.href, item.monthlyUsd);
@@ -134,7 +135,7 @@ export async function searchDiscussions(
 ): Promise<IndexedDiscussion[]> {
   const street = building.address.split(",")[0].trim();
   const response = await request("search", {
-    query: `site:${domain} "${street}" "${building.borough}"`,
+    query: `site:${domain} "${street}" "${building.borough}" tenants reviews living management`,
     engine: "brave",
     searchCount: 5,
   }, signal);
@@ -157,11 +158,19 @@ export async function searchDiscussions(
     const summary = typeof item.snippet === "string" ? item.snippet : "";
 
     const text = normalized(
-      title + " " + summary + " " + decodeURIComponent(url.pathname)
+      title + " " + summary + " " + safePath(url)
     );
 
-    if (!text.includes(address) || !text.includes(borough)) continue;
+    if (!(" " + text + " ").includes(" " + address + " ") ||
+        !(" " + text + " ").includes(" " + borough + " ")) continue;
+
+    if (!relevantDiscussion(domain, title, summary, safePath(url))) continue;
     if (!summary.trim()) continue;
+
+    url.hash = "";
+    url.search = "";
+
+    if (results.some(result => result.sourceUrl === url.href)) continue;
 
     results.push({
       title: title.slice(0, 180),
@@ -194,7 +203,9 @@ export async function searchRentalPrices(
 
   for (const item of data.results) {
     const url = httpsUrl(item.url);
-    if (!url || !onSite(url, domain)) continue;
+    if (!url || !onSite(url, domain) || !individualRental(url, domain)) continue;
+    url.search = "";
+    url.hash = "";
     if (urls.some(u => u.href === url.href)) continue;
     urls.push(url);
   }
@@ -204,7 +215,7 @@ export async function searchRentalPrices(
       const item = await extract(url.href, {
         address: {
           type: "string",
-          description: "Exact street address and apartment number of the advertised unit",
+          description: "Exact complete street address and unit number of one currently available rental. Empty if only a ZIP, neighborhood, city, or building-wide range is shown.",
         },
         zip: {
           type: "string",
@@ -212,24 +223,21 @@ export async function searchRentalPrices(
         },
         monthlyUsd: {
           type: "number",
-          description: "Explicit monthly asking rent for one apartment. Return 0 for ranges, sales, or unavailable prices.",
+          description: "Explicit USD monthly asking rent for one currently available apartment. Return 0 for fees, nightly prices, ranges, sales, closed listings, or uncertain prices.",
         },
       }, signal);
 
       if (
         item.zip !== zip ||
-        typeof item.address !== "string" ||
-        !item.address.trim() ||
-        typeof item.monthlyUsd !== "number" ||
-        !Number.isFinite(item.monthlyUsd) ||
-        item.monthlyUsd <= 0
+        !validStreetAddress(item.address) ||
+        !validMonthlyRent(item.monthlyUsd)
       ) return null;
 
       url.search = "";
       url.hash = "";
 
       return {
-        address: normalized(item.address),
+        address: item.address.trim(),
         monthlyUsd: item.monthlyUsd,
         source: url.href,
       };

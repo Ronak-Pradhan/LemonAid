@@ -16,7 +16,7 @@ export type AddressReport = {
   discussions: IndexedDiscussion[];
   additionalRentals: Awaited<ReturnType<typeof searchRentalPrices>>;
   nearbyViolations: Awaited<ReturnType<typeof nearbyViolations>>;
-  runLog: { site: string; ms: number; ok: boolean }[];
+  runLog: { site: string; ms: number; ok: boolean; empty?: boolean }[];
 };
 
 export class AddressError extends Error {
@@ -49,7 +49,13 @@ export async function addressReport(query: string): Promise<AddressReport> {
     try {
       signal.throwIfAborted();
       const value = await Promise.race([source(), deadline]);
-      runLog.push({ site, ms: Date.now() - start, ok: true });
+      runLog.push({
+        site,
+        ms: Date.now() - start,
+        ok: true,
+        ...(value === null || (Array.isArray(value) && value.length === 0)
+          ? { empty: true } : {}),
+      });
       return value;
     } catch (error) {
       runLog.push({ site, ms: Date.now() - start, ok: false });
@@ -89,7 +95,7 @@ export async function addressReport(query: string): Promise<AddressReport> {
           return z ? searchRentalPrices(z, domain, signal) : [];
         }).catch(() => []),
       ),
-    ).then(results => [...new Map(results.flat().map(item => [item.address, item])).values()]);
+    ).then(results => [...new Map(results.flat().map(item => [item.address.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), item])).values()]);
     const demoRentCard = (exact: boolean) =>
       read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal })).catch(() => null);
     const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal)).catch(() => []);
