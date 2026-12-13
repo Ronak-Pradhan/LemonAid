@@ -84,7 +84,7 @@ export function createIssueService(deps: IssueServiceDeps) {
       const current = await resolveStatus(loaded, now, deps.coldNightSince);
       const next = (await action(current, role, now)) ?? current;
       await save(store, loaded, next);
-      return { issue: toPublic(next), role };
+      return { issue: toPublic(next, now), role };
     });
   }
 
@@ -134,6 +134,17 @@ export function createIssueService(deps: IssueServiceDeps) {
       return mutate(id, token, (current, r, now) =>
         recordAfterPhoto(current, r, { photoUrl: saved.url, precheck: result }, now),
       );
+    },
+
+    /** Clock tick (T10): bring one stored issue up to date. True if it changed (saved and published). */
+    refresh(id: string): Promise<boolean> {
+      return locked(id, async () => {
+        const store = await deps.getStore();
+        const loaded = await load(store, id);
+        const next = await resolveStatus(loaded, clock(), deps.coldNightSince);
+        await save(store, loaded, next);
+        return next !== loaded;
+      });
     },
 
     stillLeaking(id: string, token?: string) {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { createIssueService } from "./issuesService.ts";
-import { defaultHpdClass, issueLinks } from "./issues.ts";
+import { issueLinks } from "./issues.ts";
+import { hpdClassFor } from "./clock.ts";
 import { createStore, memoryBackend, type Store } from "./store.ts";
 import type { CreateIssueRequest, PrecheckResult, RepairIssue } from "../../../shared/contract.ts";
 
@@ -61,8 +62,8 @@ describe("repair record", () => {
     expect(res.landlordUrl).toBe(`/l/${saved.id}?t=${saved.landlordToken}`);
     expect(res.proUrl).toBe(`/p/${saved.id}?t=${saved.proToken}`);
     expect(saved).toMatchObject({ category: "mold_leak", hpdClass: "B", status: "open", attempts: [], stopgaps: [] });
-    expect(defaultHpdClass("heat_hot_water")).toBe("C");
-    expect(defaultHpdClass("other")).toBe("A");
+    expect(hpdClassFor("heat_hot_water", "medium")).toBe("C");
+    expect(hpdClassFor("other", "medium")).toBe("A");
   });
 
   it("claim requires landlordToken", async () => {
