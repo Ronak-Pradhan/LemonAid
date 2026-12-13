@@ -17,7 +17,7 @@ export function ClockCard({ issue }: { issue: PublicIssue }) {
       <div aria-hidden className="pointer-events-none absolute -top-28 -right-24 size-64 rounded-full bg-lemon/25 blur-3xl" />
       <div className="relative space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="clock-title" className="text-sm font-bold tracking-wider text-white/80 uppercase">
+          <h2 id="clock-title" className="text-base font-semibold text-white/85">
             {t("issue.clock.title")}
           </h2>
           <span className="rounded-[var(--radius-pill)] bg-white/10 px-2.5 py-1 text-sm font-semibold">

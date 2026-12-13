@@ -144,7 +144,7 @@ export function ProJob() {
         {canUpload && (
           <section
             aria-labelledby="shoot"
-            className="space-y-4 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-4 sm:p-5"
+            className="space-y-4 rounded-[var(--radius-surface)] border border-rule/80 bg-sheet shadow-card p-4 sm:p-5"
           >
             <h2 id="shoot" className="text-2xl font-bold">
               {attempt?.precheck ? t("pro.shoot.again") : t("pro.shoot.title")}
@@ -156,7 +156,7 @@ export function ProJob() {
             </ul>
             <label
               className={cx(
-                "flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-[var(--radius-control)] bg-ink px-6 text-xl font-bold text-white transition-transform focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info hover:-translate-y-0.5",
+                "flex min-h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-[var(--radius-button)] bg-ink px-6 text-xl font-bold text-white transition-transform focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info hover:-translate-y-0.5",
                 busy && "pointer-events-none opacity-70",
               )}
             >
