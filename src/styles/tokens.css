@@ -9,12 +9,12 @@
 */
 @theme {
   /* Base */
-  --color-paper: #f4f6f9;      /* page */
-  --color-sheet: #ffffff;      /* raised surfaces */
-  --color-ink: #14213d;        /* text, primary actions */
-  --color-ink-2: #3d4a63;      /* secondary text, 9.0:1 on paper */
-  --color-rule: #c9d1de;       /* borders and dividers */
-  --color-rule-strong: #8a96ab;
+  --color-paper: #f4f1ea;      /* page */
+  --color-sheet: #fbfaf6;      /* raised surfaces */
+  --color-ink: #2b2b28;        /* text, primary actions */
+  --color-ink-2: #5a564e;      /* secondary text, 6.5:1 on paper */
+  --color-rule: #ddd6c8;       /* borders and dividers */
+  --color-rule-strong: #8a8475;
 
   /* Brand: lemon highlighter. Only behind the key number on a screen. */
   --color-lemon: #ffd84d;
@@ -42,7 +42,10 @@
   --radius-button: 999px;  /* buttons and button-like links */
 
   /* Cards: a thin rule plus a very soft ink-tinted shadow */
-  --shadow-card: 0 1px 2px rgba(20, 33, 61, 0.04), 0 8px 24px rgba(20, 33, 61, 0.05);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(43, 43, 40, 0.05), 0 14px 34px -18px rgba(43, 43, 40, 0.28);
+  /* Paper and ink theme: brushed metal for actions */
+  --metal-dark: linear-gradient(180deg, #4b4f56 0%, #1e2024 100%);
+  --metal-light: linear-gradient(180deg, #ffffff 0%, #e6e2da 100%);
 
   /* Motion */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

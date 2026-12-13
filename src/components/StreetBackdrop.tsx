@@ -4,7 +4,7 @@
   fainter on small screens, where it sits behind the content.
 */
 
-const BLUE = "#1d4ed8";
+const BLUE = "#8a8475"; // warm pencil grey (paper and ink theme)
 
 export function StreetBackdrop() {
   return (

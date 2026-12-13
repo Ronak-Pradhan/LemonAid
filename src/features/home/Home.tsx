@@ -1,11 +1,9 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { BadgeCheck, Building2, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
 import { Card } from "../../components/ui/index.ts";
 import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
-import { hasWebGL3D } from "./webgl.ts";
-
-const BuildingBackdrop = lazy(() => import("./BuildingBackdrop.tsx").then((m) => ({ default: m.BuildingBackdrop })));
+import { InkStreet } from "./InkStreet.tsx";
 
 const HPD_SOURCE = "https://www.nyc.gov/assets/hpd/downloads/pdfs/services/certification-of-corrections-cy24.pdf";
 
@@ -29,13 +27,15 @@ export function Home() {
     <div className="space-y-10 sm:space-y-20">
       <Hero />
 
-      <section className="relative overflow-hidden rounded-[24px] bg-info px-6 py-10 text-white sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-[28px] border border-rule bg-sheet px-6 py-10 shadow-[var(--shadow-card)] sm:px-12 sm:py-14">
         <div className="relative grid items-center gap-6 lg:grid-cols-[auto_1fr] lg:gap-12">
-          <p className="tabular text-7xl leading-none font-extrabold sm:text-8xl lg:text-9xl">{t("home.proof.figure")}</p>
+          <p className="font-[family-name:var(--font-display)] text-8xl leading-[0.85] font-medium whitespace-nowrap italic sm:text-9xl">
+            <span className="ink-mark">{t("home.proof.figure")}</span>
+          </p>
           <div>
-            <blockquote className="max-w-[34ch] text-2xl font-semibold text-balance sm:text-3xl">{t("home.proof")}</blockquote>
-            <p className="mt-3 max-w-[52ch] text-lg">{t("home.proof.after")}</p>
-            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            <blockquote className="max-w-[30ch] font-[family-name:var(--font-display)] text-3xl leading-tight font-medium text-balance sm:text-4xl">{t("home.proof")}</blockquote>
+            <p className="mt-4 max-w-[52ch] text-lg text-ink-2">{t("home.proof.after")}</p>
+            <a href={HPD_SOURCE} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center font-medium underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
               {t("home.proof.source")}
             </a>
           </div>
@@ -43,7 +43,7 @@ export function Home() {
       </section>
 
       <section aria-labelledby="how-title" className="space-y-5">
-        <h2 id="how-title" className="text-3xl font-semibold sm:text-4xl">
+        <h2 id="how-title" className="font-[family-name:var(--font-display)] text-4xl font-medium sm:text-5xl">
           {t("home.how")}
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
@@ -55,7 +55,7 @@ export function Home() {
             <ol className="grid gap-3">
               {(["home.steps.photo", "home.steps.letter", "home.steps.confirm"] as const).map((k, i) => (
                 <li key={k} className="grid grid-cols-[1.75rem_1fr] items-start gap-3 text-ink-2">
-                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-info-tint text-sm font-bold text-info">
+                  <span aria-hidden className="tabular grid size-7 place-items-center rounded-full bg-lemon-soft text-sm font-bold text-ink">
                     {i + 1}
                   </span>
                   <span>{t(k)}</span>
@@ -86,7 +86,7 @@ function OtherSide() {
   return (
     <section aria-labelledby="side-title" className="grid gap-6 rounded-[var(--radius-surface)] border border-rule/80 bg-sheet p-6 shadow-card sm:p-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:gap-10">
       <div className="lg:pt-1">
-        <h2 id="side-title" className="text-3xl font-semibold sm:text-4xl">
+        <h2 id="side-title" className="font-[family-name:var(--font-display)] text-4xl font-medium sm:text-5xl">
           {t("home.side.title")}
         </h2>
         <p className="mt-3 max-w-[40ch] text-lg text-ink-2">{t("home.side.lede")}</p>
@@ -94,7 +94,7 @@ function OtherSide() {
       <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
         {SIDE.map(({ key, Icon }) => (
           <li key={key} className="grid grid-cols-[2.75rem_1fr] items-start gap-x-4">
-            <span className="grid size-11 place-items-center rounded-full bg-info-tint text-info">
+            <span className="grid size-11 place-items-center rounded-full border border-rule bg-paper text-ink">
               <Icon aria-hidden className="size-5" />
             </span>
             <span>
@@ -130,10 +130,10 @@ function ExampleLink() {
   const { t } = useLang();
   if (!EXAMPLE_RECORD) return null;
   const cls =
-    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-info/40 underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-info";
+    "mt-4 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-button)] bg-white/80 px-4 font-semibold text-ink-2 underline decoration-rule-strong underline-offset-4 backdrop-blur transition-colors duration-150 hover:text-ink hover:decoration-ink";
   const body = (
     <>
-      <FileText aria-hidden className="size-5 shrink-0 text-info" /> {t("home.example")}
+      <FileText aria-hidden className="size-5 shrink-0 text-ink" /> {t("home.example")}
     </>
   );
   return EXAMPLE_RECORD.startsWith("/") ? (
@@ -147,46 +147,82 @@ function ExampleLink() {
   );
 }
 
+type Role = "rent" | "move" | "own";
+
+const ROLE_COPY: Record<Role, { a: string; b: string; c: string; body: string; primary: [string, string]; secondary: [string, string] }> = {
+  rent: { a: "home.rent.a", b: "home.rent.b", c: "home.rent.c", body: "home.rent.body", primary: ["/report", "home.report.cta"], secondary: ["/address", "home.address.cta"] },
+  move: { a: "home.move.a", b: "home.move.b", c: "home.move.c", body: "home.move.body", primary: ["/address", "home.address.cta"], secondary: ["/report", "home.report.cta"] },
+  own: { a: "home.own.a", b: "home.own.b", c: "home.own.c", body: "home.own.body", primary: ["/address", "home.own.cta"], secondary: ["#how-title", "home.how"] },
+};
+
+const PRIMARY_LINK =
+  "inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-[image:var(--metal-dark)] px-7 text-lg font-medium whitespace-nowrap text-[#f4f1ea] shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-12px_rgba(30,32,36,0.6)] transition-transform duration-150 hover:brightness-110 active:scale-[0.98]";
+const SECONDARY_LINK =
+  "inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border border-rule-strong/60 bg-[image:var(--metal-light)] px-7 text-lg font-medium whitespace-nowrap text-ink shadow-[inset_0_1px_0_#fff,0_6px_16px_-10px_rgba(30,32,36,0.35)] transition-transform duration-150 active:scale-[0.98]";
+
 function Hero() {
   const { t } = useLang();
-  const [gl] = useState(() => typeof document !== "undefined" && hasWebGL3D());
+  const [role, setRole] = useState<Role>("rent");
+  const copy = ROLE_COPY[role];
+  const roles: [Role, string][] = [
+    ["rent", "home.role.rent"],
+    ["move", "home.role.move"],
+    ["own", "home.role.own"],
+  ];
+  const link = ([to, key]: [string, string], cls: string) =>
+    to.startsWith("#") ? (
+      <a href={to} className={cls}>
+        {t(key)}
+      </a>
+    ) : (
+      <Link to={to} className={cls}>
+        {to === "/report" ? <Camera aria-hidden className="size-5" /> : <Building2 aria-hidden className="size-5" />} {t(key)}
+      </Link>
+    );
   return (
-    <section className="relative -mt-6 flex flex-col items-center pt-8 text-center sm:-mt-10 sm:min-h-[calc(100dvh-4.25rem)] sm:pt-14">
-      {/* Paper wash behind the words; the walk-up still reads around and below them. */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-[1] mx-auto h-[min(36rem,80%)] max-w-4xl rounded-[50%] bg-[radial-gradient(closest-side,rgba(244,246,249,0.97),rgba(244,246,249,0.92)_58%,rgba(244,246,249,0))] sm:h-[min(40rem,78%)]" />
-      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-info/20 bg-white/80 px-3 py-1.5 text-sm font-semibold text-ink-2 backdrop-blur">
-        <span aria-hidden className="size-2 shrink-0 rounded-full bg-info" />
+    <section className="flex flex-col items-center pt-6 text-center sm:pt-10">
+      <p className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-rule bg-sheet/80 px-3 py-1.5 text-sm font-medium text-ink-2">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-lemon ring-2 ring-lemon/30" />
         <span>
           {t("home.eyebrow2")} <LangWord />
         </span>
       </p>
-      <h1 className="mt-5 max-w-[16ch] text-[3.25rem] leading-[0.98] font-semibold text-balance [text-shadow:0_0_2px_var(--color-paper),0_0_14px_var(--color-paper),0_0_32px_rgba(244,246,249,0.9)] sm:text-7xl lg:text-[5.5rem]">
-        <span className="text-info italic">{t("home.title.a")}</span> {t("home.title.b")}
-      </h1>
-      <p className="mt-5 max-w-[44ch] text-lg text-ink-2 [text-shadow:0_0_2px_var(--color-paper),0_0_12px_var(--color-paper)] sm:text-xl">{t("home.lede2")}</p>
-      <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <Link
-          to="/report"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] bg-info px-7 text-lg font-bold whitespace-nowrap text-white shadow-[0_10px_30px_-10px_rgba(29,78,216,0.7)] transition-[background-color,transform] duration-150 hover:bg-[#1a45c2] active:scale-[0.98]"
-        >
-          <Camera aria-hidden className="size-5" /> {t("home.report.cta")}
-        </Link>
-        <Link
-          to="/address"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-button)] border-2 border-info/30 bg-white/85 px-7 text-lg font-bold whitespace-nowrap text-info backdrop-blur transition-[background-color,transform] duration-150 hover:bg-white active:scale-[0.98]"
-        >
-          <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
-        </Link>
+      <div role="tablist" aria-label={t("home.who")} className="mt-6 grid w-full max-w-md grid-cols-3 gap-1 rounded-[22px] border border-rule bg-[#eae5da] p-1 sm:inline-flex sm:w-auto sm:max-w-none sm:rounded-[var(--radius-pill)]">
+        {roles.map(([id, key]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={role === id}
+            onClick={() => setRole(id)}
+            className={
+              "min-h-11 rounded-[18px] px-2 text-sm leading-tight font-medium transition-[background-color,color,transform] duration-200 active:scale-[0.97] sm:rounded-[var(--radius-pill)] sm:px-4 sm:text-[0.95rem] " +
+              (role === id ? "bg-ink text-[#f4f1ea] shadow-[0_4px_14px_rgba(43,43,40,0.18)]" : "text-ink-2 hover:text-ink")
+            }
+          >
+            {t(key)}
+          </button>
+        ))}
       </div>
-      <ExampleLink />
-      {gl ? (
-        <Suspense fallback={<div aria-hidden className="h-[17.5rem] sm:hidden" />}>
-          <BuildingBackdrop />
-        </Suspense>
-      ) : null}
+      <div key={role} className="ink-fade flex flex-col items-center">
+        <h1 className="mt-7 max-w-[14ch] text-[3.25rem] leading-[0.98] font-normal text-balance sm:text-7xl lg:text-[5.5rem]">
+          <span className="ink-metal-text">{t(copy.a)}</span> <i className="ink-mark">{t(copy.b)}</i>
+          <span className="ink-metal-text">{t(copy.c)}</span>
+        </h1>
+        <p className="mt-5 max-w-[46ch] text-lg text-ink-2 sm:text-xl">{t(copy.body)}</p>
+        <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          {link(copy.primary, PRIMARY_LINK)}
+          {link(copy.secondary, SECONDARY_LINK)}
+        </div>
+        <ExampleLink />
+      </div>
+      <div className="mt-10 w-full sm:mt-14">
+        <InkStreet />
+      </div>
     </section>
   );
 }
+
 
 /**
  * Language names in running text. Latin-script names follow the reader's language
@@ -212,7 +248,7 @@ function LangWord() {
     <>
       <span className="sr-only">{LANGS.map(name).join(", ")}</span>
       <span aria-hidden className="inline-block overflow-hidden align-bottom whitespace-nowrap">
-        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-info">
+        <span key={l.code} lang={localized ? lang : l.code} className="animate-[word-in_380ms_var(--ease-out)_both] font-bold text-ink underline decoration-lemon decoration-2 underline-offset-4">
           {name(l)}
         </span>
       </span>
@@ -269,7 +305,7 @@ function AddressCard() {
   };
   return (
     <Card as="div" className="grid content-start gap-3 p-6 sm:p-7">
-      <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
+      <span className="grid size-12 place-items-center rounded-full border border-rule bg-paper text-ink">
         <Building2 aria-hidden className="size-6" />
       </span>
       <h3 className="text-2xl font-bold">{t("home.address.title")}</h3>
@@ -285,7 +321,7 @@ function AddressCard() {
             className="block min-h-11 w-full bg-transparent text-base placeholder:text-ink-2/70 focus:outline-none"
           />
         </label>
-        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-transform duration-150 hover:bg-[#22325a] active:scale-95">
+        <button type="submit" aria-label={t("addr.check")} className="grid size-11 shrink-0 place-items-center rounded-full bg-[image:var(--metal-dark)] text-[#f4f1ea] transition-transform duration-150 hover:brightness-110 active:scale-95">
           <Search aria-hidden className="size-5" />
         </button>
       </form>

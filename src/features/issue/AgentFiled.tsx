@@ -45,7 +45,7 @@ export function AddPhotoCard({ issueId }: { issueId: string }) {
       <label
         className={cx(
           "mt-4 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] bg-ink px-5 font-semibold text-white sm:w-auto",
-          "transition-colors duration-150 hover:bg-[#22325a] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
+          "transition-colors duration-150 hover:bg-[#3d3d39] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
           busy && "pointer-events-none opacity-55",
         )}
       >

@@ -427,7 +427,7 @@ function HandOff({ issue, phase, mode, liveViewUrl }: { issue: PublicIssue; phas
           href={liveHref ?? cityPage(issue.category)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-ink px-6 text-lg font-semibold text-white hover:bg-[#22325a] sm:w-auto"
+          className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] bg-[image:var(--metal-dark)] px-6 text-lg font-semibold text-white hover:bg-[#3d3d39] sm:w-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_10px_24px_-12px_rgba(30,32,36,0.6)]"
         >
           {liveHref ? t("handoff.openLive") : t("handoff.openPortal")}
           <ExternalLink aria-hidden className="size-5" />
