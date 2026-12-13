@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { BuildingResponse, Category, CategoryHistory, TimelineEvent } from "../../../shared/contract.ts";
 import { Button, CATEGORY_ICON, Card, Figure, cx } from "../../components/ui/index.ts";
 import { useLang } from "../../lib/i18n.tsx";
+import { formatNumber, intlLocale } from "../../lib/locale.ts";
 import { eventText, formatDay, plural, prettyAddress } from "../address/format.ts";
 import BuildingMap from "./BuildingMap";
 import { todayInNyc } from "./ui";
@@ -68,7 +69,7 @@ function Hero({ data, today }: { data: BuildingResponse; today: string }) {
   const max = Math.max(1, ...values);
   const peak = months[values.indexOf(Math.max(...values))];
   const shade = (v: number) => SHADES[v === 0 ? 0 : Math.min(3, 1 + Math.floor((v / max) * 2.999))];
-  const monthName = (m: { year: number; month: number }) => new Intl.DateTimeFormat(lang, { month: "long", year: "numeric" }).format(new Date(m.year, m.month, 15));
+  const monthName = (m: { year: number; month: number }) => new Intl.DateTimeFormat(intlLocale(lang), { month: "long", year: "numeric" }).format(new Date(m.year, m.month, 15));
   const Icon = CATEGORY_ICON[category];
 
   return (
@@ -77,7 +78,7 @@ function Hero({ data, today }: { data: BuildingResponse; today: string }) {
         <p className="flex items-center gap-2 font-semibold text-ink-2">
           <Icon aria-hidden className="size-5" /> {t("bld.hero.lead")}
         </p>
-        <Figure className="mt-2" value={<span id="record-number">{number.toLocaleString(lang)}</span>} caption={caption} />
+        <Figure className="mt-2" value={<span id="record-number">{formatNumber(number, lang)}</span>} caption={caption} />
       </div>
 
       {/* Only draw the strip when the last 3 years have records for this problem (older open violations do not). */}

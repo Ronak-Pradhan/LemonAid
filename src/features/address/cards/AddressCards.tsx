@@ -2,6 +2,7 @@ import { CircleCheck, ExternalLink, ImageOff, Link2, Quote, Timer, UserX } from 
 import type { ReactNode } from "react";
 import { Badge, CATEGORY_ICON, Card, Figure } from "../../../components/ui/index.ts";
 import { useLang } from "../../../lib/i18n.tsx";
+import { formatCurrency, formatNumber, intlLocale } from "../../../lib/locale.ts";
 import { eventText, formatDay, plural } from "../format.ts";
 import type { AddressReport } from "../types.ts";
 
@@ -10,7 +11,7 @@ import type { AddressReport } from "../types.ts";
 type Step = AddressReport["runLog"][number];
 const DEMO_SUFFIX = " - demo data";
 
-const usd = (n: number, lang: string) => new Intl.NumberFormat(`${lang}-US`, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
+const usd = (n: number, lang: string) => formatCurrency(n, lang, 0);
 
 /** Source URLs grouped by site, largest group first. */
 const bySite = (urls: string[]) => {
@@ -141,8 +142,8 @@ export function CityRecordsCard({ r }: { r: AddressReport }) {
       ) : (
         <>
           <p>
-            {t("addr.city.lead")} <strong className="tabular">{open.toLocaleString(lang)}</strong> {plural(t, lang, "addr.city.openWord", open)}{" "}
-            {t("addr.city.and")} <strong className="tabular">{complaints.toLocaleString(lang)}</strong> {plural(t, lang, "addr.city.complaintWord", complaints)}
+            {t("addr.city.lead")} <strong className="tabular">{formatNumber(open, lang)}</strong> {plural(t, lang, "addr.city.openWord", open)}{" "}
+            {t("addr.city.and")} <strong className="tabular">{formatNumber(complaints, lang)}</strong> {plural(t, lang, "addr.city.complaintWord", complaints)}
           </p>
           <p className="mt-1 text-sm text-ink-2">{t("addr.city.scope")}</p>
           <ul className="mt-3 divide-y divide-rule">
@@ -267,8 +268,8 @@ function stepLabel(t: (k: string) => string, l: Step) {
 export function RunLog({ r }: { r: AddressReport }) {
   const { lang, t } = useLang();
   if (r.runLog.length === 0) return null;
-  const secs = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const time = (ms: number) => (ms < 100 ? t("addr.runlog.instant") : `${secs.format(ms / 1000)} s`);
+  const secs = new Intl.NumberFormat(intlLocale(lang), { style: "unit", unit: "second", unitDisplay: "short", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const time = (ms: number) => (ms < 100 ? t("addr.runlog.instant") : secs.format(ms / 1000));
   // A live source that failed but whose recorded fallback filled the card is shown as the fallback only.
   const cardFilled: Record<string, boolean> = { quotes: r.quotes.length > 0 || !!r.discussions?.length, rent: !!r.rent };
   const filledLater = (l: Step, i: number) =>

@@ -33,6 +33,18 @@ describe("eventText", () => {
     expect(eventText(ev({ kind: "string.step", params: { step: "review" } }), issue, "es", t)).toBe("Se detuvo en Revisar. No se presentó nada.");
   });
 
+  it("builds Chinese, Hindi and Bengali lines too, never the English text", () => {
+    const e = ev({ kind: "attempt.still_leaking", actor: "tenant", params: { n: 1, next: 2 } });
+    for (const lang of ["zh", "hi", "bn"]) {
+      const line = eventText(e, issue, lang, t);
+      expect(line).not.toBe("English text.");
+      expect(line).toContain("1");
+      expect(line).toContain("2");
+    }
+    const step = ev({ kind: "string.step", params: { step: "review" } });
+    expect(eventText(step, issue, "zh", t)).not.toBe("English text.");
+  });
+
   it("reads old records without params from their English text", () => {
     const old = ev({ kind: "attempt.after_photo", actor: "landlord", text: "Landlord added an after-photo for attempt 3. The AI pre-check passed." });
     expect(eventText(old, issue, "es", t)).toMatch(/^El dueño subió una foto de después para el intento 3\. Pasó la revisión de la foto\./);

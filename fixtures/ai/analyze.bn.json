@@ -1,0 +1,23 @@
+{
+  "issues": [
+    {
+      "category": "mold_leak",
+      "label": "বাথরুমের সিলিংয়ে ছত্রাক",
+      "severity": "high",
+      "evidence": "শাওয়ারের উপরে সিলিংয়ের কোণে কালো দাগের ছত্রাক ছড়িয়ে পড়ছে, সাথে পানির দাগ।",
+      "confidence": 0.91,
+      "label_en": "Mold on bathroom ceiling",
+      "evidence_en": "Dark spotted growth spreading across the ceiling corner above the shower, with water staining."
+    },
+    {
+      "category": "plumbing",
+      "label": "সম্ভবত পানি চুইয়ে পড়ছে",
+      "severity": "medium",
+      "evidence": "লাইটের চারপাশে বাদামি পানির গোল দাগ দেখে মনে হয় উপরের অ্যাপার্টমেন্ট থেকে পানি আসছে।",
+      "confidence": 0.68,
+      "label_en": "Possible active leak",
+      "evidence_en": "Brown water stain ring around the light fixture suggests water coming from the unit above."
+    }
+  ],
+  "summary": "ছবিতে বাথরুমের সিলিংয়ে ছত্রাক আর উপর থেকে পানি চুইয়ে পড়ার চিহ্ন দেখা যাচ্ছে। দুটোই ঠিক করার দায়িত্ব বাড়িওয়ালার।"
+}

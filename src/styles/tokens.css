@@ -145,3 +145,44 @@
 h1 {
   font-weight: 600;
 }
+
+/*
+  Chinese, Hindi and Bengali: Jost and Cormorant have no CJK, Devanagari or Bengali
+  glyphs, so each language gets a fallback stack after them (Latin letters and
+  digits stay in our faces): Apple, Windows, then Noto (Android, Linux). The
+  scripts need taller lines than our tight Latin display leading, and letter
+  spacing or synthetic italics break their joined letterforms, so both are reset.
+*/
+:lang(zh) {
+  --font-sans: "Jost Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Songti SC", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", "PingFang SC", "Microsoft YaHei", serif;
+  --font-serif: var(--font-sans);
+}
+:lang(hi) {
+  --font-sans: "Jost Variable", "Kohinoor Devanagari", "Nirmala UI", "Noto Sans Devanagari", "Mangal", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Kohinoor Devanagari", "Nirmala UI", "Noto Serif Devanagari", "Noto Sans Devanagari", serif;
+  --font-serif: var(--font-sans);
+}
+:lang(bn) {
+  --font-sans: "Jost Variable", "Kohinoor Bangla", "Bangla Sangam MN", "Nirmala UI", "Noto Sans Bengali", "Vrinda", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond Variable", "Kohinoor Bangla", "Bangla Sangam MN", "Nirmala UI", "Noto Serif Bengali", "Noto Sans Bengali", serif;
+  --font-serif: var(--font-sans);
+}
+:is(:lang(zh), :lang(hi), :lang(bn)) :is(h1, h2, h3, [class*="tracking-"]) {
+  letter-spacing: normal;
+}
+:is(:lang(zh), :lang(hi), :lang(bn)) :is(.italic, em) {
+  font-style: normal;
+}
+:lang(zh) h1 {
+  line-height: 1.2;
+}
+:is(:lang(hi), :lang(bn)) :is(h1, h2, h3, [class*="leading-[0."], [class*="leading-[1.0"]) {
+  line-height: 1.35;
+}
+:is(:lang(hi), :lang(bn)) :is(.leading-none, .leading-tight) {
+  line-height: 1.25;
+}
+:is(:lang(hi), :lang(bn)) body {
+  line-height: 1.6;
+}

@@ -28,7 +28,7 @@ export function ClockCard({ issue }: { issue: PublicIssue }) {
           <>
             <LiveClock from={issue.noticeSentAt} until={until} />
             <p className="text-white/80">
-              {t("issue.clock.since")} {formatWhen(issue.noticeSentAt, lang)}
+              {t("issue.clock.since").replace("{when}", formatWhen(issue.noticeSentAt, lang))}
             </p>
             {issue.status === "fixed_pending" && until && <p className="font-semibold">{t("issue.clock.paused")}</p>}
           </>
@@ -38,7 +38,7 @@ export function ClockCard({ issue }: { issue: PublicIssue }) {
         <div className="flex flex-wrap items-center gap-2 border-t border-white/15 pt-4">
           <StatusPill status={issue.status} />
           <span className="text-sm text-white/80">
-            {t("issue.class")} {issue.hpdClass} {t("issue.ifCited")}. {t("issue.target")}: {t(`issue.target.${issue.hpdClass}`)}
+            {t("issue.classTarget").replace("{c}", issue.hpdClass).replace("{target}", t(`issue.target.${issue.hpdClass}`))}
           </span>
         </div>
       </div>

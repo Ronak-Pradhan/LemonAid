@@ -1,4 +1,5 @@
 import type { IssueEvent, PublicIssue } from "@shared/contract";
+import { intlLocale } from "../../lib/locale.ts";
 
 /**
  * The 311 run as the screen sees it. The server (netlify/server/routes/escalate.ts)
@@ -34,19 +35,8 @@ export function stepOfEvent(e: IssueEvent): StepKey | null {
 /** Steps String takes after it starts (open ... review). */
 export const TOTAL_STEPS = 7;
 
-const ES: Record<StepKey, string> = {
-  started: "String abrió su navegador.",
-  open: "Abrió el formulario de práctica.",
-  problem: "Llenó el problema.",
-  location: "Eligió apartamento como lugar.",
-  address: "Llenó la dirección del edificio.",
-  apartment: "Llenó el número de apartamento.",
-  contact: "Te pasó los datos de contacto a ti.",
-  review: "Se detuvo en Revisar. No se presentó nada.",
-  failed: "La sesión se interrumpió antes de Revisar.",
-};
-
-export type RunRow = { key: StepKey | null; at: string; ms: number; text: string; textEs: string };
+/** One run-log row. `text` is the server's English line; screens localize it from `key` (stepLine in StepLog.tsx). */
+export type RunRow = { key: StepKey | null; at: string; ms: number; text: string };
 
 /** The latest run's events (from its "string.started" on), with the time each step took. */
 export function latestRun(issue: PublicIssue): RunRow[] {
@@ -64,7 +54,6 @@ export function latestRun(issue: PublicIssue): RunRow[] {
       at: e.at,
       ms: prev ? Math.max(0, Date.parse(e.at) - Date.parse(prev.at)) : 0,
       text: e.text,
-      textEs: key ? ES[key] : e.text,
     };
   });
 }
@@ -80,8 +69,9 @@ export function phaseOf(issue: PublicIssue, rows: RunRow[], interrupted: boolean
   return "running";
 }
 
+/** "1.2 sec", "1,2 s", "1.2秒": the reader's own short unit for seconds. */
 export function seconds(ms: number, lang: string): string {
-  return `${new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000)} s`;
+  return new Intl.NumberFormat(intlLocale(lang), { style: "unit", unit: "second", unitDisplay: "short", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000);
 }
 
 /** Public 311 help page for the repair's problem (read-only; the tenant files there themselves). */

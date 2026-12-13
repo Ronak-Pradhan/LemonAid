@@ -1,8 +1,8 @@
 import { useCallback } from "react";
-import { useLang } from "../../lib/i18n.tsx";
+import { useLang, type Lang } from "../../lib/i18n.tsx";
 
 /*
-  Proof package strings (T17), English and Spanish. Only the screen around the
+  Proof package strings (T17), in every app language. Only the screen around the
   document is translated: the document itself stays in English because it is
   what the resident hands to HPD, a court or a lawyer. Lookups fall back to the
   shared dictionary and then to English.
@@ -31,10 +31,43 @@ const es: Dict = {
   "proof.englishNote": "El documento está en inglés para que pueda entregarlo a HPD, a un tribunal o a un abogado.",
 };
 
-const dicts: Record<string, Dict> = { en, es };
+const zh: Dict = {
+  "proof.link": "证据包",
+  "proof.link.hint": "每轮维修的记录，可直接打印",
+  "proof.back": "返回维修记录",
+  "proof.print": "打印或另存为 PDF",
+  "proof.loading": "正在生成证据包",
+  "proof.notFound": "无法打开这个证据包",
+  "proof.notFound.body": "请检查链接。它是维修记录链接末尾加上 /proof。",
+  "proof.englishNote": "此文件为英文，方便你提交给 HPD、法院或律师。",
+};
+
+const hi: Dict = {
+  "proof.link": "सबूत पैकेज",
+  "proof.link.hint": "हर कोशिश का रिकॉर्ड, प्रिंट के लिए तैयार",
+  "proof.back": "मरम्मत रिकॉर्ड पर वापस",
+  "proof.print": "प्रिंट करें या PDF के रूप में सेव करें",
+  "proof.loading": "सबूत पैकेज तैयार हो रहा है",
+  "proof.notFound": "हम यह सबूत पैकेज नहीं खोल पाए",
+  "proof.notFound.body": "लिंक जांचें। यह मरम्मत रिकॉर्ड का ही लिंक है, जिसके आख़िर में /proof है।",
+  "proof.englishNote": "यह दस्तावेज़ अंग्रेज़ी में है, ताकि आप इसे HPD, अदालत या वकील को दे सकें।",
+};
+
+const bn: Dict = {
+  "proof.link": "প্রমাণের প্যাকেজ",
+  "proof.link.hint": "প্রতিটি চেষ্টার প্রিন্ট করার উপযোগী রেকর্ড",
+  "proof.back": "মেরামতের রেকর্ডে ফিরে যান",
+  "proof.print": "প্রিন্ট করুন বা PDF হিসেবে সেভ করুন",
+  "proof.loading": "প্রমাণের প্যাকেজ তৈরি হচ্ছে",
+  "proof.notFound": "এই প্রমাণের প্যাকেজ খোলা যায়নি",
+  "proof.notFound.body": "লিংকটি দেখুন। এটি মেরামতের রেকর্ডের লিংক, শেষে /proof যোগ করা।",
+  "proof.englishNote": "এই কাগজটি ইংরেজিতে রাখা হয়েছে, যাতে আপনি এটি HPD, আদালত বা আইনজীবীর কাছে দিতে পারেন।",
+};
+
+export const proofDicts: Record<Lang, Dict> = { en, es, zh, hi, bn };
 
 export function useProofT() {
   const { lang, t } = useLang();
-  const tp = useCallback((key: string) => dicts[lang]?.[key] ?? en[key] ?? t(key), [lang, t]);
+  const tp = useCallback((key: string) => proofDicts[lang]?.[key] ?? en[key] ?? t(key), [lang, t]);
   return { lang, t: tp };
 }
