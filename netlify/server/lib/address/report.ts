@@ -4,11 +4,7 @@ import { isMock } from "../mock.ts";
 import { lookupBuilding } from "../nyc/address.ts";
 import { buildingHistory } from "../nyc/hpd.ts";
 import { buildingZip, matchesDeedOwner, nearbyViolations } from "./city.ts";
-<<<<<<< HEAD
-import { askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, buildingRentals, setStringBudget, stringBudgetLeft, buildingReputation, type BuildingReputation, type IndexedDiscussion } from "./string.ts";
-=======
-import { addressFromListingUrl, askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, type IndexedDiscussion } from "./string.ts";
->>>>>>> origin/main
+import { addressFromListingUrl, askingRent, listingUrl, readListing, reusedPhoto, tenantQuotes, searchDiscussions, searchRentalPrices, buildingRentals, setStringBudget, stringBudgetLeft, buildingReputation, type BuildingReputation, type IndexedDiscussion } from "./string.ts";
 import { DEMO_SUFFIX, demoListing, demoQuotes, demoRent, hasDemoQuotes, hasDemoRent, replayDemo } from "./demo.ts";
 import { repairSpeedFor } from "./repairSpeed.ts";
 
@@ -24,11 +20,7 @@ export type AddressReport = {
   reputation?: BuildingReputation | null;
   additionalRentals: Awaited<ReturnType<typeof searchRentalPrices>>;
   nearbyViolations: Awaited<ReturnType<typeof nearbyViolations>>;
-<<<<<<< HEAD
-  runLog: { site: string; ms: number; ok: boolean; empty?: boolean; reason?: string }[];
-=======
   runLog: RunStep[];
->>>>>>> origin/main
 };
 
 /*
@@ -36,7 +28,7 @@ export type AddressReport = {
   code + param let the client show the step in the reader's language; demo marks a
   recorded replay (no String key, or the live source failed).
 */
-export type RunStep = { site: string; code?: string; param?: string; demo?: true; ms: number; ok: boolean; empty?: boolean };
+export type RunStep = { site: string; code?: string; param?: string; demo?: true; ms: number; ok: boolean; empty?: boolean; reason?: string };
 
 /** Run-log label for a known demo listing URL (replayed in every mode). */
 const DEMO_LISTING_STEP = "Listing (demo listing)";
@@ -82,14 +74,10 @@ async function buildAddressReport(query: string): Promise<AddressReport> {
       });
       return value;
     } catch (error) {
-<<<<<<< HEAD
       const message = error instanceof Error ? error.message : "";
       const reason = message.includes("402") || message.includes("credits unavailable") ? "String credits unavailable"
         : message.includes("budget") ? "Request budget reached" : undefined;
-      runLog.push({ site, ms: Date.now() - start, ok: false, ...(reason ? { reason } : {}) });
-=======
-      runLog.push({ ...step, ms: Date.now() - start, ok: false });
->>>>>>> origin/main
+      runLog.push({ ...step, ms: Date.now() - start, ok: false, ...(reason ? { reason } : {}) });
       throw error;
     }
   }
@@ -120,14 +108,13 @@ async function buildAddressReport(query: string): Promise<AddressReport> {
     }
     const building = await read("NYC address", () => lookupBuilding(input.address), "address");
     if (!building) throw new AddressError(404, "No NYC building matched that address.");
-<<<<<<< HEAD
-    const history = read("Building history", () => buildingHistory(building.bbl)).catch(() => ({ categories: [], timeline: [], cityRepairStats: null }));
-    const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal)).catch(() => []);
-    const speed = read("LemonAid repair records", () => repairSpeedFor(building.bbl)).catch(() => ({ medianDays: 0, confirmedRepairs: 0, demo: false }));
+    const history = read("Building history", () => buildingHistory(building.bbl), "history").catch(() => ({ categories: [], timeline: [], cityRepairStats: null }));
+    const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal), "nearby").catch(() => []);
+    const speed = read("LemonAid repair records", () => repairSpeedFor(building.bbl), "repairs").catch(() => ({ medianDays: 0, confirmedRepairs: 0, demo: false }));
     const zip = buildingZip(building, signal).catch(() => null);
     const demoRentCard = (exact: boolean) =>
-      read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal })).catch(() => null);
-    const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal)).catch(() => []);
+      read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal }), "rent").catch(() => null);
+    const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal), "quotes").catch(() => []);
 
     // Prioritize exact-building inventory. The shared budget also covers any
     // optional listing/scam calls; no expensive multi-provider fan-out.
@@ -161,37 +148,7 @@ async function buildAddressReport(query: string): Promise<AddressReport> {
           }
           return hasDemoQuotes(building.bbl) ? demoQuotesCard() : [];
         });
-    const matches = input.lister ? read("ACRIS deed", () => matchesDeedOwner(building.bbl, input.lister, signal)).catch(() => null) : null;
-=======
-    const history = read("Building history", () => buildingHistory(building.bbl), "history").catch(() => ({ categories: [], timeline: [] }));
-    const nearby = read("HPD nearby violations", () => nearbyViolations(building, signal), "nearby").catch(() => []);
-    const speed = read("LemonAid repair records", () => repairSpeedFor(building.bbl), "repairs").catch(() => seededRepairSpeed(building.bbl));
-    const zip = buildingZip(building, signal).catch(() => null);
-    const discussions = mock ? Promise.resolve([]) : Promise.all(
-      ["openigloo.com", "reddit.com", "facebook.com"].map(domain =>
-        read(domain + " indexed search", () => searchDiscussions(building, domain, signal), "discussions", domain).catch(() => []),
-      ),
-    ).then(results => results.flat());
-    const additionalRentals = mock ? Promise.resolve([]) : Promise.all(
-      ["streeteasy.com", "zillow.com", "apartments.com", "redfin.com"].map(domain =>
-        read(domain + " rental search", async () => {
-          const z = await zip;
-          return z ? searchRentalPrices(z, domain, signal) : [];
-        }, "rentals", domain).catch(() => []),
-      ),
-    ).then(results => [...new Map(results.flat().map(item => [item.address.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), item])).values()]);
-    const demoRentCard = (exact: boolean) =>
-      read("Asking rents (String)" + DEMO_SUFFIX, async () => demoRent(await zip, { exact, signal }), "rent").catch(() => null);
-    const demoQuotesCard = () => read("Tenant quotes (String)" + DEMO_SUFFIX, () => demoQuotes(building.bbl, signal), "quotes").catch(() => []);
-    // Live String first; if it fails or finds nothing, a recorded entry for this exact ZIP or building (never a guess).
-    const rent = mock ? demoRentCard(false) : read("Realtor.com asking rents", async () => {
-      const z = await zip;
-      return z ? askingRent(z, signal) : null;
-    }, "rent").catch(() => null).then(async live => live ?? (hasDemoRent(await zip) ? demoRentCard(true) : null));
-    const quotes = mock ? (hasDemoQuotes(building.bbl) ? demoQuotesCard() : Promise.resolve([])) : read("openigloo reviews", () => tenantQuotes(building, signal), "quotes")
-      .catch(() => []).then(live => live.length || !hasDemoQuotes(building.bbl) ? live : demoQuotesCard());
     const matches = input.lister ? read("ACRIS deed", () => matchesDeedOwner(building.bbl, input.lister, signal), "deed").catch(() => null) : null;
->>>>>>> origin/main
     const photos = demoReused
       ? read("TinEye (String)" + DEMO_SUFFIX, () => replayDemo({ ms: 1750, value: demoReused }, signal), "photos").catch(() => [])
       : Promise.all(input.photos.map(async photo => {
