@@ -1,4 +1,4 @@
-export type Control = { id: string; label: string; kind: string; required: boolean; value: string; options: {id: string; label: string}[] };
+export type Control = { id: string; label: string; kind: string; required: boolean; disclosure?: boolean; value: string; options: {id: string; label: string}[] };
 export type Observation = { url: string; heading: string; text: string; controls: Control[]; errors: string[] };
 export interface Browser311 { observe(): Promise<Observation>; fill(id: string, value: string): Promise<void>; click(id: string): Promise<void>; close(): Promise<void> }
 const sessions = 'https://browser.usestring.ai/v1/sessions';
@@ -33,7 +33,7 @@ export async function openBrowser311(url: string): Promise<Browser311> {
           window.__la311=Array.from(document.querySelectorAll('input:not([type=hidden]),select,textarea,button,a,[role=option],input[type=submit]')).filter(e=>visible(e)&&!e.disabled);
           return {url:location.href,heading:Array.from(document.querySelectorAll('h1,h2,h3')).filter(visible).map(e=>e.innerText).join(' '),text:document.body.innerText,
             errors:Array.from(document.querySelectorAll('[role=alert],.validation-summary-errors,.field-validation-error')).filter(visible).map(e=>e.innerText),
-            controls:window.__la311.map((e,i)=>({id:'c'+i,label:[...(e.labels||[])].map(l=>l.innerText).join(' ')||e.getAttribute('aria-label')||e.innerText||e.placeholder||e.name||'',kind:e.getAttribute('role')==='option'?'option':e.tagName==='SELECT'?'select':e.tagName==='TEXTAREA'?'textarea':e.type||e.tagName.toLowerCase(),required:e.required||e.getAttribute('aria-required')==='true',value:e.value||'',options:e.options?Array.from(e.options).map((o,j)=>({id:'o'+j,label:o.text})):[]}))};`);
+            controls:window.__la311.map((e,i)=>({id:'c'+i,disclosure:e.getAttribute('data-toggle')==='collapse'&&!!e.getAttribute('data-target'),label:[...(e.labels||[])].map(l=>l.innerText).join(' ')||e.getAttribute('aria-label')||e.innerText||e.placeholder||e.name||'',kind:e.getAttribute('role')==='option'?'option':e.tagName==='SELECT'?'select':e.tagName==='TEXTAREA'?'textarea':e.type||e.tagName.toLowerCase(),required:e.required||e.getAttribute('aria-required')==='true',value:e.value||'',options:e.options?Array.from(e.options).map((o,j)=>({id:'o'+j,label:o.text})):[]}))};`);
       },
       async fill(id, value) {
         await guard();

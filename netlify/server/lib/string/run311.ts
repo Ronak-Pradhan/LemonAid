@@ -49,6 +49,7 @@ export async function file311(raw: NYC311Details, hooks: FilingHooks = {}): Prom
     const deadline = Date.now() + 180000;
     const supplied = new Set<SemanticKey>();
     let entered = false;
+    const expanded = new Set<string>();
     for (let page = 0; page < 30 && Date.now() < deadline; page++) {
       const view = await browser.observe();
       if (!official(view.url)) throw Error('Official portal authentication required.');
@@ -78,7 +79,16 @@ export async function file311(raw: NYC311Details, hooks: FilingHooks = {}): Prom
       if (!entered) {
         const pattern = details.category === 'heat_hot_water' ? /report a heat or hot water problem affecting a single apartment/i : /report (an? )?(apartment maintenance|maintenance problem)/i;
         const entry = view.controls.filter(c => pattern.test(c.label));
-        if (entry.length !== 1) throw Error('The official complaint entry could not be identified.');
+        if (entry.length !== 1) {
+          const section = view.controls.find(c => c.disclosure && !expanded.has(c.label) && (details.category === 'heat_hot_water'
+            ? /^heat or hot water complaint apartment$/i.test(c.label.trim())
+            : /^apartment maintenance complaint$/i.test(c.label.trim())));
+          if (!section) throw Error('The official complaint entry could not be identified.');
+          expanded.add(section.label);
+          await browser.click(section.id);
+          await new Promise(resolve => setTimeout(resolve, 350));
+          continue;
+        }
         await browser.click(entry[0].id);
         entered = true;
         continue;

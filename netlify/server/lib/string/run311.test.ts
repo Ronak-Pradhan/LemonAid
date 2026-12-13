@@ -29,3 +29,23 @@ it('Gemini strips arbitrary properties', async () => {
   expect(String(f.mock.calls[1][1]?.body)).not.toContain(details.address);
 });
 it.each(['CAPTCHA required','Sign in to continue'])('stops for verification %s',async text=>{vi.stubEnv('ENABLE_NYC311_FILING','1');const h=harness();vi.mocked(h.browser.observe).mockResolvedValue({url:'https://portal.311.nyc.gov/',heading:'',text,controls:[],errors:[]});expect((await file311(details,{consent:true,browser:h.factory,verifyModel:async()=>{}})).state).toBe('failed');expect(h.browser.click).not.toHaveBeenCalled();});
+
+it('expands only the identified help section before selecting complaint entry', async () => {
+  vi.stubEnv('ENABLE_NYC311_FILING', '1');
+  const h = harness();
+  let expanded = false;
+  const observe = h.browser.observe;
+  const click = h.browser.click;
+  h.browser.observe = vi.fn(async () => expanded ? observe() : ({
+    url: 'https://portal.311.nyc.gov/article/?kanumber=KA-01074',
+    heading: 'Maintenance', text: '', errors: [],
+    controls: [{ ...control('c42', 'Apartment Maintenance Complaint', 'submit'), disclosure: true }],
+  }));
+  h.browser.click = vi.fn(async id => {
+    if (id === 'c42') expanded = true;
+    else await click(id);
+  });
+  const result = await file311(details, { consent: true, browser: h.factory, verifyModel: async () => {} });
+  expect(result.state).toBe('submitted');
+  expect(h.browser.click).toHaveBeenNthCalledWith(1, 'c42');
+});
