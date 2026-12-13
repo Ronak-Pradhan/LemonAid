@@ -9,6 +9,7 @@ import { IssueScreen } from "./features/issue/IssueScreen.tsx";
 import { ProJob } from "./features/pro/ProJob.tsx";
 import { EscalateScreen } from "./features/escalate/EscalateScreen.tsx";
 import { AddressScreen } from "./features/address/AddressScreen.tsx";
+import { ExploreScreen } from "./features/explore/ExploreScreen.tsx";
 import { LandlordScreen } from "./features/landlord/LandlordScreen.tsx";
 import { ProofPackage } from "./features/issue/ProofPackage.tsx";
 
@@ -28,6 +29,7 @@ export function AppRoutes() {
       <Route path="/p/:id" element={<ProJob />} />
       <Route path="/escalate/:id" element={<EscalateScreen />} />
       <Route path="/address" element={<AddressScreen />} />
+      <Route path="/explore" element={<ExploreScreen />} />
       <Route path="/building" element={<BuildingFlow initialAddress="" />} />
       <Route path="/newcomer" element={<NewcomerTraps />} />
       <Route path="/kit" element={<KitPage />} />

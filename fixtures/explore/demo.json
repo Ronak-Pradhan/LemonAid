@@ -1,0 +1,137 @@
+{
+ "note": "Demo data, not real city records. Used only when NYC Open Data cannot be reached.",
+ "center": {
+  "lat": 40.6395,
+  "lon": -73.9726
+ },
+ "buildings": [
+  {
+   "bbl": "3000000000",
+   "address": "Demo building A",
+   "lat": 40.638267,
+   "lon": -73.976092,
+   "total": 26,
+   "open": 1
+  },
+  {
+   "bbl": "3000000001",
+   "address": "Demo building B",
+   "lat": 40.640557,
+   "lon": -73.976876,
+   "total": 18,
+   "open": 0
+  },
+  {
+   "bbl": "3000000002",
+   "address": "Demo building C",
+   "lat": 40.639751,
+   "lon": -73.973943,
+   "total": 31,
+   "open": 2
+  },
+  {
+   "bbl": "3000000003",
+   "address": "Demo building D",
+   "lat": 40.636406,
+   "lon": -73.972526,
+   "total": 14,
+   "open": 1
+  },
+  {
+   "bbl": "3000000004",
+   "address": "Demo building E",
+   "lat": 40.636262,
+   "lon": -73.973264,
+   "total": 9,
+   "open": 0
+  },
+  {
+   "bbl": "3000000005",
+   "address": "Demo building F",
+   "lat": 40.636489,
+   "lon": -73.976693,
+   "total": 22,
+   "open": 2
+  },
+  {
+   "bbl": "3000000006",
+   "address": "Demo building G",
+   "lat": 40.638972,
+   "lon": -73.969331,
+   "total": 40,
+   "open": 3
+  },
+  {
+   "bbl": "3000000007",
+   "address": "Demo building H",
+   "lat": 40.636867,
+   "lon": -73.975368,
+   "total": 7,
+   "open": 0
+  },
+  {
+   "bbl": "3000000008",
+   "address": "Demo building I",
+   "lat": 40.640392,
+   "lon": -73.968123,
+   "total": 35,
+   "open": 22
+  },
+  {
+   "bbl": "3000000009",
+   "address": "Demo building J",
+   "lat": 40.64004,
+   "lon": -73.973633,
+   "total": 28,
+   "open": 15
+  },
+  {
+   "bbl": "3000000010",
+   "address": "Demo building K",
+   "lat": 40.642834,
+   "lon": -73.977134,
+   "total": 19,
+   "open": 12
+  },
+  {
+   "bbl": "3000000011",
+   "address": "Demo building L",
+   "lat": 40.642009,
+   "lon": -73.974704,
+   "total": 12,
+   "open": 5
+  },
+  {
+   "bbl": "3000000012",
+   "address": "Demo building M",
+   "lat": 40.63701,
+   "lon": -73.976422,
+   "total": 16,
+   "open": 6
+  },
+  {
+   "bbl": "3000000013",
+   "address": "Demo building N",
+   "lat": 40.638159,
+   "lon": -73.969439,
+   "total": 8,
+   "open": 3
+  },
+  {
+   "bbl": "3000000014",
+   "address": "Demo building O",
+   "lat": 40.637265,
+   "lon": -73.971784,
+   "total": 11,
+   "open": 4
+  },
+  {
+   "bbl": "3000000015",
+   "address": "Demo building P",
+   "lat": 40.640472,
+   "lon": -73.973876,
+   "total": 6,
+   "open": 2
+  }
+ ]
+}

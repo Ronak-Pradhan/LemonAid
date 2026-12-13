@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
-import { BadgeCheck, Building2, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
+import { BadgeCheck, Building2, MapPin, Camera, FileText, Link2, Printer, Search, Timer } from "lucide-react";
 import { Card } from "../../components/ui/index.ts";
 import { LANGS, useLang, type Lang } from "../../lib/i18n.tsx";
 import { hasWebGL3D } from "./webgl.ts";
@@ -289,6 +289,9 @@ function AddressCard() {
           <Search aria-hidden className="size-5" />
         </button>
       </form>
+      <Link to="/explore" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink">
+        <MapPin aria-hidden className="size-5" /> {t("ex.cta")}
+      </Link>
     </Card>
   );
 }
