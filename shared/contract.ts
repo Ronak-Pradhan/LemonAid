@@ -65,7 +65,10 @@ export type TimelineEvent = {
   date: string; // ISO date
   source: "311" | "hpd" | "tenant";
   category: Category;
-  text: string;
+  text: string; // English fallback; the client localizes from the fields below when present
+  // Polish (address group): HPD violation class and status, so the client can say it in the reader's language.
+  violationClass?: string;
+  status?: "open" | "closed";
 };
 
 export type BuildingResponse = {

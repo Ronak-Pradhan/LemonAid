@@ -1,28 +1,54 @@
-import { CircleCheck, ExternalLink, ImageOff, Quote, Timer, UserX } from "lucide-react";
+import { CircleCheck, ExternalLink, ImageOff, Link2, Quote, Timer, UserX } from "lucide-react";
 import type { ReactNode } from "react";
 import { Badge, CATEGORY_ICON, Card, Figure } from "../../../components/ui/index.ts";
 import { useLang } from "../../../lib/i18n.tsx";
+import { eventText, formatDay, plural } from "../format.ts";
 import type { AddressReport } from "../types.ts";
 
 /* The five cards, in the spec's order. Each one is a record block; only repair speed gets the lemon Figure. */
 
+type Step = AddressReport["runLog"][number];
+const DEMO_SUFFIX = " - demo data";
+
 const usd = (n: number, lang: string) => new Intl.NumberFormat(`${lang}-US`, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(n);
 
-function Source({ href, children }: { href: string; children: ReactNode }) {
+const hostname = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+};
+
+/** Older reports carry only the English site label; newer ones a code too. */
+const stepCode = (l: Step) =>
+  l.code ??
+  (/^Listing/.test(l.site) ? "listing" : /^TinEye/.test(l.site) ? "photos" : /asking rents/i.test(l.site) ? "rent" : /quotes|reviews/i.test(l.site) ? "quotes" : undefined);
+const isDemoStep = (l: Step) => !!l.demo || l.site.endsWith(DEMO_SUFFIX);
+/** True when the step behind a card replayed recorded demo data. */
+const demoFor = (r: AddressReport, code: string) => r.runLog.some((l) => stepCode(l) === code && isDemoStep(l));
+
+function DemoBadge() {
+  const { t } = useLang();
+  return <Badge kind="demo">{t("addr.badge.demo")}</Badge>;
+}
+
+function Source({ href, children }: { href?: string; children: ReactNode }) {
+  if (!href) return <span className="inline-flex min-h-11 items-center font-semibold text-ink-2">{children}</span>;
   return (
     <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-info underline underline-offset-4">
-      {children} <ExternalLink aria-hidden className="size-4" />
+      {children} <ExternalLink aria-hidden className="size-4 shrink-0" />
     </a>
   );
 }
 
 export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const s = r.repairSpeed;
   return (
-    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <Badge kind="demo" />}>
+    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <DemoBadge />}>
       {s.confirmedRepairs > 0 ? (
-        <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={`${t("addr.speed.caption")} ${s.confirmedRepairs} ${t("addr.speed.repairs")}`} />
+        <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={plural(t, lang, "addr.speed.caption", s.confirmedRepairs)} />
       ) : (
         <p className="text-ink-2">{t("addr.speed.none")}</p>
       )}
@@ -31,16 +57,28 @@ export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }
 }
 
 export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const { reusedPhotoUrls, listerMatchesDeedOwner } = r.scamFlags;
+  const listing = r.runLog.some((l) => stepCode(l) === "listing");
   const flags = reusedPhotoUrls.length > 0 || listerMatchesDeedOwner === false;
+
+  // A typed address has no listing to check: say so instead of implying it passed.
+  if (!listing && !flags) {
+    return (
+      <Card title={t("addr.scam.title")}>
+        <p className="flex items-start gap-2 text-ink-2">
+          <Link2 aria-hidden className="mt-0.5 size-5 shrink-0" /> {t("addr.scam.notChecked")}
+        </p>
+      </Card>
+    );
+  }
+
   return (
-    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={demo && <Badge kind="demo" />}>
+    <Card tone={flags ? "alert" : "plain"} title={t("addr.scam.title")} action={(demo || demoFor(r, "listing") || demoFor(r, "photos")) && <DemoBadge />}>
       {!flags && (
         <p className="flex items-start gap-2">
-          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" /> {listerMatchesDeedOwner === null
-            ? "No flags detected. Ownership verification unavailable or not performed."
-            : "No flags detected by the available checks."}
+          <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
+          {listerMatchesDeedOwner === null ? t("addr.scam.clearNoDeed") : t("addr.scam.clear")}
         </p>
       )}
       <ul className="space-y-3">
@@ -48,12 +86,8 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           <li className="flex items-start gap-2">
             <ImageOff aria-hidden className="mt-0.5 size-5 shrink-0 text-alert" />
             <div>
-              <p className="font-semibold">
-                {t("addr.scam.reused")} ({reusedPhotoUrls.length})
-              </p>
-              {reusedPhotoUrls.slice(0, 2).map((u) => (
-                <Source key={u} href={u}>{new URL(u).hostname}</Source>
-              ))}
+              <p className="font-semibold">{t("addr.scam.reused")}</p>
+              <Source href={reusedPhotoUrls[0]}>{plural(t, lang, "addr.scam.foundOn", reusedPhotoUrls.length)}</Source>
             </div>
           </li>
         )}
@@ -64,42 +98,48 @@ export function ScamCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           </li>
         )}
       </ul>
-      {flags && <p className="mt-3 text-sm text-ink-2">{t("addr.scam.hint")}</p>}
+      {flags && <p className="mt-3 text-ink-2">{t("addr.scam.hint")}</p>}
     </Card>
   );
 }
 
 export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { lang, t } = useLang();
-  const cats = [...r.city.categories].sort((a, b) => b.city.complaints_2y - a.city.complaints_2y).slice(0, 4);
+  const weight = (c: AddressReport["city"]["categories"][number]) => c.city.open_violations * 1000 + c.city.complaints_2y;
+  const active = r.city.categories.filter((c) => c.city.complaints_2y + c.city.open_violations > 0).sort((a, b) => weight(b) - weight(a));
   const open = r.city.categories.reduce((n, c) => n + c.city.open_violations, 0);
+  const complaints = r.city.categories.reduce((n, c) => n + c.city.complaints_2y, 0);
+  const latest = r.city.timeline[0];
   return (
-    <Card tone="record" title={t("addr.city.title")} action={demo && <Badge kind="demo" />}>
-      {cats.length === 0 ? (
+    <Card tone="record" title={t("addr.city.title")} action={demo && <DemoBadge />}>
+      {active.length === 0 ? (
         <p>{t("addr.city.none")}</p>
       ) : (
         <>
-          <p className="mb-3">
-            {t("addr.city.lead")} <strong className="tabular">{open}</strong> {t("addr.city.open")}
+          <p>
+            {t("addr.city.lead")} <strong className="tabular">{open.toLocaleString(lang)}</strong> {plural(t, lang, "addr.city.openWord", open)}{" "}
+            {t("addr.city.and")} <strong className="tabular">{complaints.toLocaleString(lang)}</strong> {plural(t, lang, "addr.city.complaintWord", complaints)}
           </p>
-          <ul className="divide-y divide-rule">
-            {cats.map((c) => {
+          <p className="mt-1 text-sm text-ink-2">{t("addr.city.scope")}</p>
+          <ul className="mt-3 divide-y divide-rule">
+            {active.slice(0, 6).map((c) => {
               const Icon = CATEGORY_ICON[c.category];
               return (
-                <li key={c.category} className="flex items-center justify-between gap-3 py-2">
+                <li key={c.category} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
                   <span className="flex items-center gap-2">
                     <Icon aria-hidden className="size-5 shrink-0 text-ink-2" /> {t(`cat.${c.category}`)}
                   </span>
-                  <span className="tabular text-right text-sm text-ink-2">
-                    <strong className="text-base text-ink">{c.city.complaints_2y}</strong> {t("addr.city.complaints")}
+                  <span className="tabular flex gap-3 text-right">
+                    {c.city.open_violations > 0 && <span className="font-semibold text-alert">{plural(t, lang, "addr.city.openShort", c.city.open_violations)}</span>}
+                    {c.city.complaints_2y > 0 && <span className="text-ink-2">{plural(t, lang, "addr.city.complaints", c.city.complaints_2y)}</span>}
                   </span>
                 </li>
               );
             })}
           </ul>
-          {r.city.timeline[0] && (
+          {latest && (
             <p className="mt-3 text-sm text-ink-2">
-              {t("addr.city.latest")} {new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(r.city.timeline[0].date))}: {r.city.timeline[0].text}
+              {t("addr.city.latest")} <span className="whitespace-nowrap">{formatDay(latest.date, lang)}</span>: {eventText(t, latest).main}
             </p>
           )}
         </>
@@ -111,37 +151,35 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
 export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { lang, t } = useLang();
   return (
-    <Card title={t("addr.rent.title")} action={demo && <Badge kind="demo" />}>
-      {r.rent && r.rent.sampleSize < 5 && (
-        <p className="mb-2 text-sm text-ink-2">
-          Limited sample. This is not a reliable neighborhood rent estimate.
-        </p>
-      )}
+    <Card title={t("addr.rent.title")} action={(demo || demoFor(r, "rent")) && <DemoBadge />}>
       {r.rent ? (
         <>
           <p className="tabular text-3xl font-extrabold">
             {usd(r.rent.medianUsd, lang)} <span className="text-lg font-semibold text-ink-2">{t("addr.rent.month")}</span>
           </p>
-          <p className="mt-1 text-ink-2">
-            {t("addr.rent.sample")} {r.rent.sampleSize} {t("addr.rent.listings")}
-          </p>
-          <div className="mt-1 flex flex-wrap gap-x-4">
-            {r.rent.sources.slice(0, 3).map((s) => (
-              <Source key={s} href={s}>{new URL(s).hostname}</Source>
-            ))}
-          </div>
+          <p className="mt-1 text-ink-2">{plural(t, lang, "addr.rent.sample", r.rent.sampleSize)}</p>
+          {r.rent.sampleSize < 5 && <p className="mt-1 text-ink-2">{t("addr.rent.limited")}</p>}
+          {r.rent.sources.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-x-4">
+              {r.rent.sources.slice(0, 3).map((s) => (
+                <Source key={s} href={s}>{hostname(s)}</Source>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <p className="text-ink-2">{t("addr.rent.none")}</p>
       )}
       {!!r.additionalRentals?.length && (
         <section className="mt-4 space-y-3 border-t border-rule pt-4">
-          <h3 className="font-semibold">Additional asking rents</h3>
-          {r.additionalRentals.slice(0, 6).map(item => (
+          <h4 className="font-semibold">{t("addr.rent.more")}</h4>
+          {r.additionalRentals.slice(0, 6).map((item) => (
             <div key={item.source}>
-              <p className="font-semibold">{usd(item.monthlyUsd, lang)}/month</p>
-              <p className="text-sm">{item.address}</p>
-              <Source href={item.source}>{new URL(item.source).hostname}</Source>
+              <p className="tabular font-semibold">
+                {usd(item.monthlyUsd, lang)} {t("addr.rent.perMonth")}
+              </p>
+              <p>{item.address}</p>
+              <Source href={item.source}>{hostname(item.source)}</Source>
             </div>
           ))}
         </section>
@@ -153,7 +191,7 @@ export function RentCard({ r, demo }: { r: AddressReport; demo: boolean }) {
 export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
   const { t } = useLang();
   return (
-    <Card title={t("addr.quotes.title")} action={demo && <Badge kind="demo" />}>
+    <Card title={t("addr.quotes.title")} action={(demo || demoFor(r, "quotes")) && <DemoBadge />}>
       {r.quotes.length === 0 ? (
         <p className="text-ink-2">{t("addr.quotes.none")}</p>
       ) : (
@@ -163,7 +201,7 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
               <Quote aria-hidden className="mt-1 size-5 shrink-0 text-ink-2" />
               <div>
                 <blockquote className="text-lg">{q.text}</blockquote>
-                <Source href={q.sourceUrl}>{q.site}</Source>
+                <Source href={q.sourceUrl || undefined}>{q.site}</Source>
               </div>
             </li>
           ))}
@@ -171,11 +209,9 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
       )}
       {!!r.discussions?.length && (
         <section className="mt-4 space-y-3 border-t border-rule pt-4">
-          <h3 className="font-semibold">Indexed public discussions</h3>
-          <p className="text-sm text-ink-2">
-            Search summaries, not independently verified tenant reviews.
-          </p>
-          {r.discussions.map(d => (
+          <h4 className="font-semibold">{t("addr.quotes.discussions")}</h4>
+          <p className="text-ink-2">{t("addr.quotes.discussionsNote")}</p>
+          {r.discussions.map((d) => (
             <div key={d.sourceUrl} className="space-y-1">
               <p className="font-semibold">{d.title}</p>
               <p>{d.summary}</p>
@@ -184,25 +220,37 @@ export function QuotesCard({ r, demo }: { r: AddressReport; demo: boolean }) {
           ))}
         </section>
       )}
-      <p className="mt-2 text-sm text-ink-2">{t("addr.quotes.note")}</p>
+      {r.quotes.length > 0 && <p className="mt-2 text-sm text-ink-2">{t("addr.quotes.note")}</p>}
     </Card>
   );
 }
 
+function stepLabel(t: (k: string) => string, l: Step) {
+  const code = stepCode(l);
+  const key = code ? `addr.step.${code}` : "";
+  const label = key ? t(key) : key;
+  if (key && label !== key) return label.replace("{site}", l.param ?? "");
+  return l.site.endsWith(DEMO_SUFFIX) ? l.site.slice(0, -DEMO_SUFFIX.length) : l.site;
+}
+
 export function RunLog({ r }: { r: AddressReport }) {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   if (r.runLog.length === 0) return null;
+  const secs = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return (
     <details open className="rounded-[var(--radius-control)] border border-rule bg-sheet px-4 py-2">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
         <Timer aria-hidden className="size-5" /> {t("addr.runlog")}
       </summary>
-      <ul className="tabular pb-2 text-sm">
-        {r.runLog.map((l) => (
-          <li key={l.site} className="flex justify-between gap-3 py-1">
-            <span>{l.site}</span>
-            <span className={l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}>
-              {(l.ms / 1000).toFixed(1)} s, {l.empty ? "No results" : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
+      <ul className="tabular divide-y divide-rule pb-2">
+        {r.runLog.map((l, i) => (
+          <li key={`${l.site}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2">
+            <span className="flex flex-wrap items-center gap-2">
+              {stepLabel(t, l)}
+              {isDemoStep(l) && <DemoBadge />}
+            </span>
+            <span className={`whitespace-nowrap ${l.empty ? "text-ink-2" : l.ok ? "text-ok" : "text-alert"}`}>
+              {l.ms < 100 ? t("addr.runlog.instant") : `${secs.format(l.ms / 1000)} s`}, {l.empty ? t("addr.runlog.empty") : l.ok ? t("addr.runlog.ok") : t("addr.runlog.fail")}
             </span>
           </li>
         ))}

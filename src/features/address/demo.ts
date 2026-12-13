@@ -11,7 +11,7 @@ export function demoReport(t: Target): AddressReport {
   return {
     building: { bbl: t.bbl ?? "0000000000", bin: t.bin, address: t.label, borough: t.borough ?? "", lat: t.lat, lon: t.lon },
     repairSpeed: { medianDays: 9, confirmedRepairs: 14, demo: true },
-    scamFlags: { reusedPhotoUrls: ["https://example.com/listing-photo-elsewhere"], listerMatchesDeedOwner: false },
+    scamFlags: { reusedPhotoUrls: [], listerMatchesDeedOwner: null },
     city: {
       building: { bbl: t.bbl ?? "0000000000", address: t.label, borough: t.borough ?? "", lat: t.lat, lon: t.lon },
       categories: [
@@ -25,16 +25,15 @@ export function demoReport(t: Target): AddressReport {
         { date: "2026-10-12", source: "hpd", category: "mold_leak", text: "Class B violation: water leak in bathroom ceiling" },
       ],
     },
-    rent: { medianUsd: 2650, sampleSize: 18, sources: ["https://example.com/rentals-nearby"] },
+    rent: { medianUsd: 2650, sampleSize: 18, sources: [] },
     quotes: [
-      { text: "Heat goes out most winters and takes a few days to come back.", sourceUrl: "https://example.com/review-1", site: "Demo data" },
-      { text: "The super is responsive, but repairs are often patched rather than fixed.", sourceUrl: "https://example.com/review-2", site: "Demo data" },
+      { text: "Heat goes out most winters and takes a few days to come back.", sourceUrl: "", site: "Demo data" },
+      { text: "The super is responsive, but repairs are often patched rather than fixed.", sourceUrl: "", site: "Demo data" },
     ],
     nearbyViolations: [around(0.0012, 0.0006, 7), around(-0.0009, 0.0011, 3), around(0.0004, -0.0014, 12), around(-0.0015, -0.0005, 2)],
     runLog: [
-      { site: "Rental listings", ms: 4200, ok: true },
-      { site: "Tenant reviews", ms: 5100, ok: true },
-      { site: "Photo reuse check", ms: 3900, ok: true },
+      { site: "Asking rents", code: "rent", demo: true, ms: 4200, ok: true },
+      { site: "Tenant reviews", code: "quotes", demo: true, ms: 5100, ok: true },
     ],
   };
 }

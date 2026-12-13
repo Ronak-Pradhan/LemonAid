@@ -115,6 +115,10 @@ it("without a String key, rent and quotes replay demo data and the run log says 
   expect(report.repairSpeed).toEqual({ medianDays: 6, confirmedRepairs: 23, demo: true });
   const demoSites = report.runLog.filter(row => row.site.endsWith(" - demo data")).map(row => row.site).sort();
   expect(demoSites).toEqual(["Asking rents (String) - demo data", "Tenant quotes (String) - demo data"]);
+  // Each row carries a stable code (localized on the client) and a demo flag.
+  expect(report.runLog.filter(row => row.demo).map(row => row.code).sort()).toEqual(["quotes", "rent"]);
+  expect(report.runLog).toContainEqual(expect.objectContaining({ site: "NYC address", code: "address", ok: true }));
+  expect(report.runLog.find(row => row.code === "address")).not.toHaveProperty("demo");
 });
 
 it("a building with no recorded quotes gets none, even in demo mode", async () => {
