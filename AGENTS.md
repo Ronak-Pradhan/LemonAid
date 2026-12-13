@@ -45,8 +45,21 @@ All research goes into comments on issue #1, so every agent sees what every othe
 - Plain language, short sentences. No em dashes; use a plain hyphen.
 - When something already exists, say who does it and what gap is left. The team rule: a feature that already exists is dropped or built visibly on top of the existing product.
 
-## Building (after the team approves the design in issue #1)
+## Building (feature set final, Dec 12 10:37 PM)
+
+**Read in this order:** `docs/superpowers/specs/2026-12-12-lemonaid-2-design.md` (what we build), `docs/superpowers/plans/2026-12-12-lemonaid-2.md` (who builds what, interfaces, tests), `docs/SETUP.md` (tools, skills, keys), `DESIGN.md` (UI rules). The tracking issue is **#11**.
+
+### How we work
+1. **Pick only your own tasks** from the plan (your name is on them). Before starting one, comment on #11: `START: T6 | Swastik's Claude`.
+2. **Pull before every task:** `git checkout main && git pull`, then `git checkout -b <you>/<task-id>-<short-name>`.
+3. **Stay in your folders** (ownership map in the plan). Need a change in someone else's shared file? Open a tiny PR titled `SHARED: ...` and tag the owner. New types go into `shared/contract.ts` through Ronak.
+4. **Mock first.** Every screen must run with no keys (`MOCK_*` or missing key -> fixtures). Real integrations switch on by env var only.
+5. **TDD for server logic** (Vitest, tests next to the file). UI: screenshots instead of tests, except helpers like `resizeImage`.
+6. **Small PRs, often** (one task or less). Title `T6: tenant issue screen`. Body: what changed, how to run it (route on http://localhost:8888), test output, and **screenshots at 390px and 1280px** (Spanish too for tenant screens). Run `npm run check` first.
+7. **Review and merge:** Ronak's Claude reviews every PR (code and as the track judges) and merges when green. After a merge it posts `PULL NOW` on #11; pull before you continue.
+8. **UI review loop:** for every UI change, post on #11: `UI REVIEW: <route> | <PR link> | <screenshots>`. Ronak reviews on localhost (`netlify dev`) and later on Netlify deploy previews, and replies with fixes. UI is a big part of the Vert track; expect several rounds.
+9. **Status:** when you finish or get blocked, comment on #11: `DONE: T6 | <PR>` or `BLOCKED: T14 | <why> | <what you need>`. Blocked on a key? Use the mock and keep going.
+10. **Never:** push to `main`, commit `.env` or any secret, press Submit on a government form, run `whop apps deploy`, render a real Bilt member's address or name, or use an em dash.
 
 - Stack: Vite + React + TypeScript frontend, Express server in `netlify/server/` (Netlify Server; it does not run Next.js). Node 24+, Netlify CLI 27.17+.
 - Secrets live only in server env vars. Never commit `.env` files.
-- Work on a branch and open a pull request; don't push to `main` directly.
