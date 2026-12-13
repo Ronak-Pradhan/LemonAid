@@ -36,10 +36,10 @@ export function validateBuildingRent(
   const units = new Map<string, BuildingRental>();
   for (const row of data.units.slice(0, 100)) {
     if (!row || typeof row !== "object" || (row.street && !matchesStreet(row.street)) || row.available !== true ||
-        typeof row.unit !== "string" || !/^[a-z0-9][a-z0-9 -]{0,19}$/i.test(row.unit.trim()) ||
+        typeof row.unit !== "string" || !/^[a-z0-9][a-z0-9 -]{0,19}$/i.test(row.unit.trim().replace(/^#\s*/, "")) ||
         !/\d/.test(row.unit) || !Number.isInteger(row.bedrooms) || row.bedrooms < 0 || row.bedrooms > 8 ||
         !validMonthlyRent(row.monthlyUsd)) continue;
-    const unit = row.unit.trim().toUpperCase();
+    const unit = row.unit.trim().replace(/^#\s*/, "").toUpperCase();
     const key = unit.replace(/[^A-Z0-9]/g, "");
     if (units.has(key)) continue;
     units.set(key, { unit, bedrooms: row.bedrooms, monthlyUsd: row.monthlyUsd,

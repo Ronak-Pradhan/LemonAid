@@ -29,3 +29,16 @@ describe("building rental validation", () => {
     expect(parse({ ...data, units: [row, { ...row, unit: "25-c" }, { ...row, unit: "26A", bedrooms: 2, monthlyUsd: 7000 }] })?.units.map(u => u.bedrooms)).toEqual([0,2]);
   });
 });
+
+it("accepts apartment numbers prefixed with a hash", () => {
+  const result = parse({ ...data, units: [
+    { ...row, unit: "#3603", bedrooms: 1, monthlyUsd: 4665 },
+    { ...row, unit: "#PH3", bedrooms: 1, monthlyUsd: 5575 },
+    { ...row, unit: "#45-1", bedrooms: 2, monthlyUsd: 7580 },
+    { ...row, unit: "#3502", bedrooms: 2, monthlyUsd: 7300 },
+  ] });
+  expect(result?.units).toHaveLength(4);
+  expect(result?.units.map(u => u.unit)).toEqual([
+    "3603", "PH3", "3502", "45-1"
+  ]);
+});

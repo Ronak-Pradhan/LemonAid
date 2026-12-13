@@ -16,15 +16,60 @@ function Source({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function RepairSpeedCard({ r, demo }: { r: AddressReport; demo: boolean }) {
+export function RepairSpeedCard({ r }: { r: AddressReport; demo: boolean }) {
   const { t } = useLang();
   const s = r.repairSpeed;
+  const city = r.cityRepairStats;
+
+  const confirmed = !s.demo && s.confirmedRepairs > 0;
+  const benchmark = city?.violations ?? city?.complaints;
+
   return (
-    <Card tone="record" title={t("addr.speed.title")} action={(s.demo || demo) && <Badge kind="demo" />}>
-      {s.confirmedRepairs > 0 ? (
-        <Figure value={`${s.medianDays}`} unit={t("addr.days")} caption={`${t("addr.speed.caption")} ${s.confirmedRepairs} ${t("addr.speed.repairs")}`} />
+    <Card tone="record" title={t("addr.speed.title")}>
+      {confirmed ? (
+        <Figure
+          value={`${s.medianDays}`}
+          unit={t("addr.days")}
+          caption={`Median resident-confirmed repair time across ${s.confirmedRepairs} LemonAid records.`}
+        />
+      ) : benchmark ? (
+        <>
+          <Figure
+            value={`${benchmark.medianDays}`}
+            unit={t("addr.days")}
+            caption={city?.violations
+              ? `Median HPD violation status duration, across ${benchmark.sampleSize} closed violations.`
+              : `Median NYC 311 complaint closure time, across ${benchmark.sampleSize} closed complaints.`}
+          />
+          <p className="mt-2 text-sm text-ink-2">
+            Government records from the last 2 years.
+            Closure does not necessarily establish that a resident confirmed a repair.
+          </p>
+        </>
       ) : (
-        <p className="text-ink-2">{t("addr.speed.none")}</p>
+        <p className="text-ink-2">
+          Insufficient repair or government closure records to calculate a reliable duration.
+        </p>
+      )}
+
+      {city && (
+        <div className="mt-3 space-y-2 text-sm">
+          {city.complaints && (
+            <p>311 median closure: {city.complaints.medianDays} days ({city.complaints.sampleSize} complaints)</p>
+          )}
+          {city.violations && (
+            <p>HPD median status duration: {city.violations.medianDays} days ({city.violations.sampleSize} violations)</p>
+          )}
+          <p>Historical HPD records: {city.openViolations} open, {city.closedViolations} closed.</p>
+          {city.categories.filter(c => c.sampleSize >= 3).map(c => (
+            <div key={c.category} className="flex justify-between gap-2">
+              <span>{t(`cat.${c.category}`)}</span>
+              <span>{c.medianDays} days ({c.sampleSize})</span>
+            </div>
+          ))}
+          <Source href="https://data.cityofnewyork.us/d/erm2-nwe9">NYC 311 records</Source>
+          <Source href="https://data.cityofnewyork.us/d/wvxf-dwi5">HPD records</Source>
+        </div>
       )}
     </Card>
   );
@@ -76,7 +121,9 @@ export function CityRecordsCard({ r, demo }: { r: AddressReport; demo: boolean }
   return (
     <Card tone="record" title={t("addr.city.title")} action={demo && <Badge kind="demo" />}>
       {cats.length === 0 ? (
-        <p>{t("addr.city.none")}</p>
+        <p>{r.runLog.some(l => l.site === "Building history" && !l.ok)
+          ? "City records could not be retrieved. This does not mean the building has no violations."
+          : t("addr.city.none")}</p>
       ) : (
         <>
           <p className="mb-3">

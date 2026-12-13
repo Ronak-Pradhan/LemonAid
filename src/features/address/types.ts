@@ -5,6 +5,14 @@ import type { BuildingInfo, BuildingResponse } from "@shared/contract";
   Kept here until Daanvir adds it to shared/contract.ts; then import it from there.
 */
 export type AddressReport = {
+  cityRepairStats?: {
+    complaints: { medianDays: number; sampleSize: number } | null;
+    violations: { medianDays: number; sampleSize: number } | null;
+    openViolations: number;
+    closedViolations: number;
+    periodYears: number;
+    categories: { category: string; medianDays: number; sampleSize: number }[];
+  } | null;
   building: BuildingInfo;
   repairSpeed: { medianDays: number; confirmedRepairs: number; demo: boolean };
   scamFlags: { reusedPhotoUrls: string[]; listerMatchesDeedOwner: boolean | null };
@@ -18,6 +26,14 @@ export type AddressReport = {
       netEffectiveUsd: number | null; squareFeet: number | null; sourceUrl: string }[];
   } | null;
   quotes: { text: string; sourceUrl: string; site: string }[];
+  reputation?: {
+    sourceUrl: string;
+    rating: number | null;
+    reviewCount: number | null;
+    management: string;
+    concerns: string[];
+    positives: string[];
+  } | null;
   discussions?: {
     title: string;
     summary: string;
