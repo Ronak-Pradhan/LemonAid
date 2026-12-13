@@ -1,3 +1,5 @@
+import BuildingFlow from "./features/building/BuildingFlow";
+import NewcomerTraps from "./features/newcomer/NewcomerTraps";
 import { Route, Routes } from "react-router";
 import { Home } from "./features/home/Home.tsx";
 import { KitPage } from "./features/kit/KitPage.tsx";
@@ -23,8 +25,8 @@ export function AppRoutes() {
       <Route path="/p/:id" element={<ProJob />} />
       <Route path="/escalate/:id" element={<Placeholder name="File with 311" task="T11" />} />
       <Route path="/address" element={<AddressScreen />} />
-      <Route path="/building" element={<Placeholder name="Building history" task="T9" />} />
-      <Route path="/newcomer" element={<Placeholder name="Newcomer cost check" task="T9" />} />
+      <Route path="/building" element={<BuildingFlow initialAddress="" />} />
+      <Route path="/newcomer" element={<NewcomerTraps />} />
       <Route path="/kit" element={<KitPage />} />
       <Route path="*" element={<Placeholder name="Page not found" />} />
     </Routes>

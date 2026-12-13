@@ -1,0 +1,119 @@
+import { Router } from "express";
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { isMock } from "../lib/mock.ts";
+import { hub } from "../lib/realtime.ts";
+import { getStore } from "../lib/store.ts";
+import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
+import type { RepairIssue } from "../../../shared/contract.ts";
+
+const fixtureDir = path.resolve(process.cwd(), "fixtures/string");
+const endpoint = "/issues/:id/escalate";
+type Session = { runId: string; liveViewUrl: string };
+
+export function createEscalateRouter(storeFor = getStore, publish = hub.publish) {
+  const router = Router();
+  const starting = new Map<string, Promise<Session>>();
+  const active = new Map<string, Session>();
+
+  // T2 identifies landlord and pro links by the presence of a token.
+  router.use(endpoint, (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if ("t" in req.query || req.body?.token || req.body?.t) {
+      res.status(403).json({ error: "Open this session from your tenant repair record." });
+    } else next();
+  });
+
+  router.get(endpoint, async (req, res) => {
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
+    if (!issue) return void res.status(404).json({ error: "Repair record not found." });
+    const run = issue.escalation;
+    const replay = run?.runId.startsWith("replay-");
+    const liveViewUrl = run && (replay ? replayUrl(issue.id, run.runId) : active.get(issue.id)?.liveViewUrl);
+    const start = issue.events.findLastIndex(e => e.kind === "string.started");
+    res.json({
+      lang: issue.lang, mode: isMock("string") ? "replay" : "live",
+      session: run && { ...run, liveViewUrl, mode: replay ? "replay" : "live",
+        interrupted: !run.stoppedAt && !active.has(issue.id) && !starting.has(issue.id) },
+      events: issue.events.slice(Math.max(0, start)).filter(e => e.kind.startsWith("string.")),
+    });
+  });
+
+  router.get(endpoint + "/replay/:runId", async (req, res) => {
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
+    if (!issue || issue.escalation?.runId !== req.params.runId || !req.params.runId.startsWith("replay-")) {
+      return void res.sendStatus(404);
+    }
+    const last = issue.events.findLast(e => e.kind === "string.step" || e.kind === "string.started");
+    const frame = recording.steps.find(s => stepText[s.action as keyof typeof stepText] === last?.text) ?? recording.steps[0];
+    res.sendFile(frame.screenshot, { root: fixtureDir, cacheControl: false });
+  });
+
+  async function start(issue: RepairIssue, replay: boolean): Promise<Session> {
+    const store = await storeFor();
+    const runId = (replay ? "replay-" : "live-") + randomUUID();
+    const live = replay ? undefined : await openLive311(issue, runId);
+    const session = { runId, liveViewUrl: live?.liveViewUrl ?? replayUrl(issue.id, runId) };
+
+    // Reload before each write so a long-running handoff preserves intervening edits.
+    async function record(kind: string, text: string, review = false) {
+      const latest = await store.getIssue(issue.id);
+      if (!latest || (kind !== "string.started" && latest.escalation?.runId !== runId)) throw Error("Run was replaced.");
+      latest.escalation = review ? { runId, stoppedAt: "review" } : { runId };
+      if (review) latest.status = "escalated";
+      latest.events.push({ at: new Date().toISOString(), actor: "system", kind, text });
+      await store.putIssue(latest);
+      publish(latest);
+    }
+
+    try {
+      await record("string.started", replay ? "Started the demo replay." : "Started the live practice session.");
+    } catch (error) {
+      await live?.close().catch(() => {});
+      throw error;
+    }
+    active.set(issue.id, session);
+    const progress = (step: keyof typeof stepText) => record("string.step", stepText[step], step === "review");
+    async function finish() {
+      try {
+        if (live) await live.run(progress);
+        else await replay311(progress);
+      } catch {
+        await record("string.failed", "Session interrupted before Review.");
+      } finally {
+        active.delete(issue.id);
+        await live?.close().catch(() => {});
+      }
+    }
+    void finish().catch(() => { /* The status endpoint detects an interrupted run after a store failure. */ });
+    return session;
+  }
+
+  router.post(endpoint, async (req, res) => {
+    if (req.body?.consent !== true) return void res.status(400).json({ error: "Your consent is required to start." });
+    const issue = await (await storeFor()).getIssue(String(req.params.id));
+    if (!issue) return void res.status(404).json({ error: "Repair record not found." });
+    const current = active.get(issue.id);
+    if (current) return void res.json(current);
+    if (issue.escalation?.stoppedAt === "review") {
+      const { runId } = issue.escalation;
+      return void res.json({ runId, liveViewUrl: runId.startsWith("replay-")
+        ? replayUrl(issue.id, runId) : "/escalate/" + encodeURIComponent(issue.id) });
+    }
+    let pending = starting.get(issue.id);
+    if (!pending) {
+      pending = start(issue, isMock("string") || req.body.replay === true);
+      starting.set(issue.id, pending);
+    }
+    try {
+      res.json(await pending);
+    } catch {
+      res.status(503).json({ error: "Could not open the session. Try the demo replay." });
+    } finally {
+      starting.delete(issue.id);
+    }
+  });
+  return router;
+}
+
+export const router = createEscalateRouter();
