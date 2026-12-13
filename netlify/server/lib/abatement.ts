@@ -20,8 +20,8 @@ const DAY_MS = 86_400_000;
 
 /**
  * Daily rent = monthly * 12 / 365. low/high = daily rent * days * pct.
- * Low is rounded down and high to the nearest dollar, which reproduces the
- * spec's example ($2,400 rent, 21 days without hot water -> $248-$414).
+ * Both ends are rounded down to whole dollars (a conservative estimate); this
+ * reproduces the spec's example ($2,400 rent, 21 days without hot water -> $248-$414).
  */
 export function estimate(category: Category, monthlyRentUsd: number, from: string, now: Date): AbatementEstimate {
   const row = abatementTable[category];
@@ -34,7 +34,7 @@ export function estimate(category: Category, monthlyRentUsd: number, from: strin
   const owedForPeriod = ((monthlyRentUsd * 12) / 365) * days;
   return {
     lowUsd: Math.floor((owedForPeriod * row.lowPct) / 100),
-    highUsd: Math.round((owedForPeriod * row.highPct) / 100),
+    highUsd: Math.floor((owedForPeriod * row.highPct) / 100),
     days,
     lowPct: row.lowPct,
     highPct: row.highPct,
