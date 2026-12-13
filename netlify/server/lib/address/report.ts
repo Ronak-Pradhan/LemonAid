@@ -94,7 +94,7 @@ export async function addressReport(query: string): Promise<AddressReport> {
 
     // Prioritize exact-building inventory. The shared budget also covers any
     // optional listing/scam calls; no expensive multi-provider fan-out.
-    const buildingRent = mock ? null : await read("Exact building availability", async () =>
+    const buildingRentPromise = mock ? Promise.resolve(null) : read("Exact building availability", async () =>
       buildingRentals(building, await zip, signal)).catch(() => null);
     const rent = mock ? demoRentCard(false) : read("Realtor.com asking rents", async () => {
       const z = await zip;
@@ -117,6 +117,7 @@ export async function addressReport(query: string): Promise<AddressReport> {
       })).then(found => found.flat());
     const [city, nearbyPoints, prices, excerpts, ownerMatch, photoResults, repairSpeed, indexedDiscussions, extraRentals] =
       await Promise.all([history, nearby, rent, quotes, matches, photos, speed, discussions, additionalRentals]);
+    const buildingRent = await buildingRentPromise;
     return { building, city: { building, ...city }, nearbyViolations: nearbyPoints, rent: prices, quotes: excerpts, repairSpeed,
       buildingRent, discussions: indexedDiscussions, additionalRentals: extraRentals,
       scamFlags: { reusedPhotoUrls: photoResults, listerMatchesDeedOwner: ownerMatch }, runLog };

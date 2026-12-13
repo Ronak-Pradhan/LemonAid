@@ -55,13 +55,13 @@ async function request(endpoint: "search" | "fetch", payload: object, signal: Ab
     }, body: JSON.stringify(payload),
   });
   const status = Number(response.headers.get("x-status-code") ?? 200);
-  if (!test && response.status === 402) blockedUntil = Date.now() + 5 * 60_000;
+  if (!test && (response.status === 402 || status === 402)) blockedUntil = Date.now() + 5 * 60_000;
   if (!response.ok || status < 200 || status >= 300) {
     console.warn("[String]", endpoint, {
       httpStatus: response.status,
       upstreamStatus: status
     });
-    throw new Error(response.status === 402 ? "String credits unavailable (402)" : "String source unavailable");
+    throw new Error((response.status === 402 || status === 402) ? "String credits unavailable (402)" : "String source unavailable");
   }
   if (test) return response;
   const body = await response.text();
@@ -71,7 +71,7 @@ async function request(endpoint: "search" | "fetch", payload: object, signal: Ab
     const empty = !parsed || parsed.extracted === false ||
       Object.values(parsed).some(value => Array.isArray(value) && value.length === 0);
     if (responseCache.size >= 200) responseCache.delete(responseCache.keys().next().value!);
-    responseCache.set(key, { body, checkedAt, expires: Date.now() + (empty ? 15 : 360) * 60_000 });
+    responseCache.set(key, { body, checkedAt, expires: Date.now() + (empty ? 5 : endpoint === "fetch" ? 15 : 360) * 60_000 });
   } catch { /* Do not cache non-JSON responses. */ }
   return new Response(body, { headers: { "Content-Type": "application/json", "x-lemonaid-checked-at": checkedAt } });
 }
@@ -303,7 +303,8 @@ export async function buildingRentals(building: BuildingInfo, zip: string | null
   };
   // A known official source is a shortcut, not a hardcoded rent or unit inventory.
   if (canonicalStreet(street) === "180 ashland pl" && building.borough.toLowerCase() === "brooklyn") {
-    add("https://theeverlybk.com/availability/");
+    add("https://streeteasy.com/building/the-everly");
+    add("https://rockrose.com/building/the-everly/");
   }
   const discover = async () => {
     const response = await request("search", {

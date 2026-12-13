@@ -35,7 +35,7 @@ export function validateBuildingRent(
       (zip && data.zip !== zip) || !Array.isArray(data.units)) return null;
   const units = new Map<string, BuildingRental>();
   for (const row of data.units.slice(0, 100)) {
-    if (!row || typeof row !== "object" || !matchesStreet(row.street) || row.available !== true ||
+    if (!row || typeof row !== "object" || (row.street && !matchesStreet(row.street)) || row.available !== true ||
         typeof row.unit !== "string" || !/^[a-z0-9][a-z0-9 -]{0,19}$/i.test(row.unit.trim()) ||
         !/\d/.test(row.unit) || !Number.isInteger(row.bedrooms) || row.bedrooms < 0 || row.bedrooms > 8 ||
         !validMonthlyRent(row.monthlyUsd)) continue;
