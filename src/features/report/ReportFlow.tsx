@@ -1,0 +1,316 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { Camera, ExternalLink, FileText, ImageUp, Send, TriangleAlert } from "lucide-react";
+import type {
+  AnalyzeResponse,
+  CreateIssueRequest,
+  CreateIssueResponse,
+  LetterResponse,
+  PhotoResponse,
+  RightsResponse,
+} from "@shared/contract";
+import { Badge, Button, CATEGORY_ICON, Card, SEVERITY_CLASS, SkeletonLines, cx } from "../../components/ui/index.ts";
+import { ApiFailure, api } from "../../lib/api.ts";
+import { useLang } from "../../lib/i18n.tsx";
+import { resizeImage } from "../../lib/resizeImage.ts";
+import { DEMO_ANALYZE, DEMO_LETTER, DEMO_RIGHTS } from "./demo.ts";
+import { Letter } from "./Letter.tsx";
+
+const PHASES = ["report.phase.0", "report.phase.1", "report.phase.2"];
+
+/** Calls the API; while a route is not merged yet (404) it returns the demo stand-in instead. */
+async function orDemo<T>(call: () => Promise<T>, demo: () => T, onDemo: () => void): Promise<T> {
+  try {
+    return await call();
+  } catch (err) {
+    if (err instanceof ApiFailure && err.status === 404) {
+      onDemo();
+      return demo();
+    }
+    throw err;
+  }
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={`step-${n}`} className="space-y-4 rounded-[var(--radius-surface)] border border-rule bg-sheet p-4 sm:p-6">
+      <h2 id={`step-${n}`} className="flex items-center gap-3 text-2xl font-bold">
+        <span aria-hidden className="tabular grid size-9 shrink-0 place-items-center rounded-full bg-ink text-lg text-white">{n}</span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const field = "mt-1 block min-h-12 w-full rounded-[var(--radius-control)] border-2 border-rule-strong bg-sheet px-3 text-base text-ink placeholder:text-ink-2/70 focus:border-ink";
+const label = "block font-semibold";
+
+export function ReportFlow() {
+  const { lang, t } = useLang();
+  const navigate = useNavigate();
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [resized, setResized] = useState<Blob | null>(null);
+  const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
+  const [rights, setRights] = useState<RightsResponse | null>(null);
+  const [letter, setLetter] = useState<LetterResponse | null>(null);
+  const [address, setAddress] = useState("");
+  const [unit, setUnit] = useState("");
+  const [rent, setRent] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState("");
+  const [phase, setPhase] = useState(0);
+  const [error, setError] = useState<{ at: string; msg: string } | null>(null);
+  const [demo, setDemo] = useState(false);
+  const markDemo = () => setDemo(true);
+
+  useEffect(() => () => URL.revokeObjectURL(preview), [preview]);
+
+  useEffect(() => {
+    if (busy !== "analyze") return;
+    const timer = setInterval(() => setPhase((p) => Math.min(p + 1, PHASES.length - 1)), 2500);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  const found = (analysis?.issues.length ?? 0) > 0;
+
+  function resetResults() {
+    setAnalysis(null);
+    setRights(null);
+    setLetter(null);
+    setError(null);
+  }
+
+  async function run(at: string, task: () => Promise<void>) {
+    setBusy(at);
+    setError(null);
+    try {
+      await task();
+    } catch (err) {
+      setError({ at, msg: err instanceof Error ? err.message : "That step did not finish." });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const analyze = () => {
+    setPhase(0);
+    return run("analyze", async () => {
+      resetResults();
+      const blob = await resizeImage(file!);
+      setResized(blob);
+      const form = new FormData();
+      form.append("image", blob, "photo.jpg");
+      form.append("lang", lang);
+      const result = await orDemo(() => api<AnalyzeResponse>("/api/analyze-photo", { method: "POST", body: form }), () => DEMO_ANALYZE, markDemo);
+      setAnalysis(result);
+      if (result.issues.length > 0) {
+        const cats = [...new Set(result.issues.map((i) => i.category))];
+        setRights(await orDemo(() => api<RightsResponse>("/api/rights", { method: "POST", json: { categories: cats, lang } }), () => DEMO_RIGHTS, markDemo));
+      }
+    });
+  };
+
+  const writeLetter = () =>
+    run("letter", async () => {
+      setLetter(
+        await orDemo(
+          () =>
+            api<LetterResponse>("/api/letter", {
+              method: "POST",
+              json: { address: address.trim(), unit: unit.trim(), issues: analysis!.issues, lang, tenant_name: name.trim() || undefined },
+            }),
+          () => DEMO_LETTER(address.trim(), unit.trim()),
+          markDemo,
+        ),
+      );
+    });
+
+  const send = () =>
+    run("send", async () => {
+      const form = new FormData();
+      form.append("image", resized ?? file!, "before.jpg");
+      const photo = await api<PhotoResponse>("/api/photos", { method: "POST", body: form });
+      const body: CreateIssueRequest = {
+        address: address.trim(),
+        unit: unit.trim(),
+        lang,
+        monthlyRentUsd: Number(rent) > 0 ? Number(rent) : undefined,
+        detected: analysis!.issues,
+        beforePhotoUrl: photo.url,
+      };
+      let created: CreateIssueResponse;
+      try {
+        created = await api<CreateIssueResponse>("/api/issues", { method: "POST", json: body });
+      } catch (err) {
+        if (err instanceof ApiFailure && err.status === 404) {
+          navigate("/issue/demo");
+          return;
+        }
+        throw err;
+      }
+      await api(`/api/issues/${created.issue.id}/notice`, { method: "POST", json: {} });
+      sessionStorage.setItem(`landlordUrl:${created.issue.id}`, created.landlordUrl);
+      navigate(`/issue/${created.issue.id}`);
+    });
+
+  const errorFor = (at: string) =>
+    error?.at === at && (
+      <div role="alert" className="flex gap-3 rounded-[var(--radius-control)] border-2 border-alert bg-alert-tint p-4">
+        <TriangleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-alert" />
+        <p>
+          <strong>{error.msg}</strong> {t("report.retry")}
+        </p>
+      </div>
+    );
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <header>
+        <h1 className="text-4xl font-extrabold">{t("report.title")}</h1>
+        <p className="mt-2 text-lg text-ink-2">{t("report.lede")}</p>
+        {demo && (
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-ink-2">
+            <Badge kind="demo" /> {t("report.demo")}
+          </p>
+        )}
+      </header>
+
+      <Step n={1} title={t("report.step.photo")}>
+        <label
+          className={cx(
+            "relative flex min-h-52 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[var(--radius-control)] border-2 border-dashed border-rule-strong bg-paper text-center",
+            "hover:border-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-info",
+          )}
+        >
+          {preview ? (
+            <img src={preview} alt={t("report.photo.alt")} className="max-h-80 w-full object-contain" />
+          ) : (
+            <span className="flex flex-col items-center gap-2 p-6">
+              <Camera aria-hidden className="size-10" />
+              <span className="text-lg font-bold">{t("report.photo.pick")}</span>
+              <span className="text-ink-2">{t("report.photo.hint")}</span>
+            </span>
+          )}
+          {preview && (
+            <span className="absolute right-3 bottom-3 inline-flex min-h-10 items-center gap-1 rounded-[var(--radius-control)] border border-rule bg-sheet px-3 font-semibold">
+              <ImageUp aria-hidden className="size-4" /> {t("report.photo.change")}
+            </span>
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            disabled={!!busy}
+            onChange={(e) => {
+              const next = e.target.files?.[0] ?? null;
+              setFile(next);
+              setResized(null);
+              setPreview(next ? URL.createObjectURL(next) : "");
+              resetResults();
+            }}
+          />
+        </label>
+        <Button size="lg" block disabled={!file} loading={busy === "analyze"} onClick={analyze}>
+          {busy === "analyze" ? t(PHASES[phase]) : t("report.check")}
+        </Button>
+        <p aria-live="polite" className="sr-only">{busy === "analyze" ? t(PHASES[phase]) : ""}</p>
+        {busy === "analyze" && <SkeletonLines lines={3} label={t(PHASES[phase])} />}
+        {errorFor("analyze")}
+      </Step>
+
+      {analysis && (
+        <Step n={2} title={t("report.step.found")}>
+          <p lang={lang} className="text-lg">{analysis.summary}</p>
+          {!found ? (
+            <Card tone="wait">{t("report.none")}</Card>
+          ) : (
+            <ul className="space-y-3">
+              {analysis.issues.map((issue, i) => {
+                const Icon = CATEGORY_ICON[issue.category];
+                return (
+                  <li key={i} className="rounded-[var(--radius-control)] border border-rule p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span lang={lang} className="flex items-center gap-2 text-lg font-bold">
+                        <Icon aria-hidden className="size-5 shrink-0" /> {issue.label}
+                      </span>
+                      <span className={cx("rounded-md px-2 py-0.5 text-sm font-semibold", SEVERITY_CLASS[issue.severity])}>{t(`sev.${issue.severity}`)}</span>
+                    </div>
+                    <p lang={lang} className="mt-1">{issue.evidence}</p>
+                    <p className="tabular mt-1 text-sm text-ink-2">
+                      {Math.round(issue.confidence * 100)}% {t("report.sure")}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {rights && (
+            <div className="space-y-4 border-t border-rule pt-4">
+              <h3 className="text-xl font-bold">{t("report.step.rights")}</h3>
+              <ul className="space-y-4">
+                {rights.rights.map((r, i) => (
+                  <li key={i} lang={lang} className="border-l-4 border-ink pl-4">
+                    <p className="font-bold">{r.rule}</p>
+                    <p className="mt-1">{r.what_to_do}</p>
+                    <a href={r.source_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-info underline underline-offset-4">
+                      {t("report.source")} <ExternalLink aria-hidden className="size-4" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm text-ink-2">{t("report.notAdvice")}</p>
+            </div>
+          )}
+        </Step>
+      )}
+
+      {found && (
+        <Step n={3} title={t("report.step.letter")}>
+          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+            <label className={label}>
+              {t("report.address")}
+              <input className={field} placeholder={t("report.address.ph")} autoComplete="street-address" value={address} onChange={(e) => { setAddress(e.target.value); setLetter(null); }} />
+            </label>
+            <label className={label}>
+              {t("report.unit")}
+              <input className={field} placeholder="4B" value={unit} onChange={(e) => { setUnit(e.target.value); setLetter(null); }} />
+            </label>
+            <label className={label}>
+              {t("report.rent")} <span className="font-normal text-ink-2">({t("report.optional")})</span>
+              <input className={cx(field, "tabular")} inputMode="numeric" placeholder="2400" value={rent} onChange={(e) => setRent(e.target.value.replace(/[^\d]/g, ""))} />
+              <span className="mt-1 block text-sm font-normal text-ink-2">{t("report.rent.hint")}</span>
+            </label>
+            <label className={label}>
+              {t("report.name")} <span className="font-normal text-ink-2">({t("report.optional")})</span>
+              <input className={field} autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setLetter(null); }} />
+            </label>
+          </div>
+          <Button
+            size="lg"
+            icon={<FileText aria-hidden className="size-5" />}
+            disabled={!address.trim() || !unit.trim()}
+            loading={busy === "letter"}
+            onClick={writeLetter}
+          >
+            {busy === "letter" ? t("report.writing") : t("report.write")}
+          </Button>
+          {errorFor("letter")}
+          {letter && <Letter letter={letter} lang={lang} />}
+        </Step>
+      )}
+
+      {letter && (
+        <Step n={4} title={t("report.step.send")}>
+          <p>{t("report.send.body")}</p>
+          <Button size="lg" block icon={<Send aria-hidden className="size-5" />} loading={busy === "send"} onClick={send}>
+            {busy === "send" ? t("report.sending") : t("report.send")}
+          </Button>
+          {errorFor("send")}
+        </Step>
+      )}
+
+    </div>
+  );
+}

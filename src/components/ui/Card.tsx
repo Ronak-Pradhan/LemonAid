@@ -8,8 +8,8 @@ import { cx } from "./cx";
 type Tone = "plain" | "record" | "ok" | "wait" | "alert";
 
 const tones: Record<Tone, string> = {
-  plain: "border border-rule",
-  record: "border border-rule border-l-4 border-l-ink",
+  plain: "border border-rule bg-sheet",
+  record: "border border-rule border-l-4 border-l-ink bg-sheet",
   ok: "border border-ok/40 bg-ok-tint",
   wait: "border border-wait/40 bg-wait-tint",
   alert: "border border-alert/40 bg-alert-tint",
@@ -24,7 +24,7 @@ export type CardProps = HTMLAttributes<HTMLElement> & {
 
 export function Card({ tone = "plain", title, action, as: Tag = "section", className, children, ...rest }: CardProps) {
   return (
-    <Tag {...rest} className={cx("rounded-[var(--radius-surface)] bg-sheet p-4 sm:p-5", tones[tone], className)}>
+    <Tag {...rest} className={cx("rounded-[var(--radius-surface)] p-4 sm:p-5", tones[tone], className)}>
       {(title || action) && (
         <header className="mb-3 flex items-start justify-between gap-3">
           {title && <h3 className="text-lg font-bold">{title}</h3>}

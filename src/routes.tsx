@@ -3,6 +3,8 @@ import { useIssue } from "./lib/useIssue.ts";
 import { Home } from "./features/home/Home.tsx";
 import { KitPage } from "./features/kit/KitPage.tsx";
 import { Placeholder } from "./features/home/Placeholder.tsx";
+import { ReportFlow } from "./features/report/ReportFlow.tsx";
+import { IssueScreen } from "./features/issue/IssueScreen.tsx";
 
 /*
   Route table (plan T5). Keep in sync with the SPA redirects in netlify.toml.
@@ -13,8 +15,8 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/report" element={<Placeholder name="Report a problem" task="T6" />} />
-      <Route path="/issue/:id" element={<LiveIssue />} />
+      <Route path="/report" element={<ReportFlow />} />
+      <Route path="/issue/:id" element={<IssueScreen />} />
       <Route path="/l/:id" element={<LiveIssue />} />
       <Route path="/p/:id" element={<LiveIssue />} />
       <Route path="/escalate/:id" element={<Placeholder name="File with 311" task="T11" />} />
