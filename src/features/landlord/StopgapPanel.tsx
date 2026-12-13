@@ -100,7 +100,7 @@ export function StopgapPanel({ issue, token }: LandlordPanelProps) {
       }
     } catch (e) {
       tab?.close();
-      setError(e instanceof Error ? e.message : "That did not go through.");
+      setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
     } finally {
       setBusy(false);
     }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { CircleAlert, CircleCheck, CircleDot, Clock3, Handshake, Siren } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "./cx";
@@ -16,14 +17,15 @@ const meta: Record<IssueStatus, { icon: LucideIcon; cls: string }> = {
   escalated: { icon: Siren, cls: "bg-ink text-white" },
 };
 
-export function StatusPill({ status, className }: { status: IssueStatus; className?: string }) {
+/** `label` lets a screen word the status for its reader (the landlord sees "You claimed it"). */
+export function StatusPill({ status, label, className }: { status: IssueStatus; label?: ReactNode; className?: string }) {
   const t = useT();
   const m = meta[status] ?? { icon: CircleAlert, cls: "" };
   const Icon = m.icon;
   return (
     <span className={cx("inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-pill)] px-3 text-sm font-semibold whitespace-nowrap", m.cls, className)}>
       <Icon aria-hidden className="size-4" />
-      {t(`status.${status}`)}
+      {label ?? t(`status.${status}`)}
     </span>
   );
 }

@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { BadgeCheck, CalendarCheck, ExternalLink, HardHat } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BadgeCheck, CalendarCheck, CloudOff, ExternalLink, HardHat, RotateCw } from "lucide-react";
 import { BOOK_PRO_EVENT, type BookProRequest, type Category, type PublicIssue } from "@shared/contract";
-import { Badge, Button, Card } from "../../components/ui/index.ts";
+import { Badge, Button, Card, Skeleton } from "../../components/ui/index.ts";
 import { api } from "../../lib/api.ts";
 import { useLandlordT } from "./strings.ts";
 
@@ -36,36 +36,51 @@ type Props = {
   act: (action: string, body?: unknown) => Promise<unknown>;
 };
 
-/*
-  Book a pro through Bilt (prototype). The licensed-pro list is real city data
-  when T12's /api/pros answers; if it is missing the list hides and the button
-  stays. Booking only logs an event on the record; it never changes the status.
-*/
-export function BookPro({ issue, act }: Props) {
-  const { t } = useLandlordT();
-  const [pros, setPros] = useState<LicensedPro[] | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const trade = tradeFor(issue.category);
-  const zip = zipFrom(issue.address);
+type ProList = { state: "loading" } | { state: "error" } | { state: "ready"; pros: LicensedPro[] };
+
+/** Licensed pros near the building. DOB takes a few seconds, so the screen shows rows while it waits. */
+function useLicensedPros(trade: string, zip: string | undefined) {
+  const [list, setList] = useState<ProList>(zip ? { state: "loading" } : { state: "ready", pros: [] });
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
+    if (!zip) return;
     let alive = true;
-    const q = new URLSearchParams({ trade, ...(zip ? { zip } : {}) });
-    api<LicensedPro[] | { pros: LicensedPro[] }>(`/api/pros?${q}`).then(
+    api<LicensedPro[] | { pros: LicensedPro[] }>(`/api/pros?${new URLSearchParams({ trade, zip })}`).then(
       (res) => {
-        const list = Array.isArray(res) ? res : Array.isArray(res?.pros) ? res.pros : [];
-        if (alive) setPros(list.filter((p) => p.status === "ACTIVE").slice(0, 3));
+        const all = Array.isArray(res) ? res : Array.isArray(res?.pros) ? res.pros : [];
+        if (alive) setList({ state: "ready", pros: all.filter((p) => p.status === "ACTIVE").slice(0, 3) });
       },
-      () => alive && setPros([]),
+      () => alive && setList({ state: "error" }),
     );
     return () => {
       alive = false;
     };
-  }, [trade, zip]);
+  }, [trade, zip, round]);
+
+  const retry = useCallback(() => {
+    setList({ state: "loading" });
+    setRound((n) => n + 1);
+  }, []);
+  return { list, retry };
+}
+
+/*
+  Book a pro through Bilt (prototype). The licensed-pro list is real city data
+  from /api/pros. If the city does not answer, the card says so and offers a
+  retry; booking any pro still works. Booking only logs an event on the record;
+  it never changes the status.
+*/
+export function BookPro({ issue, act }: Props) {
+  const { t } = useLandlordT();
+  const zip = zipFrom(issue.address);
+  const { list, retry } = useLicensedPros(tradeFor(issue.category), zip);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
   const booked = bookedThisAttempt(issue);
   const isBooked = (p?: LicensedPro) => booked.some((text) => (p ? text.includes(p.name) : true));
+  const pros = list.state === "ready" ? list.pros : [];
 
   async function book(p?: LicensedPro) {
     setBusy(p?.license ?? "any");
@@ -74,35 +89,66 @@ export function BookPro({ issue, act }: Props) {
       const body: BookProRequest = p ? { pro: { name: p.name, license: p.license } } : {};
       await act("book-pro", body);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That did not go through.");
+      setError(e instanceof Error && e.message ? e.message : t("ll.failed"));
     } finally {
       setBusy(null);
     }
   }
 
   return (
-    <Card
-      as="section"
-      aria-labelledby="book-pro-title"
-      className="space-y-4"
-    >
+    <Card as="section" aria-labelledby="book-pro-title" className="space-y-4">
       <header className="space-y-2">
         <Badge kind="prototype" />
-        <h3 id="book-pro-title" className="text-lg font-bold">{t("ll.book.title")}</h3>
+        <h3 id="book-pro-title" className="text-lg font-bold">
+          {t("ll.book.title")}
+        </h3>
         <p className="text-ink-2">{t("ll.book.sub")}</p>
       </header>
 
-      {pros && pros.length > 0 ? (
+      {list.state === "loading" && (
+        <div className="space-y-2" role="status" aria-label={t("ll.book.loading")}>
+          <p className="text-sm text-ink-2">{t("ll.book.list")}</p>
+          <ul aria-hidden className="divide-y divide-rule rounded-[var(--radius-control)] border border-rule">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="flex gap-3 p-3">
+                <Skeleton className="size-5 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className={i === 1 ? "h-5 w-1/2" : "h-5 w-3/4"} />
+                  <Skeleton className="h-4 w-2/5" />
+                  <div className="flex items-center justify-between pt-1">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-11 w-24 rounded-[var(--radius-control)]" />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {list.state === "error" && (
+        <div role="alert" className="flex items-start gap-3 rounded-[var(--radius-control)] bg-paper p-3">
+          <CloudOff aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p>{t("ll.book.error")}</p>
+            <Button variant="secondary" icon={<RotateCw aria-hidden className="size-5" />} onClick={retry}>
+              {t("ll.retry")}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {list.state === "ready" && pros.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm text-ink-2">{t("ll.book.list")}</p>
           <ul className="divide-y divide-rule rounded-[var(--radius-control)] border border-rule">
             {pros.map((p) => {
               const done = isBooked(p);
               return (
-                <li key={p.license} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
-                  <HardHat aria-hidden className="mt-0.5 size-5 shrink-0 self-start text-ink-2" />
+                <li key={p.license} className="flex gap-3 p-3">
+                  <HardHat aria-hidden className="mt-0.5 size-5 shrink-0 text-ink-2" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{p.name}</p>
+                    <p className="font-semibold break-words">{p.name}</p>
                     <p className="flex flex-wrap items-center gap-x-3 text-sm text-ink-2">
                       <span className="inline-flex items-center gap-1 text-ok">
                         <BadgeCheck aria-hidden className="size-4" /> {t("ll.book.active")}
@@ -110,43 +156,41 @@ export function BookPro({ issue, act }: Props) {
                       <span className="tabular">
                         {t("ll.book.license")} {p.license}
                       </span>
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                       <a
                         href={p.verifyUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex min-h-11 items-center gap-1 font-medium text-ink underline underline-offset-4"
+                        aria-label={`${t("ll.book.verify")}: ${p.name} (${t("ll.newTab")})`}
+                        className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink underline underline-offset-4"
                       >
                         {t("ll.book.verify")} <ExternalLink aria-hidden className="size-3.5" />
                       </a>
-                    </p>
+                      {done ? (
+                        <span className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ok">
+                          <CalendarCheck aria-hidden className="size-5" /> {t("ll.book.booked")}
+                        </span>
+                      ) : (
+                        <Button variant="secondary" loading={busy === p.license} disabled={busy !== null} onClick={() => book(p)}>
+                          {t("ll.book.cta")}
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  {done ? (
-                    <span className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-ok">
-                      <CalendarCheck aria-hidden className="size-5" /> {t("ll.book.booked")}
-                    </span>
-                  ) : (
-                    <Button variant="secondary" loading={busy === p.license} disabled={busy !== null} onClick={() => book(p)}>
-                      {t("ll.book.cta")}
-                    </Button>
-                  )}
                 </li>
               );
             })}
           </ul>
         </div>
-      ) : (
-        !isBooked() && (
-          <Button
-            block
-            variant="secondary"
-            icon={<CalendarCheck aria-hidden className="size-5" />}
-            loading={busy === "any"}
-            disabled={pros === null || busy !== null}
-            onClick={() => book()}
-          >
-            {t("ll.book.ctaAny")}
-          </Button>
-        )
+      )}
+
+      {list.state === "ready" && pros.length === 0 && zip && <p className="text-ink-2">{t("ll.book.empty", { zip })}</p>}
+
+      {list.state !== "loading" && pros.length === 0 && !isBooked() && (
+        <Button block variant="secondary" icon={<CalendarCheck aria-hidden className="size-5" />} loading={busy === "any"} disabled={busy !== null} onClick={() => book()}>
+          {t("ll.book.ctaAny")}
+        </Button>
       )}
 
       {booked.length > 0 && (
