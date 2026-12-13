@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>311 practice form</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f7;color:#192e39;font:17px/1.45 system-ui,sans-serif}
+main{max-width:38rem;margin:auto;padding:1rem 1.25rem 2rem}header{border-bottom:2px solid #285e63;padding-bottom:.65rem;color:#285e63;font-weight:650}
+h1{font-size:1.45rem;line-height:1.2}label{display:block;margin:.55rem 0}
+input,button{width:100%;min-height:44px;border:1px solid #76878a;border-radius:4px;background:white;color:inherit;font:inherit;padding:.4rem .6rem}
+button{background:#19565a;color:white;margin-top:.75rem}p{margin:.75rem 0}
+</style></head>
+<body><main><header>LemonAid · 311 practice form</header>
+<section id="details"><h1>Apartment maintenance</h1>
+<label>Problem<input readonly id="problem"></label><label>Location type<input readonly id="location"></label>
+<label>Building address<input readonly id="address"></label><label>Apartment<input readonly id="apartment"></label></section>
+<section id="contact" hidden><h1>Contact details</h1><p>Use sample details for this rehearsal. You can also leave these fields empty.</p>
+<label>Name<input autocomplete="off"></label><label>Phone<input type="tel" autocomplete="off"></label><label>Email<input type="email" autocomplete="off"></label>
+<button id="next" type="button">Continue to Review</button></section>
+<section id="review" hidden><h1>Review</h1><p>Your practice run ends here. Nothing was filed.</p><dl id="summary"></dl></section>
+</main><script>
+document.querySelector('#next').onclick = () => {
+  for (const input of document.querySelectorAll('#details input')) {
+    const term = document.createElement('dt'), value = document.createElement('dd');
+    term.textContent = input.parentElement.firstChild.textContent;
+    value.textContent = input.value;
+    document.querySelector('#summary').append(term, value);
+  }
+  for (const input of document.querySelectorAll('#contact input')) input.value = '';
+  document.querySelector('#contact').hidden = true;
+  document.querySelector('#review').hidden = false;
+};
+</script></body></html>

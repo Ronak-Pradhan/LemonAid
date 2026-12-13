@@ -84,7 +84,7 @@ export function createIssueService(deps: IssueServiceDeps) {
       const current = await resolveStatus(loaded, now, deps.coldNightSince);
       const next = (await action(current, role, now)) ?? current;
       await save(store, loaded, next);
-      return { issue: toPublic(next), role };
+      return { issue: toPublic(next, now), role };
     });
   }
 
@@ -136,8 +136,38 @@ export function createIssueService(deps: IssueServiceDeps) {
       );
     },
 
+    /** Clock tick (T10): bring one stored issue up to date. True if it changed (saved and published). */
+    refresh(id: string): Promise<boolean> {
+      return locked(id, async () => {
+        const store = await deps.getStore();
+        const loaded = await load(store, id);
+        const next = await resolveStatus(loaded, clock(), deps.coldNightSince);
+        await save(store, loaded, next);
+        return next !== loaded;
+      });
+    },
+
     stillLeaking(id: string, token?: string) {
       return mutate(id, token, markStillLeaking);
+    },
+
+    /**
+     * Applies any other action to the record under the same lock, clock and
+     * publish rules (feature routes such as book-pro use this). The action
+     * checks the role itself and returns null for no change.
+     */
+    update(
+      id: string,
+      token: string | undefined,
+      action: (issue: RepairIssue, role: Role, now: Date) => RepairIssue | null | Promise<RepairIssue | null>,
+    ) {
+      return mutate(id, token, action);
+    },
+
+    /** The raw stored record for a role check that needs the link tokens. Never send it to a client. */
+    async loadWithRole(id: string, token?: string): Promise<{ issue: RepairIssue; role: Role }> {
+      const issue = await load(await deps.getStore(), id);
+      return { issue, role: roleFor(issue, token) };
     },
 
     confirm(id: string, token?: string) {

@@ -1,0 +1,41 @@
+{
+  "source": "Local rehearsal with sample data",
+  "liveViewUrl": "/api/issues/{id}/escalate/replay/{runId}",
+  "steps": [
+    {
+      "action": "open",
+      "atMs": 1374,
+      "screenshot": "open.png"
+    },
+    {
+      "action": "problem",
+      "atMs": 2100,
+      "screenshot": "problem.png"
+    },
+    {
+      "action": "location",
+      "atMs": 2748,
+      "screenshot": "location.png"
+    },
+    {
+      "action": "address",
+      "atMs": 3402,
+      "screenshot": "address.png"
+    },
+    {
+      "action": "apartment",
+      "atMs": 4052,
+      "screenshot": "apartment.png"
+    },
+    {
+      "action": "contact",
+      "atMs": 4702,
+      "screenshot": "contact.png"
+    },
+    {
+      "action": "review",
+      "atMs": 6280,
+      "screenshot": "review.png"
+    }
+  ]
+}

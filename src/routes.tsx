@@ -1,5 +1,6 @@
-import { Route, Routes, useParams, useSearchParams } from "react-router";
-import { useIssue } from "./lib/useIssue.ts";
+import BuildingFlow from "./features/building/BuildingFlow";
+import NewcomerTraps from "./features/newcomer/NewcomerTraps";
+import { Route, Routes } from "react-router";
 import { Home } from "./features/home/Home.tsx";
 import { KitPage } from "./features/kit/KitPage.tsx";
 import { Placeholder } from "./features/home/Placeholder.tsx";
@@ -7,6 +8,7 @@ import { ReportFlow } from "./features/report/ReportFlow.tsx";
 import { IssueScreen } from "./features/issue/IssueScreen.tsx";
 import { ProJob } from "./features/pro/ProJob.tsx";
 import { AddressScreen } from "./features/address/AddressScreen.tsx";
+import { LandlordScreen } from "./features/landlord/LandlordScreen.tsx";
 
 /*
   Route table (plan T5). Keep in sync with the SPA redirects in netlify.toml.
@@ -19,38 +21,14 @@ export function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/report" element={<ReportFlow />} />
       <Route path="/issue/:id" element={<IssueScreen />} />
-      <Route path="/l/:id" element={<LiveIssue />} />
+      <Route path="/l/:id" element={<LandlordScreen />} />
       <Route path="/p/:id" element={<ProJob />} />
       <Route path="/escalate/:id" element={<Placeholder name="File with 311" task="T11" />} />
       <Route path="/address" element={<AddressScreen />} />
-      <Route path="/building" element={<Placeholder name="Building history" task="T9" />} />
-      <Route path="/newcomer" element={<Placeholder name="Newcomer cost check" task="T9" />} />
+      <Route path="/building" element={<BuildingFlow initialAddress="" />} />
+      <Route path="/newcomer" element={<NewcomerTraps />} />
       <Route path="/kit" element={<KitPage />} />
       <Route path="*" element={<Placeholder name="Page not found" />} />
     </Routes>
-  );
-}
-
-/** T0 debug view of the live record, kept until T6, T13 and T3 replace it. */
-function LiveIssue() {
-  const { id = "" } = useParams();
-  const [params] = useSearchParams();
-  const { issue, role, error } = useIssue(id, params.get("t") ?? undefined);
-  if (error) return <p role="alert">{error}</p>;
-  if (!issue) return <p>Loading...</p>;
-  return (
-    <section className="space-y-2">
-      <h1 className="text-2xl font-semibold">
-        {issue.address}, Apt {issue.unit}
-      </h1>
-      <p>
-        Role: {role}. Status: {issue.status}
-      </p>
-      <ol className="list-decimal pl-6">
-        {issue.events.map((e, i) => (
-          <li key={i}>{e.text}</li>
-        ))}
-      </ol>
-    </section>
   );
 }

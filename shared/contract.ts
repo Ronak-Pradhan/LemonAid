@@ -186,8 +186,11 @@ export type RepairIssue = {
   escalation?: { runId: string; liveViewUrl?: string; stoppedAt?: "review" };
 };
 
-/** What every client sees: the issue without the secret tokens. */
-export type PublicIssue = Omit<RepairIssue, "landlordToken" | "proToken">;
+/**
+ * What every client sees: the issue without the secret tokens, plus the repair
+ * clock (T10) computed by the server when the issue was sent.
+ */
+export type PublicIssue = Omit<RepairIssue, "landlordToken" | "proToken"> & { clock?: ClockState };
 
 // GET /api/issues/:id?t=<token>  (no token = tenant view)
 export type IssueResponse = { issue: PublicIssue; role: Role };
@@ -218,3 +221,22 @@ export type IssueSocketMessage = { type: "issue.updated"; issue: PublicIssue };
 // Filled in by their task owners (see the plan): AbatementEstimate (T4),
 // ClockState (T10), AddressReport (T12).
 export type AbatementEstimate = { lowUsd: number; highUsd: number; days: number; lowPct: number; highPct: number; basis: string; sources: string[]; label: string };
+
+// T10 (repair clock, F2). Computed on the server, never stored. Strings are plain
+// English (landlord view, pro page, proof export); the tenant screen localizes
+// from hpdClass and status. Deadlines are always "Our target: ...", never the law.
+export type ClockState = {
+  sinceNoticeHours: number; // 0 until the letter is sent
+  attempts: number;
+  nextAction: string;
+  targetLabel: string; // always starts with "Our target"
+  hpdClass: HpdClass;
+  ifCitedText: string; // always says "if cited"
+};
+
+// T13 (landlord view). Landlord-token routes in netlify/server/routes/landlord.ts.
+// GET /api/issues/:id/pro-link?t=<landlordToken> -> the job link the landlord forwards to their pro.
+export type ProLinkResponse = { proUrl: string };
+// POST /api/issues/:id/book-pro?t=<landlordToken> -> IssueResponse. Logs an event; never changes status.
+export type BookProRequest = { pro?: { name: string; license?: string } };
+export const BOOK_PRO_EVENT = "pro.booked";
