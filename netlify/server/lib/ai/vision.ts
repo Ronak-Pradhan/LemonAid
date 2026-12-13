@@ -1,15 +1,14 @@
-// One vision call that returns JSON matching a schema. Gemini by default,
-// OpenAI with LLM_PROVIDER=openai. Plain fetch, 15 s timeout for the whole call
-// (one retry on 429/5xx inside it). Callers catch errors and fall back to
-// fixtures (see precheck.ts).
+// One vision call that returns JSON matching a schema. Claude (Anthropic API) by default; Gemini
+// or OpenAI with LLM_PROVIDER=gemini|openai (see provider.ts). 15 s timeout for the whole call
+// (one retry on 429/5xx inside it). Callers catch errors and fall back to fixtures (see precheck.ts).
 //
-// Default Gemini model: gemini-3.5-flash-lite. Measured 2026-12-12 with our key:
-// about 1 s per before/after pair and right on all three test pairs.
-// gemini-2.5-flash returns 404 for new keys; gemini-3.5-flash and
-// gemini-flash-latest think for 15 s or more. Override with GEMINI_MODEL.
+// Default Claude model: see DEFAULT_ANTHROPIC_MODEL in provider.ts, picked by a 10-run measurement
+// per photo (fixtures/demo/photos/CREDITS.md). Override with ANTHROPIC_MODEL.
+import { anthropicJson } from "./anthropic.ts";
+import { resolveProvider, type LlmProvider } from "./provider.ts";
 
 export type VisionImage = { mime: string; base64: string };
-export type VisionProvider = "gemini" | "openai";
+export type VisionProvider = LlmProvider;
 export type VisionOptions = {
   env?: Record<string, string | undefined>;
   fetch?: typeof fetch;
@@ -25,16 +24,9 @@ export class VisionUnavailableError extends Error {
 
 export const VISION_TIMEOUT_MS = 15_000;
 
-/**
- * Which provider to call, or null for mock mode. Same rule as isMock("ai")
- * (MOCK_AI=1 or no key), except that GEMINI_API_KEY also counts as a key.
- */
+/** Which provider to call, or null for mock mode (MOCK_AI=1 or no key). Same rule as the rest of the server. */
 export function visionProvider(env: Record<string, string | undefined> = process.env): VisionProvider | null {
-  if (env.MOCK_AI === "1") return null;
-  const openaiKey = env.OPENAI_API_KEY || env.NETLIFY_AI_GATEWAY_KEY;
-  if (env.LLM_PROVIDER === "openai") return openaiKey ? "openai" : null;
-  if (env.GEMINI_API_KEY) return "gemini";
-  return openaiKey ? "openai" : null;
+  return resolveProvider(env);
 }
 
 const trimSlash = (s: string) => s.replace(/\/+$/, "");
@@ -60,7 +52,12 @@ export async function visionJson(
   const doFetch = opts.fetch ?? fetch;
   const provider = visionProvider(env);
   if (!provider) throw new VisionUnavailableError();
-  const signal = AbortSignal.timeout(opts.timeoutMs ?? VISION_TIMEOUT_MS);
+  const timeoutMs = opts.timeoutMs ?? VISION_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(timeoutMs);
+
+  if (provider === "anthropic") {
+    return anthropicJson(prompt, schema, images, undefined, signal, { env, fetch: opts.fetch, timeoutMs });
+  }
 
   if (provider === "gemini") {
     const base = trimSlash(env.GOOGLE_GEMINI_BASE_URL || "https://generativelanguage.googleapis.com");

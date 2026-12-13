@@ -48,7 +48,8 @@ Restart Claude Code, then `/mcp`, pick each one, Authenticate. Never paste keys 
 ## 5. Keys (all optional; missing key = mock mode)
 | Env var | Who gets it | Where |
 |---|---|---|
-| `OPENAI_API_KEY` | Ronak (local only; the cloud uses Netlify AI Gateway) | platform.openai.com |
+| `ANTHROPIC_API_KEY` | Ronak (Claude, the app's model; also set in Netlify site settings) | console.anthropic.com (or `ant auth login` for local tools) |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY` | optional alternatives, used only with `LLM_PROVIDER=gemini` or `openai` (or when there is no Anthropic key) | aistudio.google.com, platform.openai.com |
 | `BILT_CLIENT_SECRET` | Aneeza (from Ronak, in person) | Bilt track guide PDF |
 | `WHOP_API_KEY`, `WHOP_WEBHOOK_SECRET`, `WHOP_CLIENT_ID`, `WHOP_PLAN_ID` | Aneeza | sandbox.whop.com (not whop.com) |
 | `STRING_API_KEY` | Daanvir | usestring.ai portal |
