@@ -175,7 +175,7 @@ function IssueView({ issue, error, act, demo }: Props) {
               <div className="mt-4 space-y-2">
                 <Link
                   to={`/escalate/${issue.id}`}
-                  className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-6 text-lg font-semibold hover:bg-paper"
+                  className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-rule-strong bg-sheet px-6 text-lg font-medium hover:bg-paper"
                 >
                   <Landmark aria-hidden className="size-5" /> {t("issue.file311")}
                 </Link>
@@ -185,7 +185,7 @@ function IssueView({ issue, error, act, demo }: Props) {
             {show311 && (
               <Link
                 to={`/escalate/${issue.id}`}
-                className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-5 font-semibold hover:bg-paper"
+                className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-rule-strong bg-sheet px-5 font-medium hover:bg-paper"
               >
                 <Landmark aria-hidden className="size-5" /> {t("issue.open311")}
               </Link>

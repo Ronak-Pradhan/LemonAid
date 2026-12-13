@@ -144,7 +144,7 @@ export function ProJob() {
         {canUpload && (
           <section
             aria-labelledby="shoot"
-            className="space-y-4 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-4 sm:p-5"
+            className="space-y-4 rounded-[var(--radius-surface)] border border-rule shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.05)] bg-sheet p-4 sm:p-5"
           >
             <h2 id="shoot" className="text-2xl font-bold">
               {attempt?.precheck ? t("pro.shoot.again") : t("pro.shoot.title")}

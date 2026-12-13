@@ -7,7 +7,7 @@ export function Wordmark({ className }: { className?: string }) {
         <path d="M24.5 7.2c1.6-.9 3.3-.9 4.5-.2" fill="none" stroke="var(--color-ink)" strokeWidth="2.2" strokeLinecap="round" />
         <path d="M10 19.5l4 3.5 8-9" fill="none" stroke="var(--color-ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-xl">LemonAid</span>
+      <span className="font-serif text-[1.6rem] font-normal tracking-normal">LemonAid</span>
     </span>
   );
 }

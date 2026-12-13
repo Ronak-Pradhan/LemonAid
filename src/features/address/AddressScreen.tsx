@@ -136,7 +136,7 @@ export function AddressScreen() {
             onChange={(e) => setQ(e.target.value)}
             placeholder={t("addr.placeholder")}
             autoComplete="street-address"
-            className="block min-h-14 w-full rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-4 text-lg placeholder:text-ink-2/70"
+            className="block min-h-14 w-full rounded-full border border-rule shadow-[0_2px_6px_rgba(0,0,0,0.06),0_10px_30px_rgba(0,0,0,0.08)] bg-sheet px-5 text-lg placeholder:text-ink-2/70"
           />
         </label>
         <Button type="submit" size="lg" icon={<Search aria-hidden className="size-5" />} loading={loading} disabled={!q.trim()}>

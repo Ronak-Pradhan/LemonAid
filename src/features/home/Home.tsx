@@ -28,14 +28,14 @@ export function Home() {
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link
               to="/report"
-              className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-ink px-6 text-lg font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              className="group inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-ink px-6 text-lg font-medium text-white transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <Camera aria-hidden className="size-5 text-lemon" /> {t("home.report.cta")}
               <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link
               to="/address"
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-ink bg-sheet px-6 text-lg font-bold transition-transform hover:-translate-y-0.5 active:translate-y-0"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-full border border-rule-strong bg-sheet px-6 text-lg font-medium transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <Building2 aria-hidden className="size-5" /> {t("home.address.cta")}
             </Link>
@@ -66,7 +66,7 @@ export function Home() {
       <section className="grid gap-4 md:grid-cols-2">
         <Link
           to="/report"
-          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6 transition-transform hover:-translate-y-0.5"
+          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border border-rule shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.05)] bg-sheet p-6 transition-transform hover:-translate-y-0.5"
         >
           <span className="grid size-12 place-items-center rounded-full bg-lemon">
             <Camera aria-hidden className="size-6" />
@@ -79,7 +79,7 @@ export function Home() {
         </Link>
         <Link
           to="/address"
-          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border-2 border-ink bg-sheet p-6 transition-transform hover:-translate-y-0.5"
+          className="group grid content-start gap-3 rounded-[var(--radius-surface)] border border-rule shadow-[0_1px_2px_rgba(0,0,0,0.04),0_10px_30px_rgba(0,0,0,0.05)] bg-sheet p-6 transition-transform hover:-translate-y-0.5"
         >
           <span className="grid size-12 place-items-center rounded-full bg-info-tint text-info">
             <Building2 aria-hidden className="size-6" />

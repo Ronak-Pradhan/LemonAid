@@ -14,8 +14,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-[#22325a] active:bg-[#0d172c]",
-  secondary: "bg-sheet text-ink border-2 border-ink hover:bg-paper",
+  primary: "bg-ink text-white shadow-[0_6px_20px_rgba(0,0,0,0.12)] hover:bg-[#2a2a2a] active:bg-black",
+  secondary: "bg-sheet text-ink border border-rule-strong hover:bg-paper",
   quiet: "bg-transparent text-ink underline-offset-4 hover:underline",
   danger: "bg-alert text-white hover:bg-[#981d14]",
 };
@@ -32,8 +32,8 @@ export function Button({ variant = "primary", size = "md", icon, loading, block,
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] font-semibold",
-        "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex items-center justify-center gap-2 rounded-full font-medium",
+        "transition-[background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-55",
         variants[variant],
         sizes[size],
         block && "w-full",

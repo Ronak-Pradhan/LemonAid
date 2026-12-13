@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/public-sans";
 @import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/onest";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 
 /*
   LemonAid 2 tokens. One source of truth: Tailwind utilities (bg-paper, text-ink,
@@ -8,12 +11,12 @@
 */
 @theme {
   /* Base */
-  --color-paper: #f4f6f9;      /* page */
+  --color-paper: #f7f7f5;      /* page */
   --color-sheet: #ffffff;      /* raised surfaces */
-  --color-ink: #14213d;        /* text, primary actions */
-  --color-ink-2: #3d4a63;      /* secondary text, 9.0:1 on paper */
-  --color-rule: #c9d1de;       /* borders and dividers */
-  --color-rule-strong: #8a96ab;
+  --color-ink: #111111;        /* text, primary actions */
+  --color-ink-2: #4a4a48;      /* secondary text, 8.4:1 on paper */
+  --color-rule: #e4e4e0;       /* borders and dividers */
+  --color-rule-strong: #8c8c88;
 
   /* Brand: lemon highlighter. Only behind the key number on a screen. */
   --color-lemon: #ffd84d;
@@ -30,12 +33,13 @@
   --color-info-tint: #e4ebfc;
 
   /* Type */
-  --font-sans: "Public Sans Variable", system-ui, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-sans: "Onest Variable", "Public Sans Variable", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Source Serif 4 Variable", Georgia, serif;
+  --font-record: "Source Serif 4 Variable", Georgia, serif; /* long-form record text */
 
   /* Radii: hierarchy, not one radius for everything */
-  --radius-control: 10px;  /* buttons, inputs */
-  --radius-surface: 14px;  /* sheets and record blocks */
+  --radius-control: 14px;  /* buttons, inputs */
+  --radius-surface: 22px;  /* sheets and record blocks */
   --radius-pill: 999px;    /* status pills only */
 
   /* Motion */
@@ -64,6 +68,16 @@
   p {
     text-wrap: pretty;
   }
+  /* Editorial headings: page titles and section titles in a light serif. */
+  h1,
+  h2.text-2xl,
+  h2.text-3xl {
+    font-family: var(--font-serif) !important;
+    font-weight: 400 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.04;
+  }
+  h1 em, h1 i { font-style: italic; }
   :focus-visible {
     outline: 3px solid var(--color-info);
     outline-offset: 2px;
