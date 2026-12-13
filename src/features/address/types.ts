@@ -11,6 +11,17 @@ export type AddressReport = {
   city: BuildingResponse;
   rent: { medianUsd: number; sampleSize: number; sources: string[] } | null;
   quotes: { text: string; sourceUrl: string; site: string }[];
+  discussions?: {
+    title: string;
+    summary: string;
+    sourceUrl: string;
+    site: string;
+  }[];
+  additionalRentals?: {
+    address: string;
+    monthlyUsd: number;
+    source: string;
+  }[];
   nearbyViolations: { lat: number; lon: number; open: number }[];
   runLog: { site: string; ms: number; ok: boolean }[];
 };

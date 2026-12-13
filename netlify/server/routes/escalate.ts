@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
-import path from "node:path";
 import { isMock } from "../lib/mock.ts";
+import { projectFile } from "../lib/paths.ts";
 import { hub } from "../lib/realtime.ts";
 import { getStore } from "../lib/store.ts";
 import { openLive311, recording, replay311, replayUrl, stepText } from "../lib/string/run311.ts";
 import type { RepairIssue } from "../../../shared/contract.ts";
 
-const fixtureDir = path.resolve(process.cwd(), "fixtures/string");
+// projectFile, not process.cwd(): the Netlify bundle runs from another directory.
+const fixtureDir = projectFile("fixtures/string");
 const endpoint = "/issues/:id/escalate";
 type Session = { runId: string; liveViewUrl: string };
 
