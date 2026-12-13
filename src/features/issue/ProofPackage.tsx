@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Check, Printer, ShieldCheck, X } from "lucide-react";
 import type { ProofAttempt, ProofOutcome, ProofPackage as Proof, ProofTone, Severity } from "@shared/contract";
 import { Badge, Button, Card, Skeleton, SkeletonLines, Wordmark, cx } from "../../components/ui/index.ts";
@@ -41,6 +41,8 @@ export function ProofPackage() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
   const token = params.get("t") ?? "";
+  const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useProofT();
   const [proof, setProof] = useState<Proof | null>(null);
   const [error, setError] = useState("");
@@ -73,7 +75,6 @@ export function ProofPackage() {
         <Card tone="alert" as="section" aria-labelledby="proof-missing">
           <h1 id="proof-missing" className="text-2xl font-bold">{t("proof.notFound")}</h1>
           <p className="mt-2">{t("proof.notFound.body")}</p>
-          <p className="mt-1 text-ink-2">{error}</p>
         </Card>
       </div>
     );
@@ -85,6 +86,13 @@ export function ProofPackage() {
       <div className="proof-noprint flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/issue/${encodeURIComponent(id)}`}
+          onClick={(e) => {
+            // The landlord came from their own screen: go back there, not to the resident's view.
+            if (location.key !== "default") {
+              e.preventDefault();
+              navigate(-1);
+            }
+          }}
           className="inline-flex min-h-11 items-center gap-2 rounded-md font-semibold underline-offset-4 hover:underline"
         >
           <ArrowLeft aria-hidden className="size-5" /> {t("proof.back")}
@@ -216,7 +224,10 @@ function ProofDocument({ proof }: { proof: Proof }) {
             <li key={i} className="grid gap-x-4 py-2 sm:grid-cols-[12.5rem_1fr]">
               <p className="font-sans text-sm">
                 <time dateTime={e.at.iso} className="tabular font-semibold">{e.at.et}</time>
-                <span className="text-ink-2"> · {e.actor}</span>
+                <span className="text-ink-2">
+                  <span aria-hidden className="sm:hidden"> · </span>
+                  <span className="sm:block">{e.actor}</span>
+                </span>
               </p>
               <p className="text-base">{e.text}</p>
             </li>

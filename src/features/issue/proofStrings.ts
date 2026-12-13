@@ -11,7 +11,7 @@ type Dict = Record<string, string>;
 
 const en: Dict = {
   "proof.link": "Proof package",
-  "proof.link.hint": "Print-ready record of every attempt, for HPD or a court",
+  "proof.link.hint": "Print-ready record for HPD or a court",
   "proof.back": "Back to the repair record",
   "proof.print": "Print or save as PDF",
   "proof.loading": "Building the proof package",
@@ -22,7 +22,7 @@ const en: Dict = {
 
 const es: Dict = {
   "proof.link": "Paquete de pruebas",
-  "proof.link.hint": "Registro listo para imprimir con cada intento, para HPD o un tribunal",
+  "proof.link.hint": "Registro para imprimir, para HPD o un tribunal",
   "proof.back": "Volver al registro de la reparación",
   "proof.print": "Imprimir o guardar como PDF",
   "proof.loading": "Preparando el paquete de pruebas",
