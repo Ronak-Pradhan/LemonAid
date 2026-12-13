@@ -5,7 +5,7 @@ Each section below is one Devpost field. Paste the text under the heading as is:
 Every sentence below was checked against https://lemonaid-nyc.netlify.app and the code on main on Sun Dec 13, 2026, at about 2 AM. Before pasting at 7:15 AM, run these checks and cut any sentence that is no longer true:
 
 1. **Listing scam check.** Open https://lemonaid-nyc.netlify.app/address?q=https%3A%2F%2Fstreeteasy.com%2Frental%2Fdemo-260-ocean-parkway. If the "Scam signs" card shows the reused photo and the deed owner check, keep the sentences marked [SCAM] (delete the marker). If the page shows an error, delete those sentences. At 2 AM it showed "The address lookup is temporarily unavailable": with String live, the demo listing URL goes to String instead of the recorded replay.
-2. **Netlify AI Gateway.** Keep "AI calls go through Netlify AI Gateway" only if the Netlify site's env vars do not set `GEMINI_API_KEY` by hand (the gateway injects it). If our own key is set there, change the phrase to "AI calls (Gemini) run on the server".
+2. **Claude.** The AI runs on Claude through the Anthropic API, with our own `ANTHROPIC_API_KEY` in the Netlify site's env vars (set by hand, so Netlify AI Gateway does not proxy it). Open https://lemonaid-nyc.netlify.app/api/health: `ai.provider` should be `anthropic`. If it is not, the Claude switch is not deployed yet: cut the Claude sentences.
 3. **Peri.** Paste the Peri section only if a consult with a business name, the person's name and role, and a direct quote exists. Otherwise leave the track out.
 4. Paste the video link into the video field. Enter the tracks listed under "Track fit". Whop is not entered: nothing Whop ships in this build.
 
@@ -43,9 +43,9 @@ Before renting, anyone can check an address. A 3D map flies to the building whil
 
 ## How we built it
 
-The frontend is Vite, React 19, TypeScript and Tailwind 4, built mobile-first. The backend is one Express server on Netlify Server, wrapped in node:http so it also holds WebSockets. Every open screen joins a room for its repair record and gets the latest state pushed after each change; landlord and plumber link tokens are stripped before anything leaves the server. Records and photos live in Netlify Blobs, so a record survives the server scaling to zero, and a Netlify scheduled function knocks every 15 minutes to close repair windows that ran out. AI calls go through Netlify AI Gateway.
+The frontend is Vite, React 19, TypeScript and Tailwind 4, built mobile-first. The backend is one Express server on Netlify Server, wrapped in node:http so it also holds WebSockets. Every open screen joins a room for its repair record and gets the latest state pushed after each change; landlord and plumber link tokens are stripped before anything leaves the server. Records and photos live in Netlify Blobs, so a record survives the server scaling to zero, and a Netlify scheduled function knocks every 15 minutes to close repair windows that ran out. The AI is Claude (Anthropic API), called from the server with structured JSON output: it reads the resident's photo into housing issues, judges the repair photos, and translates the fixed letter and rights text.
 
-The status rules are pure functions evaluated on every read: the 72-hour window, the heat rule (checked against real NYC hourly temperatures from Open-Meteo) and the attempt history are right whenever someone opens the page, with no timer running. The photo pre-check splits the work: freshness and reuse are exact checks on our side (capture time, and a SHA-256 hash of every stored photo), and a vision model (Gemini) judges same spot and problem gone. If the model is slow or down, the check falls back and says "estimated" on screen.
+The status rules are pure functions evaluated on every read: the 72-hour window, the heat rule (checked against real NYC hourly temperatures from Open-Meteo) and the attempt history are right whenever someone opens the page, with no timer running. The photo pre-check splits the work: freshness and reuse are exact checks on our side (capture time, and a SHA-256 hash of every stored photo), and Claude compares the before and after photos against the problem the resident reported, judging same spot and problem gone, with a one-line reason in English and in the resident's language. If the model is slow or down, the check falls back and says "estimated" on screen.
 
 String does two jobs. For 311 it runs a String browser session with a live view and a hand-off to the tenant. For the address check it searches and extracts from public pages: asking rents from Realtor.com listings and tenant reviews from openigloo. City records come from NYC Open Data (311, HPD violations, DOB licenses, ACRIS deeds) and NYC GeoSearch. The 3D map is MapLibre with OpenStreetMap buildings. Bilt Checkout runs server-side against Bilt's staging environment, so the client secret never reaches the browser. The verified-resident badge reads sample data in the shape of the Bilt Member MCP lease response. Every external service has a mock mode with fixtures, and every mocked or sample capability is labeled on screen.
 
@@ -73,7 +73,7 @@ Bilt launched maintenance request management for property teams on May 21, 2026,
 
 ## Built with
 
-react, typescript, vite, tailwindcss, node.js, express, websockets, netlify, netlify-server, netlify-blobs, netlify-scheduled-functions, netlify-ai-gateway, gemini, string, bilt-checkout, Bilt Member MCP response shape (prototype), maplibre, openstreetmap, nyc-open-data, nyc-geosearch, open-meteo, vitest
+react, typescript, vite, tailwindcss, node.js, express, websockets, netlify, netlify-server, netlify-blobs, netlify-scheduled-functions, claude, anthropic-api, string, bilt-checkout, Bilt Member MCP response shape (prototype), maplibre, openstreetmap, nyc-open-data, nyc-geosearch, open-meteo, vitest
 
 ---
 
@@ -91,7 +91,7 @@ Bilt launched maintenance request management on May 21, 2026, and partnerships w
 
 ### Netlify
 
-Netlify Server runs the whole backend: one Express + WebSocket server (Express wrapped in node:http), where every open screen joins a room for its repair record, so an action on one phone shows up on the other two right away. Records and photos are in Netlify Blobs, so a claim link still works after the server scales to zero. A Netlify scheduled function knocks every 15 minutes so repair windows close on time even when nobody has the page open. AI calls go through Netlify AI Gateway. Secrets (Bilt Checkout, String) live only in server env vars, and landlord and plumber tokens are stripped before any message leaves the server.
+Netlify Server runs the whole backend: one Express + WebSocket server (Express wrapped in node:http), where every open screen joins a room for its repair record, so an action on one phone shows up on the other two right away. Records and photos are in Netlify Blobs, so a claim link still works after the server scales to zero. A Netlify scheduled function knocks every 15 minutes so repair windows close on time even when nobody has the page open. The AI (Claude, through the Anthropic API) runs inside the same server. Secrets (Bilt Checkout, String) live only in server env vars, and landlord and plumber tokens are stripped before any message leaves the server.
 
 ### String
 

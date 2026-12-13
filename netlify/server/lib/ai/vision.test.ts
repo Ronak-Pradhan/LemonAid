@@ -10,6 +10,7 @@ function jsonResponse(body: unknown) {
 
 describe("visionJson", () => {
   it("picks the provider from env, and none in mock mode", () => {
+    expect(visionProvider({ ANTHROPIC_API_KEY: "a", GEMINI_API_KEY: "g" })).toBe("anthropic");
     expect(visionProvider({ GEMINI_API_KEY: "g" })).toBe("gemini");
     expect(visionProvider({ GEMINI_API_KEY: "g", LLM_PROVIDER: "openai", OPENAI_API_KEY: "o" })).toBe("openai");
     expect(visionProvider({ OPENAI_API_KEY: "o" })).toBe("openai");
@@ -19,6 +20,32 @@ describe("visionJson", () => {
 
   it("throws VisionUnavailableError without a key", async () => {
     await expect(visionJson("p", schema, [image], { env: {} })).rejects.toBeInstanceOf(VisionUnavailableError);
+  });
+
+  it("calls Claude by default, with base64 image blocks and a JSON schema output format", async () => {
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) =>
+      jsonResponse({
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: "claude-haiku-5-5",
+        content: [{ type: "text", text: '{"ok":true}' }],
+        stop_reason: "end_turn",
+        stop_sequence: null,
+        usage: { input_tokens: 1, output_tokens: 1 },
+      }),
+    );
+    const out = await visionJson("Compare", schema, [image, image], {
+      env: { ANTHROPIC_API_KEY: "key", GEMINI_API_KEY: "g" },
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect(out).toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://api.anthropic.com/v1/messages");
+    expect(new Headers(init!.headers).get("authorization")).toBe("Bearer key");
+    const body = JSON.parse(String(init!.body));
+    expect(body.output_config.format).toEqual({ type: "json_schema", schema });
+    expect(body.messages[0].content.map((b: { type: string }) => b.type)).toEqual(["text", "text", "image", "text", "image"]);
   });
 
   it("calls Gemini with the images and a JSON schema, and parses the answer", async () => {
