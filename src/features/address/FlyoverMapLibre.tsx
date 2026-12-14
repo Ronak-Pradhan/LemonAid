@@ -5,6 +5,9 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { MapPin } from "lucide-react";
 import { useT } from "../../lib/i18n.tsx";
+import { GROW_M, type MapBuilding } from "./buildings/mesh.ts";
+import { STONE_SOFT_STOPS, STONE_STOPS, heightColor } from "./buildings/palette.ts";
+import { TexturedBuildings } from "./buildings/TexturedBuildings.ts";
 import type { Target } from "./types.ts";
 
 // Vite pre-bundles maplibre-gl, which breaks its default worker path; point it at the bundled worker.
@@ -29,6 +32,8 @@ const FIRST_PAINT_WAIT_MS = 2500;
 /** Longest the landing waits for the building tiles; it lands without the lit footprint after that. */
 const LAND_WAIT_MS = 6000;
 const PULSE_MS = 2600;
+/** How far the lemon building stands out of the map's and the facades' copies of it (m). */
+const LEMON_PROUD_M = GROW_M + 0.5;
 const DROP_MS = 520;
 
 /**
@@ -55,34 +60,14 @@ const TINT = {
   halo: "rgba(250, 247, 239, 0.94)",
 };
 /**
-  Building colour by height, NYC style: low walk-ups in red brick, mid-rise in
-  brownstone, prewar towers in limestone, the tallest in grey glass and steel.
+  Building colour by height, NYC style (red brick, brownstone, limestone, grey glass),
+  and the same washed towards paper once the building is lit. Around the address the
+  buildings also get real facades (buildings/TexturedBuildings.ts).
 */
-const STONE: ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["coalesce", ["get", "render_height"], 10],
-  0, "#b9654b",
-  15, "#a85a42",
-  30, "#946048",
-  60, "#b9a993",
-  120, "#9ea4a8",
-  250, "#8d959c",
-];
+const STONE = heightColor(STONE_STOPS);
+const STONE_SOFT = heightColor(STONE_SOFT_STOPS);
 /** The searched building: lemon walls, ink outline at the base. */
 const TARGET = { fill: "#ffd84d", deep: "#e8b80f", ink: "#14213d" };
-/** The same palette washed towards paper: the neighbours step back once the building is lit. */
-const STONE_SOFT: ExpressionSpecification = [
-  "interpolate",
-  ["linear"],
-  ["coalesce", ["get", "render_height"], 10],
-  0, "#d4a593",
-  15, "#c99d8b",
-  30, "#bfa08f",
-  60, "#d3c8b9",
-  120, "#c3c7ca",
-  250, "#b8bdc2",
-];
 const OTHERS_OPACITY = 0.95;
 const OTHERS_DIMMED = 0.86;
 
@@ -123,6 +108,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
   // Slow drift over the city while nothing is searched; ends on the first search or touch.
   const drift = useRef(!reducedMotion);
   const anim = useRef<Anim>({ pulse: 0, drop: 0, glide: 0 });
+  const facades = useRef<TexturedBuildings | null>(null);
   const landed = useRef(false);
   const dots = useRef(0);
   const targetRef = useRef(target);
@@ -206,7 +192,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
         mm.resize(); // the grid can settle after the map was created (MapLibre tracks later resizes itself)
         // On phones the open credits wrap over the map; fold them behind the (i) button.
         if (el.clientWidth < 640) el.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
-        addOverlayLayers(mm);
+        facades.current = addOverlayLayers(mm);
         driftOn();
         resolveReady(mm);
       });
@@ -239,6 +225,8 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
     void ready.current.then(async (mm) => {
       if (cancelled) return;
       m = mm;
+      // The neighbourhood's footprints load while the camera flies; the facades fade in on landing.
+      facades.current?.load(target.lat, target.lon);
       cancelAnimationFrame(a.drop);
       cancelAnimationFrame(a.glide);
       // The flight starts from ground level again (a tower view aims above it; flyTo keeps that height).
@@ -255,6 +243,7 @@ export function FlyoverMapLibre({ target, violations, reducedMotion, onLanded, o
         const hit = highlightBuilding(mm, target);
         if (hit) setTargetPoint(mm, hit.center, hit.radius);
         dimOthers(mm, true);
+        facades.current?.land([target.lon, target.lat], hit?.rings ?? [], mapBuildings(mm), reducedMotion);
         landed.current = true;
         startDrop(mm, a, dots.current, reducedMotion);
         // Tall towers: pull the camera back and aim at the tower's middle, not its base, so the
@@ -443,7 +432,7 @@ export const DOT_STOPS: [open: number, px: number][] = [
   [40, 14],
 ];
 
-function addOverlayLayers(m: MLMap) {
+function addOverlayLayers(m: MLMap): TexturedBuildings | null {
   const lemon = token("--color-lemon", TARGET.fill);
   const deep = token("--color-lemon-deep", TARGET.deep);
   const ink = token("--color-ink", TARGET.ink);
@@ -506,6 +495,12 @@ function addOverlayLayers(m: MLMap) {
       "circle-stroke-opacity": ["min", 1, ["*", 2, p]],
     },
   }, "target-3d");
+  // Facades cover the city's flat extrusions, and go over the street labels too, so a street
+  // behind a building hides its name instead of printing it across the walls.
+  if (!m.getLayer("building-3d")) return null;
+  const facades = new TexturedBuildings(lemon);
+  m.addLayer(facades, "violations");
+  return facades;
 }
 
 const EARTH = 40075016.686;
@@ -657,6 +652,16 @@ function touches(a: Ring, b: Ring) {
   return near(a, b) || near(b, a);
 }
 
+/** The map's own extruded buildings in the loaded tiles, one entry per polygon. */
+function mapBuildings(m: MLMap): MapBuilding[] {
+  const src = m.getLayer("building-3d");
+  if (!src?.source || !src.sourceLayer) return [];
+  const filter = m.getFilter("building-3d") ?? undefined;
+  return m.querySourceFeatures(src.source, { sourceLayer: src.sourceLayer, filter }).flatMap((f) =>
+    polygons(f.geometry).map((rings) => ({ rings, height: Number(f.properties.render_height ?? 0), base: Number(f.properties.render_min_height ?? 0) })),
+  );
+}
+
 function dimOthers(m: MLMap, dimmed: boolean) {
   if (!m.getLayer("building-3d")) return;
   m.setPaintProperty("building-3d", "fill-extrusion-opacity", dimmed ? OTHERS_DIMMED : OTHERS_OPACITY);
@@ -668,7 +673,7 @@ function clearBuilding(m: MLMap) {
 }
 
 /** Light the single footprint that contains the address point (nearest footprint if none does). */
-function highlightBuilding(m: MLMap, t: Target): { height: number; center: [number, number]; radius: number } | null {
+function highlightBuilding(m: MLMap, t: Target): { height: number; center: [number, number]; radius: number; rings: [number, number][][] } | null {
   if (!m.getLayer("building-3d")) return null;
   const pt = m.project([t.lon, t.lat]);
   const hits = m.queryRenderedFeatures([[pt.x - 60, pt.y - 60], [pt.x + 60, pt.y + 60]], { layers: ["building-3d"] });
@@ -688,17 +693,17 @@ function highlightBuilding(m: MLMap, t: Target): { height: number; center: [numb
   // Towers are often mapped as several touching parts of one height: light them all, or the
   // unlit part's wall stands in front of the lemon one.
   const pieces = best.height > 60 ? [best, ...parts.filter((p) => p.poly !== best.poly && Math.abs(p.height - best.height) < 1 && touches(p.poly[0], best.poly[0]))] : [best];
-  // The lit copy stands a little proud of the city's own extrusion (about 0.6 m out, 0.5 m up),
-  // so their walls never share a plane and flicker against each other.
+  // The lit copy stands a little proud of the city's own extrusion and of the textured copy
+  // around it (LEMON_PROUD_M out and up), so their walls never share a plane and flicker.
   const proud = pieces.map(({ poly }) => {
     const c = centroid(poly);
-    const grow = 1 + 0.6 / radiusMeters(poly, c);
+    const grow = 1 + LEMON_PROUD_M / radiusMeters(poly, c);
     return poly.map((ring) => ring.map(([x, y]) => [c[0] + (x - c[0]) * grow, c[1] + (y - c[1]) * grow]));
   });
   (m.getSource("target-bldg") as GeoJSONSource | undefined)?.setData({
     type: "Feature",
-    properties: { height: best.height + 0.5, base: best.base },
+    properties: { height: best.height + LEMON_PROUD_M, base: best.base },
     geometry: { type: "MultiPolygon", coordinates: proud },
   });
-  return { height: best.height, center, radius };
+  return { height: best.height, center, radius, rings: pieces.map(({ poly }) => poly[0]) };
 }
